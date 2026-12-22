@@ -1,0 +1,49 @@
+/* tokens.css — Space-Age Industrial Studio Design Tokens */
+
+:root {
+  /* Surfaces */
+  --bg: #f4f0e6;
+  --bg-warm: #e8e1d3;
+  --card: #fdfbf6;
+  --obsidian: #14151a;
+  --obsidian-hi: #1b1d24;
+  --obsidian-panel: rgba(19, 21, 27, 0.90);
+
+  /* Accents & Nucleotide Palette */
+  --accent: #e8431f;
+  --vermilion: #dc3b19;
+  --teal: #0b7a75;
+  --cobalt: #1e4dd8;
+  --forest: #0f5b42;
+  --amber: #d99b00;
+  --sky: #38bdf8;
+
+  /* Nucleotide tokens */
+  --base-A: #d99b00;
+  --base-T: #e8431f;
+  --base-G: #0b7a75;
+  --base-C: #1e4dd8;
+  --base-U: #0284c7;
+
+  /* Typography & Ink */
+  --ink: #14151a;
+  --ink-soft: #4c4d57;
+  --muted: #75747c;
+  --ink-inv: #f4f0e6;
+  --ink-inv-soft: rgba(244, 240, 230, 0.72);
+  --hairline: rgba(20, 21, 26, 0.11);
+  --hairline-hi: rgba(20, 21, 26, 0.24);
+  --hairline-inv: rgba(255, 255, 255, 0.13);
+
+  /* Fonts */
+  --sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Monaco, Consolas, monospace;
+
+  /* Radii & Shadows */
+  --r-lg: 20px;
+  --r-md: 14px;
+  --r-sm: 10px;
+  --r-pill: 999px;
+  --shadow-card: 0 2px 10px rgba(20, 21, 26, 0.05), inset 0 1px 0 #ffffff;
+  --shadow-obsidian: 0 16px 38px rgba(20, 21, 26, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
