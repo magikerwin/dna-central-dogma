@@ -1,6 +1,7 @@
 /**
- * biology.js — Genetic code, complementary base pairing, transcription,
- * translation, preset biological sequences, and mutation classification.
+ * biology.js — 36-bp genetic code, base thermodynamics, amino-acid
+ * hydrophobicity & charge, complementary pairing, curated biological presets,
+ * mutation classification, and biophysical instrument chapter metadata.
  */
 
 export const BASES = ['A', 'T', 'G', 'C'];
@@ -12,8 +13,9 @@ export const BASE_META = {
     dnaPair: 'T',
     rnaPair: 'U',
     hBonds: 2,
-    hex: '#e0a510',
-    rgb: [0.878, 0.647, 0.063],
+    tmBase: 63,
+    hex: '#eab308',
+    rgb: [0.918, 0.702, 0.031],
     lengthScale: 1.14,
   },
   T: {
@@ -22,8 +24,9 @@ export const BASE_META = {
     dnaPair: 'A',
     rnaPair: 'A',
     hBonds: 2,
-    hex: '#e8431f',
-    rgb: [0.910, 0.263, 0.122],
+    tmBase: 63,
+    hex: '#f14d24',
+    rgb: [0.945, 0.302, 0.141],
     lengthScale: 0.86,
   },
   G: {
@@ -32,8 +35,9 @@ export const BASE_META = {
     dnaPair: 'C',
     rnaPair: 'C',
     hBonds: 3,
-    hex: '#109991',
-    rgb: [0.063, 0.600, 0.569],
+    tmBase: 87,
+    hex: '#14b8a6',
+    rgb: [0.078, 0.722, 0.651],
     lengthScale: 1.14,
   },
   C: {
@@ -42,8 +46,9 @@ export const BASE_META = {
     dnaPair: 'G',
     rnaPair: 'G',
     hBonds: 3,
-    hex: '#2b66f5',
-    rgb: [0.169, 0.400, 0.961],
+    tmBase: 87,
+    hex: '#3b82f6',
+    rgb: [0.231, 0.510, 0.965],
     lengthScale: 0.86,
   },
   U: {
@@ -52,53 +57,45 @@ export const BASE_META = {
     dnaPair: 'A',
     rnaPair: 'A',
     hBonds: 2,
+    tmBase: 63,
     hex: '#38bdf8',
     rgb: [0.220, 0.741, 0.973],
     lengthScale: 0.86,
   },
 };
 
-/**
- * Standard RNA codon table -> { code, name, group, rgb, hex }
- * Groups:
- *  - start: Signal Orange (#e8431f)
- *  - stop:  Crimson Dark (#991b1b)
- *  - nonpolar: Warm Amber (#d99b00)
- *  - polar: Ocean Teal (#0ea5a0)
- *  - positive: Cobalt (#3b82f6)
- *  - negative: Coral Red (#f43f5e)
- */
 const AA_GROUPS = {
-  start:    { label: 'Start',       hex: '#e8431f', rgb: [0.91, 0.26, 0.12] },
+  start:    { label: 'Start',       hex: '#f14d24', rgb: [0.95, 0.30, 0.14] },
   stop:     { label: 'Stop',        hex: '#ef4444', rgb: [0.94, 0.27, 0.27] },
-  nonpolar: { label: 'Hydrophobic', hex: '#d99b00', rgb: [0.85, 0.61, 0.00] },
+  nonpolar: { label: 'Hydrophobic', hex: '#eab308', rgb: [0.92, 0.70, 0.03] },
   polar:    { label: 'Polar',       hex: '#14b8a6', rgb: [0.08, 0.72, 0.65] },
   positive: { label: 'Basic (+)',   hex: '#3b82f6', rgb: [0.23, 0.51, 0.96] },
   negative: { label: 'Acidic (−)',  hex: '#f97316', rgb: [0.98, 0.45, 0.09] },
 };
 
+// Kyte-Doolittle hydrophobicity scaled [-1..+1] and net physiological charge
 const AA_DEF = {
-  Met: { full: 'Methionine',    letter: 'M', group: 'start' },
-  Phe: { full: 'Phenylalanine', letter: 'F', group: 'nonpolar' },
-  Leu: { full: 'Leucine',       letter: 'L', group: 'nonpolar' },
-  Ile: { full: 'Isoleucine',    letter: 'I', group: 'nonpolar' },
-  Val: { full: 'Valine',        letter: 'V', group: 'nonpolar' },
-  Pro: { full: 'Proline',       letter: 'P', group: 'nonpolar' },
-  Ala: { full: 'Alanine',       letter: 'A', group: 'nonpolar' },
-  Trp: { full: 'Tryptophan',    letter: 'W', group: 'nonpolar' },
-  Gly: { full: 'Glycine',       letter: 'G', group: 'nonpolar' },
-  Ser: { full: 'Serine',        letter: 'S', group: 'polar' },
-  Thr: { full: 'Threonine',     letter: 'T', group: 'polar' },
-  Tyr: { full: 'Tyrosine',      letter: 'Y', group: 'polar' },
-  Gln: { full: 'Glutamine',     letter: 'Q', group: 'polar' },
-  Asn: { full: 'Asparagine',    letter: 'N', group: 'polar' },
-  Cys: { full: 'Cysteine',      letter: 'C', group: 'polar' },
-  His: { full: 'Histidine',     letter: 'H', group: 'positive' },
-  Lys: { full: 'Lysine',        letter: 'K', group: 'positive' },
-  Arg: { full: 'Arginine',      letter: 'R', group: 'positive' },
-  Asp: { full: 'Aspartate',     letter: 'D', group: 'negative' },
-  Glu: { full: 'Glutamate',     letter: 'E', group: 'negative' },
-  STOP: { full: 'Stop Signal',  letter: '*', group: 'stop' },
+  Met:  { full: 'Methionine',    letter: 'M', group: 'start',    charge:  0, hydrophobicity:  0.42 },
+  Phe:  { full: 'Phenylalanine', letter: 'F', group: 'nonpolar', charge:  0, hydrophobicity:  0.62 },
+  Leu:  { full: 'Leucine',       letter: 'L', group: 'nonpolar', charge:  0, hydrophobicity:  0.84 },
+  Ile:  { full: 'Isoleucine',    letter: 'I', group: 'nonpolar', charge:  0, hydrophobicity:  1.00 },
+  Val:  { full: 'Valine',        letter: 'V', group: 'nonpolar', charge:  0, hydrophobicity:  0.93 },
+  Pro:  { full: 'Proline',       letter: 'P', group: 'nonpolar', charge:  0, hydrophobicity: -0.35 },
+  Ala:  { full: 'Alanine',       letter: 'A', group: 'nonpolar', charge:  0, hydrophobicity:  0.40 },
+  Trp:  { full: 'Tryptophan',    letter: 'W', group: 'nonpolar', charge:  0, hydrophobicity: -0.20 },
+  Gly:  { full: 'Glycine',       letter: 'G', group: 'nonpolar', charge:  0, hydrophobicity: -0.09 },
+  Ser:  { full: 'Serine',        letter: 'S', group: 'polar',    charge:  0, hydrophobicity: -0.18 },
+  Thr:  { full: 'Threonine',     letter: 'T', group: 'polar',    charge:  0, hydrophobicity: -0.16 },
+  Tyr:  { full: 'Tyrosine',      letter: 'Y', group: 'polar',    charge:  0, hydrophobicity: -0.29 },
+  Gln:  { full: 'Glutamine',     letter: 'Q', group: 'polar',    charge:  0, hydrophobicity: -0.78 },
+  Asn:  { full: 'Asparagine',    letter: 'N', group: 'polar',    charge:  0, hydrophobicity: -0.78 },
+  Cys:  { full: 'Cysteine',      letter: 'C', group: 'polar',    charge:  0, hydrophobicity:  0.55 },
+  His:  { full: 'Histidine',     letter: 'H', group: 'positive', charge:  1, hydrophobicity: -0.71 },
+  Lys:  { full: 'Lysine',        letter: 'K', group: 'positive', charge:  1, hydrophobicity: -0.87 },
+  Arg:  { full: 'Arginine',      letter: 'R', group: 'positive', charge:  1, hydrophobicity: -1.00 },
+  Asp:  { full: 'Aspartate',     letter: 'D', group: 'negative', charge: -1, hydrophobicity: -0.78 },
+  Glu:  { full: 'Glutamate',     letter: 'E', group: 'negative', charge: -1, hydrophobicity: -0.78 },
+  STOP: { full: 'Stop Signal',   letter: '*', group: 'stop',     charge:  0, hydrophobicity:  0.00 },
 };
 
 export const CODON_TABLE = {
@@ -121,27 +118,39 @@ export const CODON_TABLE = {
 };
 
 /**
- * Curated real-world 27-bp (9-codon) biological coding sequences (5' -> 3').
+ * Curated 36-bp (12-codon) biological coding sequences (5' -> 3').
  */
 export const SEQUENCE_PRESETS = {
   hemoglobin: {
     id: 'hemoglobin',
     label: 'HBB · β-Globin',
-    gene: 'Human HBB (Exon 1, Codons 1–9)',
-    note: 'Classic textbook locus: mutating base #20 (A -> T) turns hydrophilic Glu into hydrophobic Val, causing sickle-cell hemoglobin polymerization.',
-    coding: 'ATGGTGCATCTGACTCCTGAGGAGAAG',
+    gene: 'Human HBB (Exon 1, Codons 1–12)',
+    note: 'Mutating base #20 (A → T) swaps hydrophilic Glu7 (−) for hydrophobic Val7, creating an exposed sticky patch that drives sickle-cell polymerization in Chapter 05.',
+    coding: 'ATGGTGCATCTGACTCCTGAGGAGAAGTCTGCCGTT',
     mutationPreset: {
       label: 'Inject Sickle-Cell (A20T)',
       index: 19,
       base: 'T',
     },
   },
+  tata: {
+    id: 'tata',
+    label: 'TATA · GC-Clamp',
+    gene: 'Origin / Promoter TATA Box Flanked by GC Clamps',
+    note: 'A 13-bp A=T core (2 H-bonds) sandwiched between G≡C clamps (3 H-bonds). Heat to ~70°C or underwind in Chapters 01–02 to pop open an eye-shaped melting bubble while both ends stay locked.',
+    coding: 'GCGCGCCCTATAAAATTTATAGCGCGCGCCGGCGGC',
+    mutationPreset: {
+      label: 'GC-Lock Center (A15G)',
+      index: 14,
+      base: 'G',
+    },
+  },
   gfp: {
     id: 'gfp',
     label: 'GFP · Chromophore',
-    gene: 'Aequorea victoria GFP (Core Motif)',
-    note: 'Contains the Ser-Tyr-Gly tripeptide autocatalytic chromophore that gives jellyfish Green Fluorescent Protein its glow.',
-    coding: 'ATGAGCAAGGGCTCTTACGGCGTGCAG',
+    gene: 'Aequorea victoria GFP (Core 12-Codon Motif)',
+    note: 'Encodes the Ser-Tyr-Gly chromophore triad at the heart of Green Fluorescent Protein. Injecting C18A introduces a premature UAA STOP codon.',
+    coding: 'ATGAGCAAGGGCTCTTACGGCGTGCAGTGCTTCAGC',
     mutationPreset: {
       label: 'Early STOP (C18A)',
       index: 17,
@@ -151,9 +160,9 @@ export const SEQUENCE_PRESETS = {
   insulin: {
     id: 'insulin',
     label: 'INS · Insulin B',
-    gene: 'Human INS (B-Chain N-Terminus)',
-    note: 'Starts the mature hormone chain that regulates cellular glucose uptake across the bloodstream.',
-    coding: 'ATGTTCGTGAACCAGCACCTGTGCGGC',
+    gene: 'Human INS (B-Chain N-Terminal 12 Codons)',
+    note: 'Mature hormone helix governing cellular glucose uptake. C6T tests wobble-base redundancy—identical amino-acid chain and 3D fold despite a DNA edit.',
+    coding: 'ATGTTCGTGAACCAGCACCTGTGCGGCTCACACCTG',
     mutationPreset: {
       label: 'Silent Wobble (C6T)',
       index: 5,
@@ -198,6 +207,8 @@ export function lookupAminoAcid(codon) {
     letter: def.letter,
     group: def.group,
     groupLabel: grp.label,
+    charge: def.charge,
+    hydrophobicity: def.hydrophobicity,
     hex: grp.hex,
     rgb: grp.rgb,
   };
@@ -227,10 +238,14 @@ export function translateCodingSequence(codingSeq) {
   return { coding: codingSeq, template, mRNA, codons };
 }
 
-/**
- * Compares current coding sequence against reference wild-type sequence
- * and returns human-readable mutation telemetry.
- */
+export function computeGcPercent(codingSeq) {
+  let gc = 0;
+  for (let i = 0; i < codingSeq.length; i++) {
+    if (codingSeq[i] === 'G' || codingSeq[i] === 'C') gc++;
+  }
+  return Math.round((gc / Math.max(1, codingSeq.length)) * 100);
+}
+
 export function analyzeMutations(wildCoding, currentCoding) {
   const wild = translateCodingSequence(wildCoding);
   const curr = translateCodingSequence(currentCoding);
@@ -297,77 +312,77 @@ export function analyzeMutations(wildCoding, currentCoding) {
 }
 
 /**
- * Chapter definitions for the guided 3D explainer.
+ * Five interactive biophysical instrument modes.
  */
 export const CHAPTERS = [
   {
-    id: 'helix',
+    id: 'supercoil',
     num: '01',
-    short: 'Helix',
-    title: 'B-DNA Double Helix',
-    kicker: 'STRUCTURE · ANTIPARALLEL BASE PAIRING',
-    durationSec: 12,
-    camera: { yaw: 0.35, pitch: 0.14, dist: 18.2, targetY: 0.0 },
+    short: 'Twist',
+    title: 'Torsion & 3D Plectonemic Supercoiling',
+    kicker: 'TOPOLOGY · ΔLk = ΔTw + Wr',
+    durationSec: 16,
+    camera: { yaw: 0.34, pitch: 0.14, dist: 21.8, targetY: 0.0 },
     captions: [
-      { at: 0.0, text: 'Two antiparallel sugar-phosphate backbones twist into a right-handed B-DNA helix (~10.5 base pairs per turn).' },
-      { at: 0.36, text: 'Strict Watson-Crick pairing locks Purines (A, G) to Pyrimidines (T, C), keeping helix diameter uniform at 2.0 nm.' },
-      { at: 0.70, text: 'A=T forms 2 hydrogen bonds while G≡C forms 3—giving GC-rich regions higher thermal stability.' },
+      { at: 0.0, text: 'Drag torque σ past ±0.035 to buckle B-DNA into a live 3D plectonemic supercoil—or grab any strand to pluck an elastic wave.' },
+      { at: 0.38, text: 'Negative supercoiling (σ < 0) lowers melting energy so A=T sites pop open into denaturation bubbles even at 37°C.' },
+      { at: 0.72, text: 'Tap Topoisomerase II to summon a Cryo-EM glass clamp that nicks and relaxes excess superhelical writhe.' },
     ],
   },
   {
-    id: 'unzip',
+    id: 'melt',
     num: '02',
-    short: 'Unzip',
-    title: 'Helicase & Replication Fork',
-    kicker: 'INITIATION · HYDROGEN BOND CLEAVAGE',
-    durationSec: 11,
-    camera: { yaw: -0.35, pitch: 0.14, dist: 18.6, targetY: 0.0 },
+    short: 'Melt',
+    title: 'Thermal Breathing & PCR Denaturation',
+    kicker: 'THERMODYNAMICS · A=T VS G≡C STABILITY',
+    durationSec: 14,
+    camera: { yaw: 0.28, pitch: 0.12, dist: 22.0, targetY: 0.0 },
     captions: [
-      { at: 0.0, text: 'Before DNA can be copied, a ring-shaped enzyme called DNA Helicase loads onto the double helix.' },
-      { at: 0.33, text: 'Powered by ATP hydrolysis, Helicase slides upward—breaking the weak hydrogen bonds between A=T and G≡C.' },
-      { at: 0.68, text: 'The separated strands splay open into a Y-shaped Replication Fork, exposing templates for synthesis.' },
+      { at: 0.0, text: 'Raise temperature toward 70°C: A=T runs (2 H-bonds) vibrate and pop open before G≡C clamps (3 H-bonds).' },
+      { at: 0.38, text: 'Switch to TATA · GC-Clamp to watch a textbook eye-shaped origin bubble stay pinned by flanking G≡C locks.' },
+      { at: 0.72, text: 'Toggle PCR Cycle to sweep 94°C denature → 54°C re-anneal (watch cyan bonding flashes) → 72°C extension.' },
     ],
   },
   {
     id: 'replicate',
     num: '03',
     short: 'Copy',
-    title: 'DNA Polymerase Replication',
-    kicker: 'SYNTHESIS · LEADING & LAGGING STRANDS',
-    durationSec: 13,
-    camera: { yaw: 0.25, pitch: 0.16, dist: 19.6, targetY: 0.1 },
+    title: 'Helicase & Polymerase Replication Fork',
+    kicker: 'SYNTHESIS · CRYO-EM X-RAY REPLISOME',
+    durationSec: 14,
+    camera: { yaw: 0.26, pitch: 0.15, dist: 22.6, targetY: 0.0 },
     captions: [
-      { at: 0.0, text: 'Two DNA Polymerase clamps trail the Helicase fork, pulling free nucleotides from the surrounding nucleoplasm.' },
-      { at: 0.35, text: 'Polymerase only builds 5′→3′: the Leading Strand synthesizes continuously, while the Lagging Strand stitches Okazaki fragments.' },
-      { at: 0.72, text: 'Result: semiconservative copying—each daughter duplex keeps one original silver strand and one newly built amber strand.' },
+      { at: 0.0, text: 'Ray-marched smooth-SDF Helicase & Pol III shells wrap the fork; toggle X-Ray to carve open their catalytic active sites.' },
+      { at: 0.36, text: 'Leading Strand extends continuously 5′→3′ while the Lagging Strand stitches Okazaki fragments with RNA primers.' },
+      { at: 0.72, text: 'Thermal breathing runs live on the parental duplex—grab any strand to pluck it right inside the replisome.' },
     ],
   },
   {
     id: 'transcribe',
     num: '04',
     short: 'mRNA',
-    title: 'RNA Polymerase Transcription',
-    kicker: 'TRANSCRIPTION · DNA TO MESSENGER RNA',
-    durationSec: 13,
-    camera: { yaw: -0.52, pitch: 0.14, dist: 18.8, targetY: 0.0 },
+    title: 'RNA Polymerase & Fluid mRNA Ribbon',
+    kicker: 'TRANSCRIPTION · CATALYTIC HYBRID CLEFT',
+    durationSec: 14,
+    camera: { yaw: -0.44, pitch: 0.14, dist: 22.2, targetY: 0.0 },
     captions: [
-      { at: 0.0, text: 'RNA Polymerase clamps onto the gene and opens a compact ~12-bp transcription bubble—no separate helicase needed.' },
-      { at: 0.35, text: 'Reading the 3′→5′ template strand, it weaves a single-stranded mRNA ribbon—substituting Sky Cyan Uracil (U) for Thymine (T).' },
-      { at: 0.70, text: 'As RNA Polymerase moves forward, the DNA duplex zips right back shut behind it while the fresh mRNA exits.' },
+      { at: 0.0, text: 'RNA Polymerase II slides over a self-closing ~10 bp bubble inside a smooth-SDF Cryo-EM glass envelope.' },
+      { at: 0.36, text: 'Inside the X-ray cleft, a transient DNA–RNA hybrid pairs Sky Cyan Uracil (U) against template Adenine (A).' },
+      { at: 0.72, text: 'The emerging mRNA tail moves under Verlet polymer physics—swaying gently as a live flexible biopolymer.' },
     ],
   },
   {
     id: 'translate',
     num: '05',
-    short: 'Protein',
-    title: 'Ribosome Translation & Folding',
-    kicker: 'TRANSLATION · CODONS TO 3D POLYPEPTIDE',
-    durationSec: 15,
-    camera: { yaw: 0.16, pitch: 0.16, dist: 17.6, targetY: 1.05 },
+    short: 'Fold',
+    title: 'Ribosome & Force-Directed 3D Folding',
+    kicker: 'FOLDING · HYDROPHOBIC CORE & TWEEZERS',
+    durationSec: 16,
+    camera: { yaw: 0.18, pitch: 0.15, dist: 19.6, targetY: 1.55 },
     captions: [
-      { at: 0.0, text: 'The mRNA ribbon threads between the small (40S) and large (60S) Ribosome subunits, locking onto the AUG start codon.' },
-      { at: 0.34, text: 'Matching tRNA adapters dock into the A-site and P-site, reading 3 bases per codon and linking specific amino acids.' },
-      { at: 0.68, text: 'The nascent polypeptide emerges from the ribosomal tunnel and begins folding into its functional 3D conformation.' },
+      { at: 0.0, text: 'The nascent polypeptide folds under live 3D physics: nonpolar residues pack inward while charged residues seek water.' },
+      { at: 0.38, text: 'Grab and drag any amino acid bead above the Ribosome with virtual Optical Tweezers to unfold it, then release to watch it refold.' },
+      { at: 0.70, text: 'Inject Sickle-Cell (A20T) to swap Glu7 (−) → Val7 and expose a pulsing hydrophobic sticky patch that shifts ΔG!' },
     ],
   },
 ];

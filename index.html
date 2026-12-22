@@ -3,22 +3,17 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>DNA-SIM — Interactive 3D Central Dogma Explorer · Kerwin Studio</title>
-  <meta name="description" content="Real-time 60 FPS WebGL2 3D DNA simulation exploring the Central Dogma: B-DNA double helix, Helicase unzipping, DNA Polymerase replication, RNA Polymerase transcription, and Ribosome protein folding." />
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2314151a'/%3E%3Cpath d='M9 6 C23 11, 9 21, 23 26' fill='none' stroke='%23e8431f' stroke-width='2.6' stroke-linecap='round'/%3E%3Cpath d='M23 6 C9 11, 23 21, 9 26' fill='none' stroke='%2338bdf8' stroke-width='2.6' stroke-linecap='round'/%3E%3Cline x1='11' y1='11' x2='21' y2='11' stroke='%23f4f0e6' stroke-width='1.6' stroke-linecap='round'/%3E%3Cline x1='11' y1='21' x2='21' y2='21' stroke='%23f4f0e6' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="css/tokens.css?v=1" />
-  <link rel="stylesheet" href="css/style.css?v=1" />
+  <title>DNA-SIM v2 — Live Biophysical DNA &amp; Cryo-EM 3D Engine · Kerwin Studio</title>
+  <meta name="description" content="Real-time 60 FPS WebGL2 biophysical DNA engine: torsion & 3D plectonemic supercoiling, thermal PCR melting (A=T vs G≡C), ray-marched smooth-SDF Cryo-EM enzymes with X-ray active-site cutaways, and live 3D force-directed protein folding." />
+  <link rel="icon" type="image/svg+xml" href="assets/logo.svg" />
+  <link rel="stylesheet" href="css/tokens.css?v=2" />
+  <link rel="stylesheet" href="css/style.css?v=2" />
 </head>
 <body>
   <header class="topbar">
     <a class="brand-link" href="https://magikerwin.github.io/" target="_blank" rel="noopener noreferrer">
       <span class="brand-mark" aria-hidden="true">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-          <path d="M5 3 C19 8, 5 16, 19 21" stroke="#e8431f" stroke-width="2.4" stroke-linecap="round" />
-          <path d="M19 3 C5 8, 19 16, 5 21" stroke="#38bdf8" stroke-width="2.4" stroke-linecap="round" />
-          <line x1="8" y1="7.5" x2="16" y2="7.5" stroke="#f4f0e6" stroke-width="1.5" stroke-linecap="round" />
-          <line x1="8" y1="16.5" x2="16" y2="16.5" stroke="#f4f0e6" stroke-width="1.5" stroke-linecap="round" />
-        </svg>
+        <img src="assets/logo.svg" width="30" height="30" alt="" />
       </span>
       <span>KERWIN <span class="brand-slash">/</span> <span class="brand-slug">DNA-SIM</span></span>
     </a>
@@ -26,22 +21,22 @@
     <div class="topbar-meta">
       <span class="status-chip">
         <span class="status-led" aria-hidden="true"></span>
-        <span id="engine-readout">WEBGL2</span>
+        <span id="engine-readout">WEBGL2 · SDF</span>
       </span>
       <span class="status-chip" id="fps-readout">60 FPS</span>
     </div>
   </header>
 
   <main class="page">
-    <!-- 01 · INTERACTIVE 3D SIMULATION -->
+    <!-- 01 · INTERACTIVE BIOPHYSICAL INSTRUMENT -->
     <section aria-labelledby="hero-heading">
       <div class="hero-header">
         <div class="hero-title-group">
-          <p class="section-kicker">01 · INTERACTIVE 3D SIMULATION</p>
-          <h1 id="hero-heading">The Central Dogma in Motion</h1>
+          <p class="section-kicker">01 · INTERACTIVE BIOPHYSICAL INSTRUMENT</p>
+          <h1 id="hero-heading">A Living Biophysical DNA Engine</h1>
           <p class="hero-sub">
-            Scrub through five live molecular chapters—from B-DNA base pairing to Helicase unzipping,
-            Polymerase copying, mRNA transcription, and Ribosome protein folding—running smoothly on everyday devices.
+            Twist B-DNA into 3D plectonemic supercoils, heat-melt A=T bubbles against G≡C clamps,
+            cut open smooth-SDF Cryo-EM enzyme shells with X-Ray optics, and pull live 3D folding proteins—at 60 FPS in your browser.
           </p>
         </div>
 
@@ -50,18 +45,18 @@
           <span class="base-pill"><span class="base-dot" style="background:var(--base-T)"></span>T · Thymine</span>
           <span class="base-pill"><span class="base-dot" style="background:var(--base-G)"></span>G · Guanine</span>
           <span class="base-pill"><span class="base-dot" style="background:var(--base-C)"></span>C · Cytosine</span>
-          <span class="base-pill"><span class="base-dot" style="background:var(--base-U)"></span>U · Uracil (RNA)</span>
+          <span class="base-pill"><span class="base-dot" style="background:var(--base-U)"></span>U · Uracil</span>
         </div>
       </div>
 
-      <!-- Molded Putty Single-Line Chapter Selector -->
+      <!-- Molded Putty Single-Line Mode Selector -->
       <div class="chapter-bar-wrap">
-        <div class="selector-container" role="tablist" aria-label="Central Dogma Chapters">
+        <div class="selector-container" role="tablist" aria-label="Biophysical Simulation Modes">
           <button type="button" class="tab-btn is-active" role="tab" aria-selected="true" data-chapter="0">
-            <span class="tab-num">01</span><span>Helix</span>
+            <span class="tab-num">01</span><span>Twist</span>
           </button>
           <button type="button" class="tab-btn" role="tab" aria-selected="false" data-chapter="1">
-            <span class="tab-num">02</span><span>Unzip</span>
+            <span class="tab-num">02</span><span>Melt</span>
           </button>
           <button type="button" class="tab-btn" role="tab" aria-selected="false" data-chapter="2">
             <span class="tab-num">03</span><span>Copy</span>
@@ -70,24 +65,25 @@
             <span class="tab-num">04</span><span>mRNA</span>
           </button>
           <button type="button" class="tab-btn" role="tab" aria-selected="false" data-chapter="4">
-            <span class="tab-num">05</span><span>Protein</span>
+            <span class="tab-num">05</span><span>Fold</span>
           </button>
         </div>
       </div>
 
-      <!-- Obsidian 3D Molecular Stage + OP-1 Transport Deck -->
+      <!-- Cryo-EM Ray-Marched 3D Viewport + Context-Aware Instrument Deck -->
       <div class="stage-module">
         <div class="viewport-wrap" id="viewport-wrap">
-          <canvas id="dna-canvas" aria-label="Interactive 3D DNA molecular simulation"></canvas>
+          <canvas id="dna-canvas" aria-label="Interactive 3D biophysical DNA simulation"></canvas>
 
           <div class="hud-top">
             <div class="hud-badge">
-              <p class="hud-kicker" id="hud-kicker">STRUCTURE · ANTIPARALLEL BASE PAIRING</p>
-              <p class="hud-title" id="hud-title">01 · B-DNA Double Helix</p>
-              <div class="hud-detail" id="hud-detail">B-DNA Duplex · 27 bp · 9 codons</div>
+              <p class="hud-kicker" id="hud-kicker">TOPOLOGY · ΔLk = ΔTw + Wr</p>
+              <p class="hud-title" id="hud-title">01 · Torsion &amp; 3D Plectonemic Supercoiling</p>
+              <div class="hud-detail" id="hud-detail">Topological B-DNA · σ +0.000 · ΔLk +0.00</div>
             </div>
 
             <div class="hud-tools">
+              <button type="button" class="hud-btn is-xray-on" id="xray-btn" aria-pressed="true" title="Toggle X-Ray active-site cutaway">X-Ray</button>
               <button type="button" class="hud-btn" id="zoom-in-btn" title="Zoom in">+</button>
               <button type="button" class="hud-btn" id="zoom-out-btn" title="Zoom out">−</button>
               <button type="button" class="hud-btn" id="reset-cam-btn" title="Reset camera">Reset</button>
@@ -98,59 +94,78 @@
 
           <div class="hud-caption">
             <p class="caption-text" id="caption-text">
-              Two antiparallel sugar-phosphate backbones twist into a right-handed B-DNA helix (~10.5 base pairs per turn).
+              Drag torque σ past ±0.035 to buckle B-DNA into a live 3D plectonemic supercoil—or grab any strand to pluck an elastic wave.
             </p>
             <span class="caption-step" id="caption-step">01 / 05</span>
           </div>
         </div>
 
-        <div class="transport-deck">
-          <div class="transport-primary">
-            <button type="button" class="deck-btn" id="prev-btn" title="Previous chapter">Prev</button>
-            <button type="button" class="deck-btn play-btn" id="play-btn" aria-pressed="true">Pause</button>
-            <button type="button" class="deck-btn" id="next-btn" title="Next chapter">Next</button>
+        <div class="instrument-deck">
+          <!-- Mode 01: Supercoil Torque Deck -->
+          <div class="deck-panel is-visible" id="deck-supercoil">
+            <div class="control-slider-group">
+              <span class="slider-label">Torque σ</span>
+              <input type="range" id="sigma-slider" class="scrubber" min="-140" max="160" value="0" aria-label="Supercoiling density sigma" />
+              <span class="time-readout" id="sigma-readout">+0.000</span>
+            </div>
+            <button type="button" class="deck-btn is-teal" id="topo-btn" title="Summon Topoisomerase II to relax supercoils">Topo II Relax</button>
+            <button type="button" class="deck-btn" id="pluck-coil-btn" title="Send elastic wave along duplex">Pluck Wave</button>
+            <span class="deck-readout-pill" id="topo-telemetry">ΔTw 0.00 · Wr 0.00</span>
           </div>
 
-          <div class="scrubber-wrap">
-            <input
-              type="range"
-              id="scrubber"
-              class="scrubber"
-              min="0"
-              max="1000"
-              value="140"
-              aria-label="Chapter timeline scrubber"
-            />
-            <span class="time-readout" id="time-readout">14%</span>
+          <!-- Mode 02: Thermal Melting & PCR Deck -->
+          <div class="deck-panel" id="deck-melt">
+            <div class="control-slider-group">
+              <span class="slider-label">Temp</span>
+              <input type="range" id="temp-slider" class="scrubber is-temp" min="20" max="98" value="37" aria-label="Temperature in Celsius" />
+              <span class="time-readout" id="temp-readout">37°C</span>
+            </div>
+            <button type="button" class="deck-btn" id="pcr-btn" aria-pressed="false" title="Cycle 94°C denature → 54°C anneal → 72°C extend">PCR Cycle</button>
+            <button type="button" class="deck-btn" id="pluck-melt-btn" title="Pluck strands">Pluck Wave</button>
+            <span class="deck-readout-pill" id="melt-telemetry">0% melted</span>
           </div>
 
-          <div class="speed-group" role="group" aria-label="Playback speed">
-            <button type="button" class="speed-btn" data-speed="0.5">0.5×</button>
-            <button type="button" class="speed-btn is-active" data-speed="1">1×</button>
-            <button type="button" class="speed-btn" data-speed="2">2×</button>
-          </div>
+          <!-- Modes 03, 04, 05: Molecular Machinery & Folding Transport Deck -->
+          <div class="deck-panel" id="deck-timeline">
+            <div class="transport-primary">
+              <button type="button" class="deck-btn" id="prev-btn" title="Previous mode">Prev</button>
+              <button type="button" class="deck-btn play-btn" id="play-btn" aria-pressed="true">Pause</button>
+              <button type="button" class="deck-btn" id="next-btn" title="Next mode">Next</button>
+            </div>
 
-          <button type="button" class="hud-btn is-on" id="auto-tour-btn" title="Toggle automatic chapter tour">
-            Tour: On
-          </button>
+            <div class="control-slider-group">
+              <input type="range" id="scrubber" class="scrubber" min="0" max="1000" value="520" aria-label="Chapter timeline scrubber" />
+              <span class="time-readout" id="time-readout">52%</span>
+            </div>
+
+            <div class="speed-group" role="group" aria-label="Playback speed">
+              <button type="button" class="speed-btn" data-speed="0.5">0.5×</button>
+              <button type="button" class="speed-btn is-active" data-speed="1">1×</button>
+              <button type="button" class="speed-btn" data-speed="2">2×</button>
+            </div>
+
+            <button type="button" class="deck-btn is-teal" id="unfold-btn" style="display:none" title="Send virtual optical tweezer unfolding impulse">Unfold Pulse</button>
+            <button type="button" class="hud-btn is-on" id="auto-tour-btn" title="Toggle automatic mode tour">Tour: On</button>
+          </div>
         </div>
       </div>
     </section>
 
-    <!-- 02 · LIVE SEQUENCE & MUTATION LAB -->
+    <!-- 02 · LIVE 36-BP SEQUENCE & MUTATION LAB -->
     <section class="section-block" aria-labelledby="lab-heading">
       <div class="section-head">
         <div>
-          <p class="section-kicker">02 · LIVE SEQUENCE &amp; MUTATION LAB</p>
-          <h2 id="lab-heading">Edit Codons Live in 3D</h2>
+          <p class="section-kicker">02 · LIVE 36-BP SEQUENCE &amp; MUTATION LAB</p>
+          <h2 id="lab-heading">Edit Real Genes Live in 3D</h2>
         </div>
-        <p class="section-note">Tap any DNA base to mutate it—the 3D helix, mRNA, and folded protein update instantly.</p>
+        <p class="section-note">Tap any DNA base across 12 codons—melting stability, RNA, and 3D protein folding react immediately.</p>
       </div>
 
       <div class="lab-card">
         <div class="lab-toolbar">
           <div class="preset-pills" role="group" aria-label="Gene presets">
             <button type="button" class="preset-btn is-active" data-preset="hemoglobin">HBB · β-Globin</button>
+            <button type="button" class="preset-btn" data-preset="tata">TATA · GC-Clamp</button>
             <button type="button" class="preset-btn" data-preset="gfp">GFP · Chromophore</button>
             <button type="button" class="preset-btn" data-preset="insulin">INS · Insulin B</button>
           </div>
@@ -170,108 +185,104 @@
 
         <p class="gene-note" id="gene-note"></p>
 
-        <div class="codon-strip" id="codon-strip" aria-label="Interactive 9-codon sequence editor"></div>
-        <p class="strip-hint">Tap any A / T / G / C key to cycle bases · Outlined bases indicate active mutations · Try injecting an early STOP and watching Chapter 05!</p>
+        <div class="codon-strip" id="codon-strip" aria-label="Interactive 12-codon sequence editor"></div>
+        <p class="strip-hint">Tap any A / T / G / C key to mutate · Try TATA · GC-Clamp at 72°C in Melt · Or Sickle-Cell A20T in Fold!</p>
       </div>
     </section>
 
-    <!-- 03 · MOLECULAR MECHANISMS -->
+    <!-- 03 · BIOPHYSICAL LAWS IN MOTION -->
     <section class="section-block" aria-labelledby="mech-heading">
       <div class="section-head">
         <div>
-          <p class="section-kicker">03 · MOLECULAR MECHANISMS</p>
-          <h2 id="mech-heading">How Information Flows in Living Cells</h2>
+          <p class="section-kicker">03 · BIOPHYSICAL LAWS IN MOTION</p>
+          <h2 id="mech-heading">Real Physics Instead of Canned Keyframes</h2>
         </div>
-        <p class="section-note">Key biological principles visualized across the five simulation chapters.</p>
+        <p class="section-note">Four foundational mechanisms solved live in every frame of the simulation.</p>
       </div>
 
       <div class="card-grid-2">
         <article class="info-card">
-          <p class="card-kicker">WATSON-CRICK BASE PAIRING</p>
-          <h3>Asymmetric Grooves &amp; Hydrogen Bonds</h3>
+          <p class="card-kicker">CĂLUGĂREANU SUPERCOILING</p>
+          <h3>Conservation of Linking Number (ΔLk = ΔTw + Wr)</h3>
           <p>
-            B-DNA strands sit ~142° apart across the minor groove rather than straight opposite, creating exposed major grooves where regulatory proteins read sequences. Purines (A, G) pair strictly with Pyrimidines (T, C) via 2 (A=T) or 3 (G≡C) hydrogen bonds.
+            Over- or under-winding DNA stores torsional twist (ΔTw) until crossing the critical buckling threshold (~|σ| &gt; 0.035), where excess stress converts into 3D plectonemic writhe (Wr). A Bishop parallel-transport frame keeps base rungs orthogonal around every bend.
           </p>
           <div class="metric-row">
-            <span class="metric-tag">10.5 bp / turn</span>
-            <span class="metric-tag">2.0 nm diameter</span>
-            <span class="metric-tag">A=T (2H) · G≡C (3H)</span>
+            <span class="metric-tag">σ ∈ [−0.14, +0.16]</span>
+            <span class="metric-tag">Topoisomerase II relax</span>
           </div>
         </article>
 
         <article class="info-card">
-          <p class="card-kicker teal">SEMICONSERVATIVE REPLICATION</p>
-          <h3>Leading Strand vs. Okazaki Fragments</h3>
+          <p class="card-kicker teal">POLAND-SCHERAGA MELTING</p>
+          <h3>A=T Origin Bubbles vs. G≡C Thermal Clamps</h3>
           <p>
-            DNA Polymerase can only extend new strands in the 5′→3′ direction. Because the two parental strands run antiparallel, one daughter strand copies smoothly behind Helicase while the opposite lagging strand is stitched backward in short Okazaki fragments.
+            Each base pair runs a coupled neighbor-cooperative melting oscillator weighted by local hydrogen-bond count (2 for A=T, 3 for G≡C) and negative-supercoil torque shift. Cooling past 60°C triggers cyan re-annealing flashes as hydrogen bonds snap shut.
           </p>
           <div class="metric-row">
-            <span class="metric-tag">5′ → 3′ synthesis</span>
-            <span class="metric-tag">Hexameric Helicase</span>
-            <span class="metric-tag">50% parental conserved</span>
+            <span class="metric-tag">A=T (2H · ~63°C)</span>
+            <span class="metric-tag">G≡C (3H · ~87°C)</span>
           </div>
         </article>
 
         <article class="info-card">
-          <p class="card-kicker cobalt">TRANSCRIPTION &amp; URACIL</p>
-          <h3>Localized Transcription Bubble</h3>
+          <p class="card-kicker cobalt">CRYO-EM REPLISOME &amp; TRANSCRIPTION</p>
+          <h3>X-Ray Active-Site Cutaways &amp; Verlet mRNA</h3>
           <p>
-            RNA Polymerase unzips only a ~10–14 bp window at a time, transcribing a disposable single-stranded mRNA copy before letting the DNA double helix zip right back shut behind it. Every Thymine (T) is swapped for Uracil (U).
+            Hexameric Helicase, DNA Pol III, and RNA Pol II are sculpted dynamically with ray-marched smooth-SDF glassy envelopes. Toggle X-Ray to carve open their catalytic pockets, revealing the Leading/Okazaki fork and a live Verlet mRNA biopolymer tail.
           </p>
           <div class="metric-row">
-            <span class="metric-tag">DNA → mRNA</span>
-            <span class="metric-tag">T → U (Sky Cyan)</span>
-            <span class="metric-tag">Self-closing bubble</span>
+            <span class="metric-tag">Smooth-SDF smin</span>
+            <span class="metric-tag">Verlet biopolymer tail</span>
           </div>
         </article>
 
         <article class="info-card">
-          <p class="card-kicker forest">GENETIC CODE &amp; FOLDING</p>
-          <h3>Triplet Codons to 3D Polypeptide</h3>
+          <p class="card-kicker forest">HYDROPHOBIC COLLAPSE &amp; TWEEZERS</p>
+          <h3>Live 3D Folding &amp; Sickle-Cell Sticky Patch</h3>
           <p>
-            The Ribosome slides along mRNA three letters at a time. Matching tRNA adapters deliver specific amino acids into the catalytic core; as the nascent chain exits the 60S tunnel, hydrophobic residues tuck inward to drive 3D protein folding.
+            Twelve translated residues interact under covalent peptide springs, Proline turn kinks, hydrophobic attraction, and electrostatic salt bridges. Mutating HBB Glu7 (−) → Val7 exposes a pulsing hydrophobic sticky patch that destabilizes ΔG.
           </p>
           <div class="metric-row">
-            <span class="metric-tag">64 codons → 20 aa</span>
-            <span class="metric-tag">AUG = Start (Met)</span>
-            <span class="metric-tag">UAA / UAG / UGA = Stop</span>
+            <span class="metric-tag">12 sub-steps / frame</span>
+            <span class="metric-tag">Optical Tweezer pull</span>
           </div>
         </article>
       </div>
     </section>
 
-    <!-- 04 · REAL-TIME ENGINE ARCHITECTURE -->
+    <!-- 04 · REAL-TIME GPU & PHYSICS ARCHITECTURE -->
     <section class="section-block" aria-labelledby="eng-heading">
       <div class="section-head">
         <div>
-          <p class="section-kicker">04 · REAL-TIME ENGINE ARCHITECTURE</p>
-          <h2 id="eng-heading">Why It Runs Smoothly on Normal Devices</h2>
+          <p class="section-kicker">04 · REAL-TIME GPU &amp; PHYSICS ARCHITECTURE</p>
+          <h2 id="eng-heading">Built to Stay Smooth on Everyday Phones</h2>
         </div>
-        <p class="section-note">Inspired by lightweight GPU wave simulators—built for 60 FPS on everyday phones and laptops.</p>
+        <p class="section-note">Zero third-party libraries, zero per-frame heap allocations, and pixel-exact WebGL2 depth.</p>
       </div>
 
       <div class="card-grid-3">
         <article class="info-card">
-          <p class="card-kicker">INSTANCED WEBGL2 BATCHING</p>
-          <h3>3 Draw Calls for ~1,500 Primitives</h3>
+          <p class="card-kicker">RAY-MARCHED SMOOTH-SDF</p>
+          <h3>gl_FragDepth Cutaway Glass</h3>
           <p>
-            Instead of sending hundreds of separate mesh objects to the GPU, every phosphate bead, base ring, hydrogen bond, and amino acid is packed into flat Float32Arrays and drawn in 3 instanced WebGL2 passes with custom Fresnel &amp; studio lighting shaders.
+            Organic enzyme shells are sphere-traced inside a tight back-face bounding box using polynomial smooth-union (smin) and camera-biased cutaway subtraction (smax). Exact clip-space gl_FragDepth lets interior DNA/RNA atoms occlude the back shell wall.
           </p>
         </article>
 
         <article class="info-card">
-          <p class="card-kicker teal">ZERO-ALLOCATION FRAME LOOP</p>
-          <h3>Zero Dependencies &amp; GC-Free Rendering</h3>
+          <p class="card-kicker teal">ZERO-ALLOCATION SOLVERS</p>
+          <h3>Sub-Stepped Float32Array Physics</h3>
           <p>
-            Pre-allocated typed buffers, GPU-side cylinder orientation math, cached ResizeObserver geometry, and IntersectionObserver offscreen pausing keep mobile battery cool and frame times well below 2 ms with zero third-party bundles.
+            Transverse elastic pluck waves, coupled Poland-Scheraga melting, Bishop frame transport, Verlet mRNA, and 3D polypeptide dynamics all write into pre-allocated typed arrays—keeping garbage collection pauses at zero.
           </p>
         </article>
 
         <article class="info-card">
-          <p class="card-kicker cobalt">PROCEDURAL KINEMATICS</p>
-          <h3>Continuous Timeline Scrubbing</h3>
+          <p class="card-kicker cobalt">CRYO-EM SUBSURFACE SHADING</p>
+          <h3>Abyssal Optics in 5 Draw Calls</h3>
           <p>
-            Every enzyme pose, replication fork curve, transcription bubble, and polypeptide fold is evaluated analytically from chapter progress t ∈ [0, 1], letting you scrub forward or backward at any speed just like an interactive video.
+            Pass 0 renders an aqueous caustic backdrop shifting warmer with temperature; Passes 1–3 batch all cylinders, spheres, and halos with wrap subsurface scattering and dual wet specular before Pass 4 ray-marches the enzyme glass.
           </p>
         </article>
       </div>
@@ -279,11 +290,11 @@
   </main>
 
   <footer class="site-footer">
-    <span>DNA-SIM · Central Dogma Interactive Lab</span>
-    <span>Drag to orbit · Tap any base pair to inspect · Space to play/pause</span>
+    <span>DNA-SIM v2 · Biophysical Cryo-EM Engine</span>
+    <span>Grab strands or residues to pull · Drag background to orbit · Space to play/pause</span>
     <a class="footer-link" href="https://magikerwin.github.io/" target="_blank" rel="noopener noreferrer">magikerwin.github.io ↗</a>
   </footer>
 
-  <script type="module" src="js/app.js?v=1"></script>
+  <script type="module" src="js/app.js?v=2"></script>
 </body>
 </html>
