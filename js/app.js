@@ -16,10 +16,10 @@ import {
   STORY_SCENES,
   analyzeMutations,
   translateCodingSequence,
-} from './biology.js?v=7';
-import { MolecularRenderer } from './gl-renderer.js?v=7';
-import { DnaSimulation } from './dna-sim.js?v=7';
-import { MolecularSoundscape } from './soundscape.js?v=7';
+} from './biology.js?v=7.1';
+import { MolecularRenderer } from './gl-renderer.js?v=7.1';
+import { DnaSimulation } from './dna-sim.js?v=7.1';
+import { MolecularSoundscape } from './soundscape.js?v=7.1';
 
 const MIN_CAM_DIST = 7.2;
 const MAX_CAM_DIST = 32.0;
@@ -516,6 +516,8 @@ function resolvePinLabel(lm) {
       return 'Molecular Scissors';
     case 'hdr':
       return 'Healthy Repair Patch';
+    case 'mech-dsb':
+      return 'Backbone Snapped!';
     default:
       return lm.label;
   }
@@ -697,7 +699,14 @@ function applyChapterImmediate(idx, resetProgress = true) {
     pcrBtn.setAttribute('aria-pressed', 'false');
     sim.duplex.setTargetSigma(0.0);
     sim.duplex.setTargetTemp(37.0);
+    sim.duplex.breakBp = -1;
+    sim.duplex.breakGap = 0.0;
+    sim.duplex.shearLoad = 0.0;
+    sim.duplex.ligaseFlash = 0.0;
+    sim.duplex.justSnapped = false;
+    sim.duplex.justRepaired = false;
   }
+  syncPluckButtons();
 
   state.targetYaw = ch.camera.yaw;
   state.targetPitch = ch.camera.pitch;
@@ -735,6 +744,13 @@ function applyStorySceneSetup(targetIdx) {
   state.tourPhase = 0.0;
   state.tourTopoFired = false;
   state.presetId = sc.preset;
+  sim.duplex.breakBp = -1;
+  sim.duplex.breakGap = 0.0;
+  sim.duplex.shearLoad = 0.0;
+  sim.duplex.ligaseFlash = 0.0;
+  sim.duplex.justSnapped = false;
+  sim.duplex.justRepaired = false;
+  syncPluckButtons();
   if (sc.mutated && preset.mutationPreset) {
     const mp = preset.mutationPreset;
     state.codingSeq = preset.coding.slice(0, mp.index) + mp.base + preset.coding.slice(mp.index + 1);
@@ -801,6 +817,19 @@ function enterStoryScene(nextSceneIdx, instant = false) {
   transitionToChapter(sc.chapterIdx, false, instant, () => applyStorySceneSetup(targetIdx));
 }
 
+function syncPluckButtons() {
+  const broken = sim.duplex.breakBp >= 0;
+  const label = broken ? 'Repair Break' : 'Pluck Wave';
+  if (pluckCoilBtn) {
+    if (pluckCoilBtn.textContent !== label) pluckCoilBtn.textContent = label;
+    pluckCoilBtn.classList.toggle('is-teal', broken);
+  }
+  if (pluckMeltBtn) {
+    if (pluckMeltBtn.textContent !== label) pluckMeltBtn.textContent = label;
+    pluckMeltBtn.classList.toggle('is-teal', broken);
+  }
+}
+
 function updateCaptionAndScrubber() {
   const ch = CHAPTERS[state.chapterIdx];
   let activeTag = '';
@@ -820,13 +849,33 @@ function updateCaptionAndScrubber() {
     stepLabel = `${sc.act} · ${state.storySceneIdx + 1}/${STORY_SCENES.length}`;
     syncStoryStepper();
   } else if (ch.id === 'supercoil') {
-    if (sim.duplex.topoTimer > 0.05) activeCap = ch.captions[2].text;
-    else if (sim.duplex.sigma < -0.04) activeCap = ch.captions[1].text;
-    else activeCap = ch.captions[0].text;
+    if (sim.duplex.breakBp >= 0) {
+      activeCap =
+        'Mechanical shear exceeded ~1.5 nN and snapped both covalent backbones! Stored torque relaxes immediately—tap Repair Break (or wait) for DNA Ligase to seal it.';
+    } else if (sim.duplex.ligaseFlash > 0.1) {
+      activeCap =
+        'DNA Ligase bridges the 3′-OH and 5′-P termini, restoring the covalent sugar-phosphate backbone!';
+    } else if (sim.duplex.topoTimer > 0.05) {
+      activeCap = ch.captions[2].text;
+    } else if (sim.duplex.sigma < -0.04) {
+      activeCap = ch.captions[1].text;
+    } else {
+      activeCap = ch.captions[0].text;
+    }
   } else if (ch.id === 'melt') {
-    if (sim.duplex.pcrCycling) activeCap = ch.captions[2].text;
-    else if (state.presetId === 'tata') activeCap = ch.captions[1].text;
-    else activeCap = ch.captions[0].text;
+    if (sim.duplex.breakBp >= 0) {
+      activeCap =
+        'Mechanical shear exceeded ~1.5 nN and snapped both covalent backbones! Tap Repair Break (or wait) for DNA Ligase to seal the double-strand break.';
+    } else if (sim.duplex.ligaseFlash > 0.1) {
+      activeCap =
+        'DNA Ligase seals the covalent phosphodiester backbone and weak A=T / G≡C rungs re-anneal!';
+    } else if (sim.duplex.pcrCycling) {
+      activeCap = ch.captions[2].text;
+    } else if (state.presetId === 'tata') {
+      activeCap = ch.captions[1].text;
+    } else {
+      activeCap = ch.captions[0].text;
+    }
   } else {
     for (let i = 0; i < ch.captions.length; i++) {
       if (state.progress >= ch.captions[i].at) activeCap = ch.captions[i].text;
@@ -1276,13 +1325,33 @@ topoBtn.addEventListener('click', () => {
   updateCaptionAndScrubber();
 });
 
+function handlePluckOrRepair(strength) {
+  if (sim.duplex.breakBp >= 0) {
+    sim.duplex.repairBreak();
+    sound.playHdrRepair();
+    syncPluckButtons();
+    updateCaptionAndScrubber();
+    renderOnce();
+    return;
+  }
+  sim.duplex.pluckImpulse(17, strength);
+  if (sim.duplex.justSnapped) {
+    sim.duplex.justSnapped = false;
+    sound.playCrisprCut();
+    sigmaSlider.value = '0';
+    sigmaReadout.textContent = '+0.000';
+    syncPluckButtons();
+    updateCaptionAndScrubber();
+  } else {
+    sound.playPluck(sim.duplex.sigma);
+  }
+}
+
 pluckCoilBtn.addEventListener('click', () => {
-  sim.duplex.pluckImpulse(17, 1.8);
-  sound.playPluck(sim.duplex.sigma);
+  handlePluckOrRepair(1.8);
 });
 pluckMeltBtn.addEventListener('click', () => {
-  sim.duplex.pluckImpulse(17, 1.6);
-  sound.playPluck(sim.duplex.sigma);
+  handlePluckOrRepair(1.65);
 });
 
 tempSlider.addEventListener('input', () => {
@@ -1673,6 +1742,21 @@ function renderFrame(dt) {
     mode: ch.id,
   });
 
+  if (sim.duplex.justSnapped) {
+    sim.duplex.justSnapped = false;
+    sound.playCrisprCut();
+    sigmaSlider.value = '0';
+    sigmaReadout.textContent = '+0.000';
+    syncPluckButtons();
+    updateCaptionAndScrubber();
+  }
+  if (sim.duplex.justRepaired) {
+    sim.duplex.justRepaired = false;
+    sound.playHdrRepair();
+    syncPluckButtons();
+    updateCaptionAndScrubber();
+  }
+
   if (state.playing) {
     if (ch.id === 'melt' && tel.annealPeak > 0.65) {
       sound.playAnnealFlash();
@@ -1757,7 +1841,12 @@ function tick(ts) {
     if (state.autoTour) {
       stepStoryMode(dt);
     } else if (ch.id === 'supercoil' || ch.id === 'melt') {
-      if (sim.duplex.pcrCycling || sim.duplex.topoTimer > 0) {
+      if (
+        sim.duplex.pcrCycling ||
+        sim.duplex.topoTimer > 0 ||
+        sim.duplex.breakBp >= 0 ||
+        sim.duplex.ligaseFlash > 0
+      ) {
         updateCaptionAndScrubber();
       }
     } else {
@@ -2124,6 +2213,34 @@ window.__DNA_APP__ = {
       writhe: dp.writhe,
     };
   },
+  pluck(count = 1, bpIndex = 17, strength = 1.8, stepsAfter = 18) {
+    for (let k = 0; k < count; k++) {
+      sim.duplex.pluckImpulse(bpIndex, strength);
+      for (let s = 0; s < 3; s++) {
+        state.simTime += 0.016;
+        renderFrame(0.016);
+      }
+    }
+    for (let s = 0; s < stepsAfter; s++) {
+      state.simTime += 0.016;
+      renderFrame(0.016);
+    }
+    syncPluckButtons();
+    updateCaptionAndScrubber();
+    renderFrame(0.016);
+    return this.getInfo();
+  },
+  repairBreak(stepsAfter = 10) {
+    sim.duplex.repairBreak();
+    for (let s = 0; s < stepsAfter; s++) {
+      state.simTime += 0.016;
+      renderFrame(0.016);
+    }
+    syncPluckButtons();
+    updateCaptionAndScrubber();
+    renderFrame(0.016);
+    return this.getInfo();
+  },
   getInfo() {
     return {
       mode: renderer.mode,
@@ -2145,6 +2262,11 @@ window.__DNA_APP__ = {
       meltedFraction: sim.duplex.meltedFraction,
       centerOpenAvg: sim.duplex.centerOpenAvg,
       endOpenAvg: sim.duplex.endOpenAvg,
+      intactHBonds: sim.duplex.intactHBonds,
+      shearLoad: sim.duplex.shearLoad,
+      breakBp: sim.duplex.breakBp,
+      breakGap: sim.duplex.breakGap,
+      ligaseFlash: sim.duplex.ligaseFlash,
       deltaG: sim.folder.deltaG,
       rg: sim.folder.rg,
       stickyPatch: sim.folder.stickyPatch,

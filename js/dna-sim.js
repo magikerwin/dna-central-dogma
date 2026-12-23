@@ -8,8 +8,8 @@
  *   06 · crispr     — SpCas9 PAM lock, 14-nt sgRNA R-loop, dual cleavage & HDR repair
  */
 
-import { BASE_META, computeGcPercent, findCrisprTarget, translateCodingSequence } from './biology.js?v=7';
-import { DUPLEX_N, DuplexPhysics, ProteinFolder, WormChainRibbon } from './biophysics.js?v=7';
+import { BASE_META, computeGcPercent, findCrisprTarget, translateCodingSequence } from './biology.js?v=7.1';
+import { DUPLEX_N, DuplexPhysics, ProteinFolder, WormChainRibbon } from './biophysics.js?v=7.1';
 
 const HELIX_RISE = 0.44;
 const HELIX_TWIST = (34.3 * Math.PI) / 180;
@@ -452,15 +452,28 @@ export class DnaSimulation {
   _buildSupercoilOrMelt(r, _p, time, data, selectedBp, xRayBlend, mode, spotlight = null) {
     const N = data.coding.length;
     const dp = this.duplex;
-    const ptsA = [];
-    const ptsB = [];
+    const isSplit = dp.breakGap > 0.04;
+    const splitBp = dp.breakBp >= 0 ? dp.breakBp : dp.lastBreakBp;
+    const ptsALow = [];
+    const ptsAHigh = [];
+    const ptsBLow = [];
+    const ptsBHigh = [];
+    const idxLow = [];
+    const idxHigh = [];
 
     for (let i = 0; i < N; i++) {
       const o = i * 3;
       const pA = [dp.strandA[o], dp.strandA[o + 1], dp.strandA[o + 2]];
       const pB = [dp.strandB[o], dp.strandB[o + 1], dp.strandB[o + 2]];
-      ptsA.push(pA);
-      ptsB.push(pB);
+      if (isSplit && i > splitBp) {
+        ptsAHigh.push(pA);
+        ptsBHigh.push(pB);
+        idxHigh.push(i);
+      } else {
+        ptsALow.push(pA);
+        ptsBLow.push(pB);
+        idxLow.push(i);
+      }
 
       const baseA = data.coding[i];
       const baseB = data.template[i];
@@ -468,6 +481,7 @@ export class DnaSimulation {
       const metaB = BASE_META[baseB];
       const op = dp.open[i];
       const flash = dp.annealFlash[i];
+      const strain = dp.bendStrain[i];
       const isSelected = i === selectedBp;
       const sf = spotMul(i, spotlight, 0.30);
       const sg = spotGlow(i, spotlight);
@@ -477,15 +491,16 @@ export class DnaSimulation {
       const fracB = Math.min(0.45 * metaB.lengthScale, (1.30 * metaB.lengthScale) / dist);
 
       const thermalGlow = op > 0.25 ? Math.min(0.75, op * 0.42) : 0;
-      const glow = (isSelected ? 0.95 : Math.max(thermalGlow, flash * 0.95)) + sg * 0.42;
+      const strainGlow = strain > 0.35 ? Math.min(0.65, (strain - 0.35) * 0.55) : 0;
+      const glow = (isSelected ? 0.95 : Math.max(thermalGlow, strainGlow, flash * 0.95)) + sg * 0.42;
       drawBaseHalf(r, pA, pB, baseA, fracA, glow, sf);
       drawBaseHalf(r, pB, pA, baseB, fracB, glow, sf);
 
       if (op < 0.48 || flash > 0.1) {
         const tipA = [lerp(pA[0], pB[0], fracA), lerp(pA[1], pB[1], fracA), lerp(pA[2], pB[2], fracA)];
         const tipB = [lerp(pB[0], pA[0], fracB), lerp(pB[1], pA[1], fracB), lerp(pB[2], pA[2], fracB)];
-        const strain = Math.min(1, op / 0.45);
-        drawHydrogenBonds(r, tipA, tipB, metaA.hBonds, strain, isSelected ? 0.7 : sg * 0.35, flash, sf);
+        const hStrain = Math.min(1, Math.max(op / 0.45, strain * 0.65));
+        drawHydrogenBonds(r, tipA, tipB, metaA.hBonds, hStrain, isSelected ? 0.7 : sg * 0.35, flash, sf);
       }
 
       this.hitTargets.push({
@@ -502,10 +517,54 @@ export class DnaSimulation {
       });
     }
 
-    const backEmA = mode === 'melt' && dp.tempC > 68 ? 0.14 : 0.06;
-    const bbSpot = spotlight && spotlight.strength > 0.01 ? (idx) => spotMul(idx, spotlight, 0.38) : null;
-    drawSmoothBackbone(r, ptsA, 0.132, COL_BACKBONE_A, backEmA, bbSpot);
-    drawSmoothBackbone(r, ptsB, 0.132, COL_BACKBONE_B, backEmA * 0.85, bbSpot);
+    const shearBoost = dp.shearLoad > 0.42 && dp.breakBp < 0 ? (dp.shearLoad - 0.42) * 0.35 : 0;
+    const backEmA = (mode === 'melt' && dp.tempC > 68 ? 0.14 : 0.06) + shearBoost;
+    const hasSpot = Boolean(spotlight && spotlight.strength > 0.01);
+    const bbSpotLow = hasSpot ? (k) => spotMul(idxLow[k], spotlight, 0.38) : null;
+    const bbSpotHigh = hasSpot ? (k) => spotMul(idxHigh[k], spotlight, 0.38) : null;
+    if (ptsALow.length >= 2) drawSmoothBackbone(r, ptsALow, 0.132, COL_BACKBONE_A, backEmA, bbSpotLow);
+    if (ptsAHigh.length >= 2) drawSmoothBackbone(r, ptsAHigh, 0.132, COL_BACKBONE_A, backEmA, bbSpotHigh);
+    if (ptsBLow.length >= 2) drawSmoothBackbone(r, ptsBLow, 0.132, COL_BACKBONE_B, backEmA * 0.85, bbSpotLow);
+    if (ptsBHigh.length >= 2) drawSmoothBackbone(r, ptsBHigh, 0.132, COL_BACKBONE_B, backEmA * 0.85, bbSpotHigh);
+
+    // Glowing severed 3'-OH / 5'-P termini during mechanical double-strand break
+    if (isSplit && ptsALow.length > 0 && ptsAHigh.length > 0) {
+      const ends = [
+        ptsALow[ptsALow.length - 1],
+        ptsAHigh[0],
+        ptsBLow[ptsBLow.length - 1],
+        ptsBHigh[0],
+      ];
+      const pulse = 0.85 + 0.35 * Math.sin(time * 9.0);
+      for (const e of ends) {
+        r.addSphere(e[0], e[1], e[2], 0.215, 1.0, 0.34, 0.14, 0.12, 1.35 * pulse * dp.breakGap);
+      }
+      const midBreak = [
+        (ends[0][0] + ends[1][0] + ends[2][0] + ends[3][0]) * 0.25,
+        (ends[0][1] + ends[1][1] + ends[2][1] + ends[3][1]) * 0.25,
+        (ends[0][2] + ends[1][2] + ends[2][2] + ends[3][2]) * 0.25,
+      ];
+      r.addSphere(midBreak[0], midBreak[1], midBreak[2], 0.52, 0.98, 0.38, 0.16, 0.2, 0.95, 0.22 * dp.breakGap);
+      if (dp.breakBp >= 0) {
+        this.landmarks.push({
+          id: 'mech-dsb',
+          label: `⚠ Mechanical Snap (bp ${splitBp + 1})`,
+          x: midBreak[0],
+          y: midBreak[1],
+          z: midBreak[2],
+          tone: 'alert',
+        });
+      }
+    }
+
+    // Emerald DNA Ligase halo pulsing around the resealed backbone junction
+    if (dp.ligaseFlash > 0.04) {
+      const lo = Math.min(N - 1, Math.max(0, dp.lastBreakBp)) * 3;
+      const mx = (dp.strandA[lo] + dp.strandB[lo]) * 0.5;
+      const my = (dp.strandA[lo + 1] + dp.strandB[lo + 1]) * 0.5;
+      const mz = (dp.strandA[lo + 2] + dp.strandB[lo + 2]) * 0.5;
+      r.addSphere(mx, my, mz, 0.48 + (1 - dp.ligaseFlash) * 0.32, 0.20, 0.96, 0.76, 0.18, 1.1, 0.36 * dp.ligaseFlash);
+    }
 
     // Summon Smooth-SDF Cryo-EM Topoisomerase II clamp during relaxation pulse
     if (dp.topoTimer > 0.02) {
@@ -514,7 +573,7 @@ export class DnaSimulation {
     }
 
     const gcPct = computeGcPercent(data.coding);
-    const activeBp = selectedBp >= 0 ? selectedBp : Math.floor(N * 0.5);
+    const activeBp = dp.breakBp >= 0 ? dp.breakBp : (selectedBp >= 0 ? selectedBp : Math.floor(N * 0.5));
     let maxOpenIdx = 17;
     let maxOpen = 0;
     let annealPeak = 0;
@@ -526,16 +585,18 @@ export class DnaSimulation {
     if (mode === 'supercoil') {
       const midO = 18 * 3;
       const grO = 10 * 3;
-      this.landmarks.push({
-        id: 'coil-form',
-        label: Math.abs(dp.writhe) > 0.12
-          ? (dp.sigma > 0 ? 'Left-Handed Plectoneme' : 'Right-Handed Plectoneme')
-          : 'Right-Handed B-DNA',
-        x: dp.strandA[midO],
-        y: dp.strandA[midO + 1],
-        z: dp.strandA[midO + 2],
-        tone: 'cyan',
-      });
+      if (dp.breakBp < 0) {
+        this.landmarks.push({
+          id: 'coil-form',
+          label: Math.abs(dp.writhe) > 0.12
+            ? (dp.sigma > 0 ? 'Left-Handed Plectoneme' : 'Right-Handed Plectoneme')
+            : 'Right-Handed B-DNA',
+          x: dp.strandA[midO],
+          y: dp.strandA[midO + 1],
+          z: dp.strandA[midO + 2],
+          tone: 'cyan',
+        });
+      }
       this.landmarks.push(
         dp.topoTimer > 0.05
           ? { id: 'topo', label: 'Topo II Gate', x: 0, y: 0.4, z: 0, tone: 'teal' }
@@ -544,8 +605,16 @@ export class DnaSimulation {
       this.telemetry = {
         activeBp,
         activeCodon: Math.floor(activeBp / 3),
-        enzyme: dp.topoTimer > 0.02 ? 'Topoisomerase II Relaxing' : 'Topological B-DNA',
-        detail: `σ ${dp.sigma >= 0 ? '+' : ''}${dp.sigma.toFixed(3)} · ΔLk ${dp.deltaLk >= 0 ? '+' : ''}${dp.deltaLk.toFixed(2)} · ΔTw ${dp.deltaTw.toFixed(2)} · Wr ${dp.writhe.toFixed(2)}`,
+        enzyme: dp.breakBp >= 0
+          ? 'Mechanical Shear Break (DSB)'
+          : dp.ligaseFlash > 0.1
+            ? 'DNA Ligase Sealing Break'
+            : dp.topoTimer > 0.02
+              ? 'Topoisomerase II Relaxing'
+              : 'Topological B-DNA',
+        detail: dp.breakBp >= 0
+          ? `Backbone snapped @ bp ${splitBp + 1} (>1.5 nN) · Stored torque released`
+          : `σ ${dp.sigma >= 0 ? '+' : ''}${dp.sigma.toFixed(3)} · ΔLk ${dp.deltaLk >= 0 ? '+' : ''}${dp.deltaLk.toFixed(2)} · ΔTw ${dp.deltaTw.toFixed(2)} · Wr ${dp.writhe.toFixed(2)}`,
         stickyPatch: false,
         deltaG: 0,
         rg: 0,
@@ -556,7 +625,7 @@ export class DnaSimulation {
     } else {
       const moO = maxOpenIdx * 3;
       const gcO = 4 * 3;
-      if (maxOpen > 0.35) {
+      if (maxOpen > 0.35 && dp.breakBp < 0) {
         this.landmarks.push({
           id: 'at-bubble',
           label: 'A=T Bubble (2 H-Bonds)',
@@ -574,14 +643,20 @@ export class DnaSimulation {
         z: dp.strandB[gcO + 2],
         tone: 'teal',
       });
-      const pcrLabel = dp.pcrCycling
-        ? (dp.tempC > 82 ? 'PCR: Denature' : dp.tempC < 61 ? 'PCR: Anneal' : 'PCR: Extend')
-        : 'Thermal Duplex';
+      const pcrLabel = dp.breakBp >= 0
+        ? 'Mechanical Shear Break (DSB)'
+        : dp.ligaseFlash > 0.1
+          ? 'DNA Ligase Sealing Break'
+          : dp.pcrCycling
+            ? (dp.tempC > 82 ? 'PCR: Denature' : dp.tempC < 61 ? 'PCR: Anneal' : 'PCR: Extend')
+            : 'Thermal Duplex';
       this.telemetry = {
         activeBp,
         activeCodon: Math.floor(activeBp / 3),
         enzyme: pcrLabel,
-        detail: `${Math.round(dp.tempC)}°C · ${dp.intactHBonds}/${dp.totalHBonds} H-bonds intact · ${Math.round(dp.meltedFraction * 100)}% melted · ${gcPct}% GC`,
+        detail: dp.breakBp >= 0
+          ? `Backbone snapped @ bp ${splitBp + 1} (>1.5 nN) · Tap Repair Break`
+          : `${Math.round(dp.tempC)}°C · ${dp.intactHBonds}/${dp.totalHBonds} H-bonds intact · ${Math.round(dp.meltedFraction * 100)}% melted · ${gcPct}% GC`,
         stickyPatch: false,
         deltaG: 0,
         rg: 0,

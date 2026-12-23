@@ -9,7 +9,7 @@
  *     patch detection, and optical tweezer pulling.
  */
 
-import { BASE_META, translateCodingSequence } from './biology.js?v=7';
+import { BASE_META, translateCodingSequence } from './biology.js?v=7.1';
 
 export const DUPLEX_N = 36;
 export const PROTEIN_MAX = 12;
@@ -71,6 +71,17 @@ export class DuplexPhysics {
     // Transverse elastic wave displacement & velocity (3 floats per bp)
     this.uWave = new Float32Array(n * 3);
     this.vWave = new Float32Array(n * 3);
+    this.bendStrain = new Float32Array(n);
+
+    // Mechanical shear load & covalent double-strand break state (over-plucking past ~1.5 nN)
+    this.shearLoad = 0.0;
+    this.breakBp = -1;
+    this.lastBreakBp = 17;
+    this.breakGap = 0.0;
+    this.breakRepairTimer = 0.0;
+    this.ligaseFlash = 0.0;
+    this.justSnapped = false;
+    this.justRepaired = false;
 
     // Centerline and Bishop Parallel-Transport frame (3 floats per bp)
     this.center = new Float32Array(n * 3);
@@ -127,8 +138,42 @@ export class DuplexPhysics {
     this.sigmaVel -= Math.sign(this.sigma || 1) * 0.16;
   }
 
+  triggerMechanicalBreak(bpIndex = 17) {
+    const c = clamp(Math.round(bpIndex), 4, this.n - 5);
+    this.breakBp = c;
+    this.lastBreakBp = c;
+    this.breakGap = Math.max(this.breakGap, 0.08);
+    this.breakRepairTimer = 5.4;
+    this.shearLoad = 1.0;
+    this.justSnapped = true;
+    // Severing both strands instantaneously relaxes stored superhelical torque
+    this.targetSigma = 0.0;
+    this.sigmaVel -= Math.sign(this.sigma || 1) * 0.24;
+    // Local base-pair fraying at the freshly broken 3'-OH / 5'-P termini
+    for (let i = Math.max(0, c - 2); i <= Math.min(this.n - 1, c + 3); i++) {
+      const d = Math.abs(i - (c + 0.5));
+      this.vOpen[i] += 7.2 * Math.exp(-d * d * 0.45);
+    }
+  }
+
+  repairBreak() {
+    if (this.breakBp < 0) return false;
+    this.lastBreakBp = this.breakBp;
+    this.breakBp = -1;
+    this.shearLoad = 0.0;
+    this.breakRepairTimer = 0.0;
+    this.ligaseFlash = 1.0;
+    this.justRepaired = true;
+    const c = this.lastBreakBp;
+    for (let i = Math.max(0, c - 2); i <= Math.min(this.n - 1, c + 3); i++) {
+      this.annealFlash[i] = 1.0;
+    }
+    return true;
+  }
+
   applyPluck(bpIndex, dx, dy, dz) {
     const center = clamp(bpIndex, 0, this.n - 1);
+    const dragMag = Math.hypot(dx, dy, dz);
     for (let i = 0; i < this.n; i++) {
       const d = i - center;
       const falloff = Math.exp(-(d * d) / 9.0);
@@ -136,6 +181,16 @@ export class DuplexPhysics {
       this.uWave[o] = clamp(this.uWave[o] + dx * falloff, -2.6, 2.6);
       this.uWave[o + 1] = clamp(this.uWave[o + 1] + dy * falloff, -1.6, 1.6);
       this.uWave[o + 2] = clamp(this.uWave[o + 2] + dz * falloff, -2.6, 2.6);
+      if (dragMag > 0.06) {
+        const weakScale = this._hBondCounts[i] === 2 ? 3.2 : 0.85;
+        this.vOpen[i] += dragMag * weakScale * falloff;
+      }
+    }
+    if (this.breakBp < 0 && dragMag > 0.14) {
+      this.shearLoad = Math.min(1.15, this.shearLoad + dragMag * 0.22);
+      if (this.shearLoad >= 1.0) {
+        this.triggerMechanicalBreak(center);
+      }
     }
   }
 
@@ -147,6 +202,16 @@ export class DuplexPhysics {
       const o = i * 3;
       this.vWave[o] += strength * 14.0 * falloff;
       this.vWave[o + 2] += strength * 8.5 * falloff;
+      // Bending wave pops open weak 2-bond A=T rungs far more readily than 3-bond G≡C clamps
+      const hScale = this._hBondCounts[i] === 2 ? 5.8 : 1.35;
+      this.vOpen[i] += strength * hScale * falloff;
+    }
+    if (this.breakBp < 0) {
+      // 3 rapid strong plucks exceed the ~1.5 nN covalent phosphodiester shear limit
+      this.shearLoad += 0.36 * (strength / 1.55);
+      if (this.shearLoad >= 1.0) {
+        this.triggerMechanicalBreak(c);
+      }
     }
   }
 
@@ -157,6 +222,16 @@ export class DuplexPhysics {
     this.sigma = this.targetSigma;
     this.sigmaVel = 0;
     this.tempC = this.targetTempC;
+    this.uWave.fill(0);
+    this.vWave.fill(0);
+    this.bendStrain.fill(0);
+    this.shearLoad = 0.0;
+    this.breakBp = -1;
+    this.breakGap = 0.0;
+    this.breakRepairTimer = 0.0;
+    this.ligaseFlash = 0.0;
+    this.justSnapped = false;
+    this.justRepaired = false;
     for (let s = 0; s < 140; s++) {
       this.step(0.025, time + s * 0.025, this._lastSeq, true);
     }
@@ -211,14 +286,17 @@ export class DuplexPhysics {
       this.deltaTw = this.deltaLk - this.writhe;
     }
 
-    // 3. Transverse elastic pluck wave (4 sub-steps for crisp stability)
+    // 3. Transverse elastic pluck wave (4 sub-steps for crisp stability) + mechanical break dynamics
     const subSteps = 4;
     const dtSub = clampedDt / subSteps;
+    const isBroken = this.breakBp >= 0;
     for (let st = 0; st < subSteps; st++) {
       for (let i = 0; i < N; i++) {
         const o = i * 3;
-        const oL = Math.max(0, i - 1) * 3;
-        const oR = Math.min(N - 1, i + 1) * 3;
+        const iL = (isBroken && i === this.breakBp + 1) ? i : Math.max(0, i - 1);
+        const iR = (isBroken && i === this.breakBp) ? i : Math.min(N - 1, i + 1);
+        const oL = iL * 3;
+        const oR = iR * 3;
         const endPin = (i === 0 || i === N - 1) ? 4.0 : 1.0;
 
         for (let k = 0; k < 3; k++) {
@@ -233,6 +311,34 @@ export class DuplexPhysics {
       }
     }
 
+    // Compute local mechanical bending curvature strain for H-bond breathing coupling
+    for (let i = 0; i < N; i++) {
+      const o = i * 3;
+      const oL = Math.max(0, i - 1) * 3;
+      const oR = Math.min(N - 1, i + 1) * 3;
+      const lx = this.uWave[oL] - 2 * this.uWave[o] + this.uWave[oR];
+      const ly = this.uWave[oL + 1] - 2 * this.uWave[o + 1] + this.uWave[oR + 1];
+      const lz = this.uWave[oL + 2] - 2 * this.uWave[o + 2] + this.uWave[oR + 2];
+      const lapMag = Math.hypot(lx, ly, lz);
+      const velMag = Math.hypot(this.vWave[o], this.vWave[o + 1], this.vWave[o + 2]);
+      this.bendStrain[i] = clamp(lapMag * 1.45 + velMag * 0.045, 0.0, 2.2);
+    }
+
+    // Update mechanical fracture gap, shear decay, and auto-Ligase repair timer
+    if (this.breakBp >= 0) {
+      this.breakGap += (1.0 - this.breakGap) * (1 - Math.exp(-9.0 * clampedDt));
+      this.breakRepairTimer -= clampedDt;
+      if (this.breakRepairTimer <= 0) {
+        this.repairBreak();
+      }
+    } else {
+      this.shearLoad *= Math.exp(-0.52 * clampedDt);
+      if (this.shearLoad < 0.005) this.shearLoad = 0.0;
+      this.breakGap *= Math.exp(-10.5 * clampedDt);
+      if (this.breakGap < 0.002) this.breakGap = 0.0;
+      this.ligaseFlash = Math.max(0, this.ligaseFlash - clampedDt * 1.45);
+    }
+
     // 4. Poland-Scheraga / Langevin base-pair melting & re-annealing flashes
     const tempRatio = (this.tempC + 273.15) / 310.15;
     const torqueShift = 165.0 * Math.min(0, this.sigma + 0.025); // negative supercoil eases melting
@@ -245,7 +351,9 @@ export class DuplexPhysics {
 
     for (let i = 0; i < N; i++) {
       const prevOpen = this.open[i];
-      const effTemp = this.tempC - torqueShift;
+      // Mechanical bending strain destabilizes 2-bond A=T pairs far more than 3-bond G≡C clamps
+      const strainTempBoost = this.bendStrain[i] * (this._hBondCounts[i] === 2 ? 22.0 : 6.5);
+      const effTemp = this.tempC - torqueShift + strainTempBoost;
       const diff = effTemp - this.tmLocal[i];
       const thermalNoise =
         (Math.sin(time * (6.2 + (i % 5) * 1.1) + i * 2.13) +
@@ -297,6 +405,7 @@ export class DuplexPhysics {
     const b = this.braidAmount;
     const archGain = 4.0 * b * (1.0 - b) * 1.85;
     const halfTwistSign = this.sigma >= 0 ? 1 : -1;
+    const activeSplitBp = this.breakBp >= 0 ? this.breakBp : this.lastBreakBp;
 
     for (let i = 0; i < N; i++) {
       const s = (i / (N - 1)) * 2.0 - 1.0; // [-1..+1]
@@ -313,9 +422,19 @@ export class DuplexPhysics {
       const zArch = archGain * Math.cos(s * Math.PI * 0.5);
       const breathX = Math.sin(time * 1.7 - i * 0.26) * (0.045 + 0.03 * tempRatio);
 
+      // Clean axial separation + subtle lateral recoil when covalent backbone is sheared
+      let splitY = 0.0;
+      let splitX = 0.0;
+      if (this.breakGap > 0.005) {
+        const upper = i > activeSplitBp;
+        splitY = (upper ? 0.68 : -0.68) * this.breakGap;
+        const nearEnd = Math.exp(-Math.pow((i - (activeSplitBp + 0.5)) / 3.8, 2));
+        splitX = (upper ? 0.26 : -0.26) * this.breakGap * nearEnd;
+      }
+
       const o = i * 3;
-      this.center[o] = lerp(0.0, xBraid, b) + this.uWave[o] + breathX;
-      this.center[o + 1] = lerp(syStraight, yBraid, b) + this.uWave[o + 1];
+      this.center[o] = lerp(0.0, xBraid, b) + this.uWave[o] + breathX + splitX;
+      this.center[o + 1] = lerp(syStraight, yBraid, b) + this.uWave[o + 1] + splitY;
       this.center[o + 2] = lerp(0.0, zBraid, b) + zArch + this.uWave[o + 2];
     }
 

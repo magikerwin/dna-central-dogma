@@ -6,8 +6,8 @@
   <title>DNA-SIM v7 — Inside DNA: Interactive 3D Visual Story · Kerwin Studio</title>
   <meta name="description" content="A calm, interactive 3D visual story showing how DNA packs, unzips, copies, folds—and how CRISPR fixes a single-letter typo—plus a full 60 FPS WebGL2 biophysical lab." />
   <link rel="icon" type="image/svg+xml" href="assets/logo.svg" />
-  <link rel="stylesheet" href="css/tokens.css?v=7" />
-  <link rel="stylesheet" href="css/style.css?v=7" />
+  <link rel="stylesheet" href="css/tokens.css?v=7.1" />
+  <link rel="stylesheet" href="css/style.css?v=7.1" />
 </head>
 <body class="is-story-view">
   <header class="topbar">
@@ -141,7 +141,7 @@
               <span class="time-readout" id="sigma-readout">+0.000</span>
             </div>
             <button type="button" class="deck-btn is-teal" id="topo-btn" title="Summon Topoisomerase II to relax supercoils">Topo II Relax</button>
-            <button type="button" class="deck-btn" id="pluck-coil-btn" title="Send elastic wave along duplex">Pluck Wave</button>
+            <button type="button" class="deck-btn" id="pluck-coil-btn" title="Send elastic wave (3× rapid plucks snap covalent backbone)">Pluck Wave</button>
             <button type="button" class="deck-btn" data-tour-toggle title="Play 3-Act guided visual story">Story: Off</button>
             <span class="deck-readout-pill" id="topo-telemetry">ΔTw 0.00 · Wr 0.00</span>
           </div>
@@ -154,7 +154,7 @@
               <span class="time-readout" id="temp-readout">37°C</span>
             </div>
             <button type="button" class="deck-btn" id="pcr-btn" aria-pressed="false" title="Cycle 94°C denature → 54°C anneal → 72°C extend">PCR Cycle</button>
-            <button type="button" class="deck-btn" id="pluck-melt-btn" title="Pluck strands">Pluck Wave</button>
+            <button type="button" class="deck-btn" id="pluck-melt-btn" title="Pluck strands (3× rapid plucks snap covalent backbone)">Pluck Wave</button>
             <button type="button" class="deck-btn" data-tour-toggle title="Play 3-Act guided visual story">Story: Off</button>
             <span class="deck-readout-pill" id="melt-telemetry">0% melted</span>
           </div>
@@ -350,11 +350,11 @@
   </main>
 
   <footer class="site-footer">
-    <span>DNA-SIM v7 · <span id="engine-readout">WEBGL2 · SDF</span> · <span id="fps-readout">60 FPS</span></span>
+    <span>DNA-SIM v7.1 · <span id="engine-readout">WEBGL2 · SDF</span> · <span id="fps-readout">60 FPS</span></span>
     <span>Drag to orbit · Pinch to zoom · Space to play/pause</span>
     <a class="footer-link" href="https://magikerwin.github.io/" target="_blank" rel="noopener noreferrer">magikerwin.github.io ↗</a>
   </footer>
 
-  <script type="module" src="js/app.js?v=7"></script>
+  <script type="module" src="js/app.js?v=7.1"></script>
 </body>
 </html>
