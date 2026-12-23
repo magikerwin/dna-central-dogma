@@ -1,9 +1,9 @@
 /**
- * app.js — Interactive DNA-SIM v7 controller:
- *   - Calm Story-first onboarding with Story | Lab progressive disclosure
- *   - 7-scene 3-Act guided visual story, 7-beat stepper & 3D focus spotlighting
- *   - Color-locked plain-English concept chips (Story) & live math equations (Lab)
- *   - Procedural Web Audio soundscape + haptics, depth parallax & active-site macro follow
+ * app.js — Interactive DNA-SIM v10 controller:
+ *   - English default + Traditional Chinese toggle, 3m / 5m / 7m Story Editions
+ *   - 7-scene 3-Act guided visual story with Cryo-EM Act/Scene interstitials & camera glides
+ *   - Minimalist 3-layer Lab sandbox with 1-tap demos & collapsible Gene Presets drawer
+ *   - Procedural Web Audio soundscape (default ON) + haptics, depth parallax & macro follow
  *   - Projected collision-free 3D landmark pins & Fullscreen Cinema Mode
  *   - Native 2-finger pinch-to-zoom + Optical Tweezers + live CRISPR HDR Repair
  */
@@ -13,14 +13,15 @@ import {
   BASE_META,
   CHAPTERS,
   SEQUENCE_PRESETS,
+  STORY_EDITIONS,
   STORY_SCENES,
   analyzeMutations,
   translateCodingSequence,
-} from './biology.js?v=9.1';
-import { MolecularRenderer } from './gl-renderer.js?v=9.1';
-import { DnaSimulation } from './dna-sim.js?v=9.1';
-import { MolecularSoundscape } from './soundscape.js?v=9.1';
-import { detectInitialLang, getLangDict, persistLang } from './i18n.js?v=9.1';
+} from './biology.js?v=10';
+import { MolecularRenderer } from './gl-renderer.js?v=10';
+import { DnaSimulation } from './dna-sim.js?v=10';
+import { MolecularSoundscape } from './soundscape.js?v=10';
+import { detectInitialLang, getLangDict, persistLang } from './i18n.js?v=10';
 
 const MIN_CAM_DIST = 7.2;
 const MAX_CAM_DIST = 32.0;
@@ -29,6 +30,8 @@ const canvas = document.getElementById('dna-canvas');
 const stageModule = document.getElementById('stage-module');
 const viewportWrap = document.getElementById('viewport-wrap');
 const stageVeil = document.getElementById('stage-veil');
+const veilKicker = document.getElementById('veil-kicker');
+const veilTitle = document.getElementById('veil-title');
 const pinLayer = document.getElementById('pin-layer');
 const crisprPhaseBar = document.getElementById('crispr-phase-bar');
 const crisprStepBtns = Array.from(document.querySelectorAll('[data-crispr-step]'));
@@ -36,10 +39,11 @@ const gestureHint = document.getElementById('gesture-hint');
 const fpsLabel = document.getElementById('fps-readout');
 const modeLabel = document.getElementById('engine-readout');
 
-// Language & Story | Lab progressive disclosure controls
+// Language, Story Edition & Story | Lab progressive disclosure controls
 const langToggleBtn = document.getElementById('lang-toggle-btn');
 const modeStoryBtn = document.getElementById('mode-story-btn');
 const modeLabBtn = document.getElementById('mode-lab-btn');
+const paceBtns = Array.from(document.querySelectorAll('[data-story-edition]'));
 const openLabInlineBtn = document.getElementById('open-lab-inline-btn');
 const openLabCardBtn = document.getElementById('open-lab-card-btn');
 
@@ -47,6 +51,7 @@ const openLabCardBtn = document.getElementById('open-lab-card-btn');
 const hudKicker = document.getElementById('hud-kicker');
 const hudTitle = document.getElementById('hud-title');
 const hudDetail = document.getElementById('hud-detail');
+const captionLine = document.getElementById('caption-line');
 const captionTag = document.getElementById('caption-tag');
 const captionText = document.getElementById('caption-text');
 const captionStep = document.getElementById('caption-step');
@@ -145,8 +150,24 @@ function clamp(v, lo, hi) {
   return v < lo ? lo : v > hi ? hi : v;
 }
 
+function detectInitialEdition() {
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const q = (params.get('pace') || params.get('edition') || '').trim().toLowerCase();
+    if (q === '3m' || q === '3') return '3m';
+    if (q === '5m' || q === '5') return '5m';
+    if (q === '7m' || q === '7') return '7m';
+  } catch (_) {}
+  try {
+    const saved = window.localStorage.getItem('dna_sim_edition');
+    if (saved && STORY_EDITIONS[saved]) return saved;
+  } catch (_) {}
+  return '3m';
+}
+
 const state = {
   lang: detectInitialLang(),
+  storyEdition: detectInitialEdition(), // '3m' | '5m' | '7m'
   uiMode: 'story', // 'story' (calm guided default) | 'lab' (full biophysical cockpit)
   chapterIdx: 0,
   progress: 0.54,
@@ -168,6 +189,7 @@ const state = {
   transitionTimer: 0,
   pendingChapterIdx: -1,
   pendingStoryCallback: null,
+  suppressCaptionSwap: false,
 
   // Selective 3D focus spotlight state
   spotStart: 13,
@@ -211,6 +233,7 @@ const state = {
   lastSoundBp: -1,
   lastSoundCodon: -1,
   lastCrisprPhase: '',
+  lastCrisprStepIdx: -1,
   visiblePinCount: 0,
   fpsFrames: 0,
   fpsAccum: 0,
@@ -218,6 +241,43 @@ const state = {
 
 function t() {
   return getLangDict(state.lang);
+}
+
+function getActiveStoryBeats(sceneIdx) {
+  const scLoc = t().storyScenes[sceneIdx];
+  const scBase = STORY_SCENES[sceneIdx];
+  const rawBeats = (scLoc && scLoc.beats) || (scBase && scBase.beats) || [];
+  const ed = STORY_EDITIONS[state.storyEdition] || STORY_EDITIONS['3m'];
+  const filtered = rawBeats.filter((b) => (b.level || 1) <= ed.maxLevel);
+  return filtered.length ? filtered : rawBeats;
+}
+
+function syncPaceButtons() {
+  const sp = t().storyPace;
+  if (sp) setTextById('pace-label', sp.label);
+  paceBtns.forEach((btn) => {
+    const id = btn.dataset.storyEdition;
+    const active = id === state.storyEdition;
+    btn.classList.toggle('is-active', active);
+    btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+    if (sp && sp.editions[id]) btn.textContent = sp.editions[id];
+    if (sp && sp.titles && sp.titles[id]) btn.title = sp.titles[id];
+  });
+}
+
+function setStoryEdition(edId, { persist = true } = {}) {
+  const next = STORY_EDITIONS[edId] ? edId : '3m';
+  state.storyEdition = next;
+  if (persist) {
+    try {
+      window.localStorage.setItem('dna_sim_edition', next);
+    } catch (_) {}
+  }
+  syncPaceButtons();
+  state.lastCaptionTag = null;
+  state.lastCaption = '';
+  updateCaptionAndScrubber();
+  return state.storyEdition;
 }
 
 let eqCache = { chapterId: '', v1: null, v2: null, v3: null, stateEl: null, lastKey: '' };
@@ -244,6 +304,7 @@ function applyLanguage(nextLang, { persist = true } = {}) {
   if (modeLabBtn) modeLabBtn.textContent = d.modeLab;
   setTextById('hero-heading', d.heroTitle);
   setTextById('hero-sub', d.heroSub);
+  syncPaceButtons();
 
   chapterBtns.forEach((btn, i) => {
     const lbl = btn.querySelector('.tab-label');
@@ -301,6 +362,7 @@ function applyLanguage(nextLang, { persist = true } = {}) {
     if (pid && d.presets[pid]) btn.textContent = d.presets[pid].btn;
   });
   if (resetSeqBtn) resetSeqBtn.textContent = d.labSection.resetWt;
+  setTextById('presets-drawer-label', d.labSection.presetsDrawer);
   setTextById('codon-legend', d.labSection.codonLegend);
   setTextById('strip-hint', d.labSection.stripHint);
 
@@ -851,8 +913,9 @@ function updatePins(dt = 0.016) {
 
 /**
  * Smoothly transitions between modes:
- *  - Twist (0) <-> Melt (1): shares live DuplexPhysics molecule -> zero veil, continuous morph!
- *  - All other transitions: smooth 210ms Cryo-EM optical veil crossfade + camera glide.
+ *  - Lab Twist (0) <-> Melt (1): shares live DuplexPhysics molecule -> zero veil, continuous morph!
+ *  - Story transitions: sleek Cryo-EM Act & Scene interstitial card + establishing camera zoom-in glide.
+ *  - Other Lab transitions: smooth 240ms Cryo-EM optical veil crossfade + camera glide.
  */
 function cancelTransitionVeil() {
   if (state.transitionTimer) {
@@ -861,10 +924,12 @@ function cancelTransitionVeil() {
   }
   state.pendingChapterIdx = -1;
   state.pendingStoryCallback = null;
-  if (stageVeil) stageVeil.classList.remove('is-fading');
+  if (stageVeil) stageVeil.classList.remove('is-fading', 'has-title');
+  if (veilKicker) veilKicker.textContent = '';
+  if (veilTitle) veilTitle.textContent = '';
 }
 
-function transitionToChapter(nextIdx, resetProgress = true, instant = false, onApplied = null) {
+function transitionToChapter(nextIdx, resetProgress = true, instant = false, onApplied = null, veilMeta = null) {
   const targetIdx = (nextIdx + CHAPTERS.length) % CHAPTERS.length;
   const prevIdx = state.chapterIdx;
   const isPhysicsMorph =
@@ -877,27 +942,43 @@ function transitionToChapter(nextIdx, resetProgress = true, instant = false, onA
 
   cancelTransitionVeil();
 
-  if (instant || isPhysicsMorph || !stageVeil || prevIdx === targetIdx) {
+  if (instant || (!veilMeta && isPhysicsMorph) || !stageVeil || (!veilMeta && prevIdx === targetIdx)) {
     applyChapterImmediate(targetIdx, resetProgress);
     if (onApplied) onApplied();
     return;
   }
 
-  // Smooth Cryo-EM optical crossfade
+  // Smooth Cryo-EM optical crossfade (with Act/Scene title card during Story transitions)
   state.pendingChapterIdx = targetIdx;
   state.pendingStoryCallback = onApplied;
+  if (veilMeta && veilKicker && veilTitle) {
+    veilKicker.textContent = veilMeta.kicker || '';
+    veilTitle.textContent = veilMeta.title || '';
+    stageVeil.classList.add('has-title');
+  } else {
+    if (veilKicker) veilKicker.textContent = '';
+    if (veilTitle) veilTitle.textContent = '';
+    stageVeil.classList.remove('has-title');
+  }
   stageVeil.classList.add('is-fading');
+  const fadeInMs = veilMeta ? 230 : 190;
+  const holdMs = veilMeta ? (veilMeta.holdMs ?? 150) : 35;
+
   state.transitionTimer = window.setTimeout(() => {
     const cb = state.pendingStoryCallback;
     state.pendingStoryCallback = null;
+    state.suppressCaptionSwap = true;
     applyChapterImmediate(targetIdx, resetProgress);
     if (cb) cb();
+    state.suppressCaptionSwap = false;
+    // Gentle establishing camera zoom-in glide as the veil lifts
+    state.camDist = Math.min(MAX_CAM_DIST, state.targetDist * 1.13);
     state.transitionTimer = window.setTimeout(() => {
-      if (stageVeil) stageVeil.classList.remove('is-fading');
+      if (stageVeil) stageVeil.classList.remove('is-fading', 'has-title');
       state.transitionTimer = 0;
       state.pendingChapterIdx = -1;
-    }, 35);
-  }, 190);
+    }, holdMs);
+  }, fadeInMs);
 }
 
 function applyChapterImmediate(idx, resetProgress = true) {
@@ -1064,12 +1145,21 @@ function applyStorySceneSetup(targetIdx) {
   renderOnce();
 }
 
-function enterStoryScene(nextSceneIdx, instant = false) {
+function enterStoryScene(nextSceneIdx, instant = false, { autoAdvance = false } = {}) {
   const targetIdx = (nextSceneIdx + STORY_SCENES.length) % STORY_SCENES.length;
   const sc = STORY_SCENES[targetIdx];
+  const d = t();
+  const scLoc = d.storyScenes[targetIdx];
   state.autoTour = true;
   syncTourButtons();
-  transitionToChapter(sc.chapterIdx, false, instant, () => applyStorySceneSetup(targetIdx));
+  const veilMeta = !instant && scLoc
+    ? {
+        kicker: (d.actTitles && d.actTitles[sc.actIdx]) || scLoc.act,
+        title: scLoc.title,
+        holdMs: autoAdvance ? 420 : 120,
+      }
+    : null;
+  transitionToChapter(sc.chapterIdx, false, instant, () => applyStorySceneSetup(targetIdx), veilMeta);
 }
 
 function syncPluckButtons() {
@@ -1095,14 +1185,14 @@ function updateCaptionAndScrubber() {
   let stepLabel = `${ch.num} / 0${CHAPTERS.length}`;
 
   if (state.autoTour) {
-    const sc = STORY_SCENES[state.storySceneIdx];
     const scLoc = d.storyScenes[state.storySceneIdx];
-    activeTag = scLoc.beats[0].tag || '';
-    activeCap = scLoc.beats[0].text;
-    for (let i = 0; i < sc.beats.length; i++) {
-      if (state.tourPhase >= sc.beats[i].at && scLoc.beats[i]) {
-        activeTag = scLoc.beats[i].tag || '';
-        activeCap = scLoc.beats[i].text;
+    const beats = getActiveStoryBeats(state.storySceneIdx);
+    activeTag = (beats[0] && beats[0].tag) || '';
+    activeCap = (beats[0] && beats[0].text) || chCaps[0];
+    for (let i = 0; i < beats.length; i++) {
+      if (state.tourPhase >= (beats[i].at || 0)) {
+        activeTag = beats[i].tag || '';
+        activeCap = beats[i].text;
       }
     }
     stepLabel = `${scLoc.act} · ${state.storySceneIdx + 1}/${STORY_SCENES.length}`;
@@ -1147,13 +1237,21 @@ function updateCaptionAndScrubber() {
     }
   }
 
+  const changedCap = activeCap !== state.lastCaption;
+  const shouldPulse = changedCap && state.lastCaption !== '' && !state.suppressCaptionSwap && Boolean(captionLine);
   if (captionTag && activeTag !== state.lastCaptionTag) {
     captionTag.textContent = activeTag;
     state.lastCaptionTag = activeTag;
   }
-  if (activeCap !== state.lastCaption) {
+  if (changedCap) {
     captionText.textContent = activeCap;
     state.lastCaption = activeCap;
+    if (shouldPulse) {
+      captionLine.classList.add('is-swap');
+      requestAnimationFrame(() => {
+        if (captionLine) captionLine.classList.remove('is-swap');
+      });
+    }
   }
   if (stepLabel !== state.lastStepLabel) {
     captionStep.textContent = stepLabel;
@@ -1940,9 +2038,16 @@ mutatePresetBtn.addEventListener('click', () => {
   renderOnce();
 });
 
+paceBtns.forEach((btn) => {
+  btn.addEventListener('click', () => {
+    setStoryEdition(btn.dataset.storyEdition, { persist: true });
+  });
+});
+
 resetSeqBtn.addEventListener('click', () => {
   state.codingSeq = SEQUENCE_PRESETS[state.presetId].coding;
   state.selectedBp = -1;
+  quickExpBtns.forEach((b) => b.classList.remove('is-active'));
   renderMutationLab();
   renderOnce();
 });
@@ -1961,12 +2066,13 @@ window.addEventListener('keydown', (e) => {
   }
 });
 
-// ── 3-Act Guided Visual Story Choreography (7 Scenes) ──
+// ── 3-Act Guided Visual Story Choreography (7 Scenes · 3m / 5m / 7m Editions) ──
 function stepStoryMode(dt) {
   if (state.transitionTimer) return;
   const sc = STORY_SCENES[state.storySceneIdx];
   const ch = CHAPTERS[sc.chapterIdx];
-  state.tourPhase += (dt * state.speed) / sc.durationSec;
+  const ed = STORY_EDITIONS[state.storyEdition] || STORY_EDITIONS['3m'];
+  state.tourPhase += (dt * state.speed) / (sc.durationSec * ed.durationScale);
 
   if (storyRailFill) {
     const overall = (state.storySceneIdx + Math.min(1, state.tourPhase)) / STORY_SCENES.length;
@@ -2024,7 +2130,7 @@ function stepStoryMode(dt) {
 
   if (state.tourPhase >= 1.0) {
     state.tourPhase = 1.0;
-    enterStoryScene((state.storySceneIdx + 1) % STORY_SCENES.length, false);
+    enterStoryScene((state.storySceneIdx + 1) % STORY_SCENES.length, false, { autoAdvance: true });
     return;
   }
   updateCaptionAndScrubber();
@@ -2037,7 +2143,11 @@ const targetVec = [0, 0, 0];
 function renderFrame(dt) {
   const ch = CHAPTERS[state.chapterIdx];
   const damp = 1 - Math.exp(-8.5 * Math.max(dt, 0.016));
-  const autoDrift = state.userOrbited ? 0 : Math.sin(state.simTime * 0.34) * 0.14;
+  const autoDrift = state.userOrbited
+    ? 0
+    : state.autoTour
+      ? Math.sin(state.simTime * 0.26) * 0.11
+      : Math.sin(state.simTime * 0.34) * 0.14;
 
   const macroActive =
     !state.userOrbited &&
@@ -2334,6 +2444,13 @@ window.__DNA_APP__ = {
   setLang(lang) {
     applyLanguage(lang, { persist: false });
     return state.lang;
+  },
+  setStoryEdition(edId) {
+    return setStoryEdition(edId, { persist: false });
+  },
+  triggerStoryTransition(sceneIdx, autoAdvance = false) {
+    enterStoryScene(sceneIdx, false, { autoAdvance });
+    return this.getInfo();
   },
   runQuickExp(key) {
     runQuickExp(key, false);
@@ -2688,6 +2805,11 @@ window.__DNA_APP__ = {
   getInfo() {
     return {
       lang: state.lang,
+      storyEdition: state.storyEdition,
+      activeBeatCount: getActiveStoryBeats(state.storySceneIdx).length,
+      veilVisible: Boolean(stageVeil && stageVeil.classList.contains('is-fading')),
+      veilKicker: veilKicker ? veilKicker.textContent : '',
+      veilTitle: veilTitle ? veilTitle.textContent : '',
       mode: renderer.mode,
       uiMode: state.uiMode,
       chapter: CHAPTERS[state.chapterIdx].id,

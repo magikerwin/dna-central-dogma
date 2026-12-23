@@ -1,6 +1,6 @@
 /**
- * i18n.js — Bilingual localization (English & Taiwanese Traditional Chinese 繁體中文)
- * for DNA-SIM v8: calm Story-first narration, Lab cockpit, Mutation Lab,
+ * i18n.js — Bilingual localization (English default & Taiwanese Traditional Chinese 繁體中文)
+ * for DNA-SIM v10: 3m/5m/7m Story Editions, Act interstitials, minimalist Lab sandbox,
  * 3D landmark pins, telemetry, and Deep-Dive engineering drawer.
  */
 
@@ -19,13 +19,8 @@ export function detectInitialLang() {
     if (saved === 'en' || saved === 'zh-TW') return saved;
   } catch (_) {}
 
-  try {
-    const nav = (navigator.language || '').toLowerCase();
-    if (nav.startsWith('zh-tw') || nav.startsWith('zh-hk') || nav.startsWith('zh-mo') || nav.includes('hant')) {
-      return 'zh-TW';
-    }
-  } catch (_) {}
-
+  // Default to English for a consistent cold-reader first impression;
+  // users can opt into Traditional Chinese via the topbar toggle or ?lang=zh-TW.
   return 'en';
 }
 
@@ -37,7 +32,7 @@ export function persistLang(lang) {
 
 export const TRANSLATIONS = {
   en: {
-    docTitle: 'DNA-SIM v9.1 — Inside DNA: Interactive 3D Visual Story · Kerwin Studio',
+    docTitle: 'DNA-SIM v10 — Inside DNA: Interactive 3D Visual Story · Kerwin Studio',
     langToggleLabel: '繁中',
     langToggleTitle: '切換為繁體中文',
     modeStory: 'Story',
@@ -45,6 +40,24 @@ export const TRANSLATIONS = {
     heroTitle: 'Inside DNA',
     heroSub:
       'Follow one molecule from tight coils to a 1-letter genetic typo—and watch CRISPR cure it live in 3D.',
+    storyPace: {
+      label: 'STORY',
+      editions: {
+        '3m': '3m',
+        '5m': '5m',
+        '7m': '7m',
+      },
+      titles: {
+        '3m': 'Express visual highlights (~3 min)',
+        '5m': 'Guided story with concept bridges (~5 min)',
+        '7m': 'Deep intuition & biophysics edition (~7 min)',
+      },
+    },
+    actTitles: [
+      'ACT I · THE RULES',
+      'ACT II · THE 1-LETTER BUG',
+      'ACT III · THE CURE',
+    ],
     storyHeroOn: '■ Story: On',
     storyHeroOff: '▶ Story',
     storyDeckOn: 'Story: On',
@@ -85,19 +98,20 @@ export const TRANSLATIONS = {
       desc: 'Control torque, heat, PCR cycles, optical tweezers, and mutate 36 real bases.',
     },
     labSection: {
-      kicker: '02 · LIVE 36-BP SEQUENCE & MUTATION LAB',
+      kicker: '02 · LIVE DNA SANDBOX',
       title: 'Edit Real Genes Live in 3D',
-      note: 'Try a 1-tap experiment below, or tap any A/T/G/C key to watch 3D DNA and protein react live.',
-      quickExpLabel: '1-TAP DEMOS:',
+      note: 'Try a 1-tap experiment, or tap any A/T/G/C key below to mutate the live 3D molecule.',
+      quickExpLabel: '1-TAP DEMOS',
       quickExps: {
-        sickle: '⚠ Sickle-Cell Patch (Fold)',
-        tata: '🔥 A=T Eye Bubble (Melt)',
-        stop: '✂ Early STOP Cut (Fold)',
+        sickle: '⚠ Sickle-Cell Patch',
+        tata: '🔥 A=T Eye Bubble',
+        stop: '✂ Early STOP Cut',
         crispr: '🧬 Cure Typo (CRISPR)',
       },
-      codonLegend: 'Top: DNA (tap to edit) · Mid: mRNA · Bottom: Amino Acid',
-      resetWt: 'Reset Wild-Type',
-      stripHint: 'Tap any A / T / G / C key above to cycle its base and watch the 3D molecule update live.',
+      codonLegend: 'DNA (tap to edit) · mRNA · Amino Acid',
+      resetWt: 'Reset',
+      presetsDrawer: 'Gene Presets & Biophysics Notes',
+      stripHint: 'Tap any A / T / G / C key to cycle its base live in 3D.',
       baseKeyTitle: (pos, name) => `Base #${pos} (${name}) — tap to mutate`,
       inspectorBase: (pos, b, comp, hBonds, codonIdx, aaCode, aaGroup) =>
         `bp #${pos} · ${b}${hBonds === 3 ? '≡' : '='}${comp} (${hBonds} H-bonds) · Codon #${codonIdx} ${aaCode} (${aaGroup})`,
@@ -238,12 +252,28 @@ export const TRANSLATIONS = {
         ],
         beats: [
           {
+            at: 0.0,
+            level: 1,
             tag: 'PACK',
-            text: 'Twist DNA tight and it buckles cleanly into compact 3D loops.',
+            text: 'Every cell packs 2 meters of DNA into a tiny core—twist it tight and it folds cleanly into 3D loops.',
           },
           {
+            at: 0.28,
+            level: 3,
+            tag: 'WHY IT LOOPS',
+            text: 'Like twisting a rubber band, extra turns have nowhere to go—so the helix trades flat twist for space-saving 3D coils.',
+          },
+          {
+            at: 0.56,
+            level: 1,
             tag: 'UNTANGLE',
-            text: 'An enzyme briefly snips a loop to unwind the tension, then reseals it.',
+            text: 'Before a gene can open, an enzyme briefly snips one loop, lets the tension unwind, and seals it smooth.',
+          },
+          {
+            at: 0.82,
+            level: 2,
+            tag: 'NEXT →',
+            text: 'Now that the strand lies flat and relaxed, how does the cell know the exact spot to unzip a gene?',
           },
         ],
       },
@@ -258,12 +288,28 @@ export const TRANSLATIONS = {
         ],
         beats: [
           {
+            at: 0.0,
+            level: 1,
             tag: 'WEAK SPOT',
-            text: 'A=T holds by 2 bonds; G≡C locks with 3—so warm DNA opens at A=T first.',
+            text: 'A=T holds by 2 bonds; G≡C locks with 3—so warm DNA pops the weaker A=T center open first.',
           },
           {
+            at: 0.30,
+            level: 3,
+            tag: 'BUILT-IN SIGN',
+            text: 'Cells place A=T-rich TATA landing strips right before genes, acting like perforated tear lines for enzymes.',
+          },
+          {
+            at: 0.62,
+            level: 1,
             tag: 'SNAP SHUT',
-            text: 'Cool it back down and matching letters flash cyan as they snap shut.',
+            text: 'Heat further to unzip every rung—then cool back down and watch matching letters flash cyan as they snap shut.',
+          },
+          {
+            at: 0.84,
+            level: 2,
+            tag: 'NEXT →',
+            text: 'Once unzipped into two exposed rails, the cell can copy the entire blueprint—with one surprising catch.',
           },
         ],
       },
@@ -278,12 +324,28 @@ export const TRANSLATIONS = {
         ],
         beats: [
           {
+            at: 0.0,
+            level: 1,
             tag: 'ONE-WAY',
-            text: 'The copier only moves one way—so the left rail copies non-stop.',
+            text: 'DNA rails run in opposite directions, yet the copier only moves one way—so the left rail copies non-stop.',
           },
           {
+            at: 0.25,
+            level: 3,
+            tag: 'ANTIPARALLEL',
+            text: 'Each sugar-phosphate rail carries a directional 5′→3′ arrow, so both sides cannot glide upward together.',
+          },
+          {
+            at: 0.48,
+            level: 1,
             tag: 'STITCHED',
-            text: 'The right rail stitches backwards in short loops, then seals each seam.',
+            text: 'To keep up, the right rail stitches backwards in short 6-letter loops, swaps cyan starters, and seals each seam.',
+          },
+          {
+            at: 0.82,
+            level: 2,
+            tag: 'NEXT →',
+            text: 'Copying preserves the whole genome—but what happens when even a single letter out of billions has a typo?',
           },
         ],
       },
@@ -298,12 +360,28 @@ export const TRANSLATIONS = {
         ],
         beats: [
           {
+            at: 0.0,
+            level: 1,
             tag: '1-LETTER BUG',
-            text: 'One typo flips blood-gene letter #20 from A to T (glowing orange).',
+            text: 'One typo flips blood-gene letter #20 from A to T (glowing orange). Watch the reader glide right over it.',
           },
           {
-            tag: 'COPIED',
-            text: 'The reader copies that typo onto the sky-blue mRNA messenger ribbon.',
+            at: 0.24,
+            level: 3,
+            tag: 'SAFE COPY',
+            text: 'Master DNA never leaves the vault—RNA Pol II pries open just 10 letters at a time and zips DNA shut behind it.',
+          },
+          {
+            at: 0.46,
+            level: 1,
+            tag: 'MESSAGE SENT',
+            text: 'The reader copies that typo onto the sky-blue mRNA ribbon—turning healthy word GAG into mutant GUG.',
+          },
+          {
+            at: 0.80,
+            level: 2,
+            tag: 'NEXT →',
+            text: 'That messenger ribbon now floats out to the cell’s protein factory, where 3-letter words become 3D shape.',
           },
         ],
       },
@@ -318,12 +396,28 @@ export const TRANSLATIONS = {
         ],
         beats: [
           {
-            tag: 'FACTORY',
-            text: 'The Ribosome reads 3 letters at a time to build a folding 3D protein.',
+            at: 0.0,
+            level: 1,
+            tag: 'THE FACTORY',
+            text: 'Inside the Ribosome, carrier arms read 3 mRNA letters at a time and snap each building block into a 3D spiral.',
           },
           {
-            tag: 'STICKY SPOT',
-            text: 'That typo adds oily Val—creating the sticky patch behind sickle-cell.',
+            at: 0.25,
+            level: 3,
+            tag: 'WATER’S PUSH',
+            text: 'Because cells are packed with water, water-loving blocks coat the outside while oily blocks try to hide away.',
+          },
+          {
+            at: 0.48,
+            level: 1,
+            tag: 'STICKY PATCH',
+            text: 'That typo swaps water-loving Glu for oily Val—exposing the sticky patch behind sickle-cell hemoglobin.',
+          },
+          {
+            at: 0.80,
+            level: 2,
+            tag: 'NEXT →',
+            text: 'Can we reach straight into master DNA and rewrite that one wrong letter before the protein is ever built?',
           },
         ],
       },
@@ -340,16 +434,34 @@ export const TRANSLATIONS = {
         ],
         beats: [
           {
+            at: 0.0,
+            level: 1,
             tag: '1 · FIND TAG',
-            text: 'CRISPR locks onto address tag TGG and matches its RNA guide to the typo.',
+            text: 'CRISPR locks onto address tag TGG and matches its magenta RNA guide straight to the typo.',
           },
           {
+            at: 0.24,
+            level: 3,
+            tag: 'FAST SEARCH',
+            text: 'Checking the 3-letter TGG tag first lets CRISPR scan billions of bases rapidly without unzipping every spot.',
+          },
+          {
+            at: 0.44,
+            level: 1,
             tag: '2 · SNIP',
-            text: 'Twin molecular scissors cleanly cut both DNA rails right beside it.',
+            text: 'Twin molecular scissors cleanly cut both DNA rails right beside the mutant letter.',
           },
           {
+            at: 0.72,
+            level: 1,
             tag: '3 · PASTE',
-            text: 'A green repair patch glides in—rewriting letter #20 from T back to A!',
+            text: 'A green repair patch glides in—rewriting letter #20 from T back to healthy A!',
+          },
+          {
+            at: 0.89,
+            level: 2,
+            tag: 'NEXT →',
+            text: 'With letter #20 restored in DNA, let’s return to the Ribosome to see how the protein folds now.',
           },
         ],
       },
@@ -364,8 +476,22 @@ export const TRANSLATIONS = {
         ],
         beats: [
           {
+            at: 0.0,
+            level: 1,
             tag: 'CURED',
-            text: 'The oily sticky patch is gone—the protein folds cleanly into a healthy spiral.',
+            text: 'The oily sticky patch is gone—the protein folds cleanly into a stable, healthy spiral.',
+          },
+          {
+            at: 0.42,
+            level: 3,
+            tag: 'ONE LETTER, FULL CHAIN',
+            text: 'Restoring just 1 base fixes mRNA, erases the sticky patch, and keeps red blood cells smooth and flexible.',
+          },
+          {
+            at: 0.72,
+            level: 2,
+            tag: 'YOUR TURN',
+            text: 'Ready to explore? Tap Try Lab to twist, heat, pluck, or edit all 36 bases live in 3D.',
           },
         ],
       },
@@ -447,13 +573,31 @@ export const TRANSLATIONS = {
   },
 
   'zh-TW': {
-    docTitle: 'DNA-SIM v9.1 — 走進 DNA：互動 3D 分子視覺故事 · Kerwin Studio',
+    docTitle: 'DNA-SIM v10 — 走進 DNA：互動 3D 分子視覺故事 · Kerwin Studio',
     langToggleLabel: 'EN',
     langToggleTitle: 'Switch to English',
     modeStory: '故事',
     modeLab: '實驗室',
     heroTitle: '走進 DNA',
     heroSub: '跟著一條 DNA 從緊密盤繞、單一字母錯字，一路看見 CRISPR 如何在 3D 現場精準修復。',
+    storyPace: {
+      label: '故事版',
+      editions: {
+        '3m': '3分',
+        '5m': '5分',
+        '7m': '7分',
+      },
+      titles: {
+        '3m': '精華視覺版（約 3 分鐘）',
+        '5m': '完整串聯導覽版（約 5 分鐘）',
+        '7m': '深度直覺與原理版（約 7 分鐘）',
+      },
+    },
+    actTitles: [
+      '第一幕 · 分子運作規則',
+      '第二幕 · 單一字母錯字',
+      '第三幕 · 精準修復治癒',
+    ],
     storyHeroOn: '■ 故事: 開',
     storyHeroOff: '▶ 故事',
     storyDeckOn: '故事: 開',
@@ -493,19 +637,20 @@ export const TRANSLATIONS = {
       desc: '親手調整扭力、溫度、PCR 循環、光鑷拉扯，還能即時突變 36 個真實鹼基。',
     },
     labSection: {
-      kicker: '02 · 即時 36 鹼基序列與突變實驗室',
+      kicker: '02 · 即時 DNA 實驗沙盒',
       title: '在 3D 中即時編輯真實基因',
-      note: '點下方任一「一鍵實驗」立刻看 3D 效果，或直接點擊 A/T/G/C 鹼基自由改寫。',
-      quickExpLabel: '一鍵實驗：',
+      note: '點任一「一鍵實驗」立刻看效果，或直接點下方 A/T/G/C 鹼基自由改寫。',
+      quickExpLabel: '一鍵實驗',
       quickExps: {
-        sickle: '⚠ 鐮刀型黏性斑塊 (折疊)',
-        tata: '🔥 A=T 眼狀氣泡 (熔解)',
-        stop: '✂ 提早截斷蛋白 (折疊)',
+        sickle: '⚠ 鐮刀型黏性斑塊',
+        tata: '🔥 A=T 眼狀氣泡',
+        stop: '✂ 提早截斷蛋白',
         crispr: '🧬 修復錯字 (CRISPR)',
       },
-      codonLegend: '上排：DNA（點擊修改） · 中排：mRNA · 下排：胺基酸',
-      resetWt: '重設野生型',
-      stripHint: '點擊上方任一 A / T / G / C 鍵循環切換鹼基，3D 分子會同步即時更新。',
+      codonLegend: 'DNA（點擊修改） · mRNA · 胺基酸',
+      resetWt: '重設',
+      presetsDrawer: '基因範例與生物物理說明',
+      stripHint: '點擊任一 A / T / G / C 鍵即可即時改寫 3D 分子。',
       baseKeyTitle: (pos, name) => `第 ${pos} 號鹼基 (${name}) — 點擊突變`,
       inspectorBase: (pos, b, comp, hBonds, codonIdx, aaCode, aaGroup) =>
         `第 ${pos} 對鹼基 · ${b}${hBonds === 3 ? '≡' : '='}${comp} (${hBonds} 條氫鍵) · 密碼子 #${codonIdx} ${aaCode} (${aaGroup})`,
@@ -644,12 +789,28 @@ export const TRANSLATIONS = {
         ],
         beats: [
           {
+            at: 0.0,
+            level: 1,
             tag: '緊密收納',
-            text: '過度扭轉 DNA，它會自動摺成緊密的 3D 環圈。',
+            text: '每個細胞要收進兩公尺長 DNA——過度扭轉時，它會自動摺成緊密的 3D 環圈。',
           },
           {
+            at: 0.28,
+            level: 3,
+            tag: '深入原理',
+            text: '就像扭緊橡皮筋一樣，多餘扭轉無處可去，只好轉成省空間的 3D 超螺旋。',
+          },
+          {
+            at: 0.56,
+            level: 1,
             tag: '鬆綁解結',
-            text: '解結酵素暫時剪開環圈釋放張力，再無縫接回。',
+            text: '讀取基因前，解結酵素會暫時剪開一圈釋放張力，再無縫接回平滑雙鏈。',
+          },
+          {
+            at: 0.82,
+            level: 2,
+            tag: '接下來 →',
+            text: '當 DNA 攤平鬆開後，細胞怎麼知道該從哪個精準位置拉開基因？',
           },
         ],
       },
@@ -664,12 +825,28 @@ export const TRANSLATIONS = {
         ],
         beats: [
           {
+            at: 0.0,
+            level: 1,
             tag: '弱點拉鍊',
-            text: 'A=T 只有 2 條氫鍵、G≡C 有 3 條——升溫時 A=T 中段率先彈開。',
+            text: 'A=T 只有 2 條氫鍵、G≡C 有 3 條——微溫時較弱的 A=T 中段會率先彈開。',
           },
           {
+            at: 0.30,
+            level: 3,
+            tag: '深入原理',
+            text: '細胞在基因起點前刻意放上滿滿 A=T 的「TATA 標記」，宛如酵素專屬的易撕線。',
+          },
+          {
+            at: 0.62,
+            level: 1,
             tag: '冷卻回扣',
-            text: '降溫後，互補字母閃出青光、瞬間重新扣合。',
+            text: '繼續升溫就能整段拉開——降溫後，互補字母會閃出青光、瞬間重新扣合。',
+          },
+          {
+            at: 0.84,
+            level: 2,
+            tag: '接下來 →',
+            text: '雙股一拉開，細胞就能複製整份藍圖——但這裡藏著一個意想不到的難題。',
           },
         ],
       },
@@ -684,12 +861,28 @@ export const TRANSLATIONS = {
         ],
         beats: [
           {
+            at: 0.0,
+            level: 1,
             tag: '單向軌道',
-            text: '複製酵素只能單向前進，左側軌道一路順暢直抄。',
+            text: 'DNA 兩股方向相反，複製酵素卻只能單向前進——所以左側軌道能一路直抄。',
           },
           {
+            at: 0.25,
+            level: 3,
+            tag: '深入原理',
+            text: '每條糖磷酸軌道都帶有 5′→3′ 單行道箭頭，兩側沒辦法一起朝同方向滑動。',
+          },
+          {
+            at: 0.48,
+            level: 1,
             tag: '分段回縫',
-            text: '右側軌道反向一小段一小段縫合，再把接縫封平。',
+            text: '右側軌道只好反向每 6 個字母縫一小段，換掉青色起點標籤，再把接縫封平。',
+          },
+          {
+            at: 0.82,
+            level: 2,
+            tag: '接下來 →',
+            text: '這套機制守護著數十億個字母——但如果其中只要有一個字母寫錯，會發生什麼事？',
           },
         ],
       },
@@ -704,12 +897,28 @@ export const TRANSLATIONS = {
         ],
         beats: [
           {
+            at: 0.0,
+            level: 1,
             tag: '單一錯字',
-            text: '血紅素基因第 20 號字母由 A 錯成 T（橘光處）。',
+            text: '血紅素基因第 20 號字母由 A 錯成 T（橘光處），看看讀取酵素正滑過這裡。',
           },
           {
+            at: 0.24,
+            level: 3,
+            tag: '深入原理',
+            text: 'DNA 總藍圖絕不離開細胞核——酵素每次只撐開 10 個字母，讀完立刻拉上保護。',
+          },
+          {
+            at: 0.46,
+            level: 1,
             tag: '抄入訊息',
-            text: '酵素把錯字原封不動抄到天藍色 mRNA 傳訊帶上。',
+            text: '酵素把這個錯字原封不動抄上天藍色 mRNA 傳訊帶，把正常詞 GAG 變成 GUG。',
+          },
+          {
+            at: 0.80,
+            level: 2,
+            tag: '接下來 →',
+            text: '這條傳訊帶接著飄向細胞的蛋白工廠，準備把每 3 個字母轉譯成真實 3D 形狀。',
           },
         ],
       },
@@ -724,12 +933,28 @@ export const TRANSLATIONS = {
         ],
         beats: [
           {
+            at: 0.0,
+            level: 1,
             tag: '蛋白工廠',
-            text: '核糖體每讀 3 個字母，就接上積木摺出 3D 蛋白質。',
+            text: '在核糖體裡，搬運臂每讀 3 個 mRNA 字母，就接上積木摺出 3D 螺旋蛋白。',
           },
           {
+            at: 0.25,
+            level: 3,
+            tag: '深入原理',
+            text: '細胞裡充滿水——親水積木喜歡朝外貼近水，油性積木卻會彼此閃水、互相黏住。',
+          },
+          {
+            at: 0.48,
+            level: 1,
             tag: '黏性斑塊',
-            text: '錯字換成油性 Val，外露成黏性斑塊導致鐮刀型紅血球。',
+            text: '單一錯字把親水 Glu 換成油性 Val，外露成黏性斑塊，讓鐮刀型血紅素結塊。',
+          },
+          {
+            at: 0.80,
+            level: 2,
+            tag: '接下來 →',
+            text: '我們能不能直接伸手進 DNA 總藍圖，在蛋白質製造前就把這個錯字改回來？',
           },
         ],
       },
@@ -746,16 +971,34 @@ export const TRANSLATIONS = {
         ],
         beats: [
           {
+            at: 0.0,
+            level: 1,
             tag: '1 · 找標籤',
-            text: 'CRISPR 鎖定定位標籤 TGG，並用 RNA 導引帶對準錯字。',
+            text: 'CRISPR 先鎖定地址標籤 TGG，再用洋紅 RNA 導引帶精準對準錯字。',
           },
           {
+            at: 0.24,
+            level: 3,
+            tag: '深入原理',
+            text: '先比對 3 字母的 TGG 短標籤，讓 CRISPR 能在數十億鹼基中高速掃描、不必處處拉開。',
+          },
+          {
+            at: 0.44,
+            level: 1,
             tag: '2 · 剪斷',
             text: '雙重分子剪刀在錯字旁俐落剪斷兩股 DNA 骨架。',
           },
           {
+            at: 0.72,
+            level: 1,
             tag: '3 · 貼上',
-            text: '綠色修復模板滑入缺口，把第 20 號字母從 T 改回 A！',
+            text: '翠綠修復模板滑入缺口，把第 20 號字母從 T 改回健康的 A！',
+          },
+          {
+            at: 0.89,
+            level: 2,
+            tag: '接下來 →',
+            text: 'DNA 裡的錯字已經改回健康版本，回到核糖體看看蛋白質現在怎麼摺疊。',
           },
         ],
       },
@@ -770,8 +1013,22 @@ export const TRANSLATIONS = {
         ],
         beats: [
           {
+            at: 0.0,
+            level: 1,
             tag: '修復完成',
-            text: '油性黏性斑塊徹底消失，蛋白質穩穩摺成健康螺旋。',
+            text: '油性黏性斑塊徹底消失，蛋白質穩穩摺回平滑健康的 3D 螺旋。',
+          },
+          {
+            at: 0.42,
+            level: 3,
+            tag: '深入原理',
+            text: '只要修正 1 個字母，mRNA、胺基酸與蛋白質結構全部連動復原，紅血球重獲彈性。',
+          },
+          {
+            at: 0.72,
+            level: 2,
+            tag: '換你動手',
+            text: '準備好親手實驗了嗎？點「體驗實驗室」自由扭轉、加熱、撥動或改寫 36 個鹼基。',
           },
         ],
       },

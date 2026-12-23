@@ -488,6 +488,18 @@ export const CHAPTERS = [
 ];
 
 /**
+ * Three paced Story Editions:
+ *   3m — Express (~3 min): brisk visual highlights (2–3 crisp beats per scene)
+ *   5m — Guided  (~5 min): adds causal narrative bridges linking each concept to the next
+ *   7m — Deep    (~7 min): adds intuitive "why it works" physics & biology insights
+ */
+export const STORY_EDITIONS = {
+  '3m': { id: '3m', minutes: 3, durationScale: 1.98, maxLevel: 1 },
+  '5m': { id: '5m', minutes: 5, durationScale: 3.35, maxLevel: 2 },
+  '7m': { id: '7m', minutes: 7, durationScale: 4.70, maxLevel: 3 },
+};
+
+/**
  * 7-scene, 3-Act guided visual story arc:
  *   Act I  — Physical Laws (Pack → Zipper → Copy)
  *   Act II — The 1-Letter Bug (Typo in mRNA → Sticky Patch in Fold)
@@ -496,6 +508,7 @@ export const CHAPTERS = [
 export const STORY_SCENES = [
   {
     act: 'ACT I',
+    actIdx: 0,
     shortLabel: 'Pack',
     title: '1. Packing 2 Meters Into a Tiny Cell',
     storyTokens: [
@@ -508,23 +521,38 @@ export const STORY_SCENES = [
     chapterIdx: 0,
     preset: 'hemoglobin',
     mutated: false,
-    durationSec: 11.5,
+    durationSec: 12.0,
     spot: { startBp: 13, endBp: 22, strength: 0.72 },
     beats: [
       {
         at: 0.0,
-        tag: 'THE PUZZLE',
-        text: 'Each cell fits 2 meters of DNA into a microscopic core. Over-twist the strand and it buckles cleanly into tight 3D loops.',
+        level: 1,
+        tag: 'PACK',
+        text: 'Every cell packs 2 meters of DNA into a tiny core—twist it tight and it folds cleanly into 3D loops.',
+      },
+      {
+        at: 0.28,
+        level: 3,
+        tag: 'WHY IT LOOPS',
+        text: 'Like twisting a rubber band, extra turns have nowhere to go—so the helix trades flat twist for space-saving 3D coils.',
       },
       {
         at: 0.56,
-        tag: 'THE RELEASE',
-        text: 'Before a gene can be read, an enzyme (Topo II) briefly snips the loop, unwinds the tension, and seals it back smooth.',
+        level: 1,
+        tag: 'UNTANGLE',
+        text: 'Before a gene can open, Topo II briefly snips one loop, lets the tension unwind, and seals it smooth.',
+      },
+      {
+        at: 0.82,
+        level: 2,
+        tag: 'NEXT →',
+        text: 'Now that the strand lies flat and relaxed, how does the cell know the exact spot to unzip a gene?',
       },
     ],
   },
   {
     act: 'ACT I',
+    actIdx: 0,
     shortLabel: 'Zipper',
     title: '2. Opening the Zipper at the Exact Spot',
     storyTokens: [
@@ -540,18 +568,33 @@ export const STORY_SCENES = [
     beats: [
       {
         at: 0.0,
-        tag: 'WHY HERE?',
-        text: 'A=T rungs hold on with 2 bonds, while G≡C edges lock with 3. Warm the strand and the weaker A=T center pops open first.',
+        level: 1,
+        tag: 'WEAK SPOT',
+        text: 'A=T rungs hold by 2 bonds; G≡C edges lock with 3—so gentle heat pops the weaker A=T center open first.',
       },
       {
-        at: 0.58,
+        at: 0.30,
+        level: 3,
+        tag: 'BUILT-IN SIGN',
+        text: 'Cells place A=T-rich TATA landing strips right before genes, acting like perforated tear lines for enzymes.',
+      },
+      {
+        at: 0.62,
+        level: 1,
         tag: 'SNAP SHUT',
-        text: 'Heat further to unzip every rung—then cool back down and watch matching letters flash cyan as they snap shut.',
+        text: 'Heat further to unzip every rung—then cool down and watch matching letters flash cyan as they snap shut.',
+      },
+      {
+        at: 0.84,
+        level: 2,
+        tag: 'NEXT →',
+        text: 'Once unzipped into two exposed rails, the cell can copy the entire blueprint—with one surprising catch.',
       },
     ],
   },
   {
     act: 'ACT I',
+    actIdx: 0,
     shortLabel: 'Copy',
     title: '3. The One-Way Copying Problem',
     storyTokens: [
@@ -569,18 +612,33 @@ export const STORY_SCENES = [
     beats: [
       {
         at: 0.0,
-        tag: 'THE CATCH',
-        text: 'DNA strands run in opposite directions, yet the copying machine only builds one way—so the left branch copies non-stop.',
+        level: 1,
+        tag: 'ONE-WAY',
+        text: 'DNA rails run in opposite directions, yet the copier only moves one way—so the left rail copies non-stop.',
+      },
+      {
+        at: 0.25,
+        level: 3,
+        tag: 'ANTIPARALLEL',
+        text: 'Each sugar-phosphate rail carries a directional 5′→3′ arrow, so both sides cannot glide upward together.',
       },
       {
         at: 0.48,
-        tag: 'WORKAROUND',
-        text: 'The right branch stitches backwards in short 6-letter Okazaki loops, swaps out cyan starter tags, and seals every seam.',
+        level: 1,
+        tag: 'STITCHED',
+        text: 'To keep up, the right rail stitches backwards in short 6-letter loops, swaps cyan starters, and seals each seam.',
+      },
+      {
+        at: 0.82,
+        level: 2,
+        tag: 'NEXT →',
+        text: 'Copying preserves the whole genome—but what happens when even a single letter out of billions has a typo?',
       },
     ],
   },
   {
     act: 'ACT II',
+    actIdx: 1,
     shortLabel: 'Typo',
     title: '4. One Wrong Letter Gets Copied',
     storyTokens: [
@@ -598,18 +656,33 @@ export const STORY_SCENES = [
     beats: [
       {
         at: 0.0,
+        level: 1,
         tag: '1-LETTER BUG',
-        text: 'In human hemoglobin, one typo flips letter #20 from A to T (glowing orange). Watch the reader enzyme glide straight over it.',
+        text: 'In human hemoglobin, one typo flips letter #20 from A to T (glowing orange). Watch the reader glide right over it.',
       },
       {
-        at: 0.44,
+        at: 0.24,
+        level: 3,
+        tag: 'SAFE COPY',
+        text: 'Master DNA never leaves the vault—RNA Pol II pries open just 10 letters at a time and zips DNA shut behind it.',
+      },
+      {
+        at: 0.46,
+        level: 1,
         tag: 'MESSAGE SENT',
-        text: 'The enzyme copies that typo onto a sky-blue mRNA messenger ribbon—turning healthy word GAG into mutant GUG.',
+        text: 'The reader copies that typo onto the sky-blue mRNA ribbon—turning healthy word GAG into mutant GUG.',
+      },
+      {
+        at: 0.80,
+        level: 2,
+        tag: 'NEXT →',
+        text: 'That messenger ribbon now heads out to the cell’s protein factory, where 3-letter words become 3D shape.',
       },
     ],
   },
   {
     act: 'ACT II',
+    actIdx: 1,
     shortLabel: 'Fold',
     title: '5. One Word Changes a Protein’s Shape',
     storyTokens: [
@@ -627,26 +700,41 @@ export const STORY_SCENES = [
     beats: [
       {
         at: 0.0,
+        level: 1,
         tag: 'THE FACTORY',
-        text: 'Inside the Ribosome, carrier arms read every 3 mRNA letters and snap the next building block onto a folding 3D protein.',
+        text: 'Inside the Ribosome, carrier arms read 3 mRNA letters at a time and snap each building block into a 3D spiral.',
+      },
+      {
+        at: 0.25,
+        level: 3,
+        tag: 'WATER’S PUSH',
+        text: 'Because cells are packed with water, water-loving blocks coat the outside while oily blocks try to hide away.',
       },
       {
         at: 0.48,
+        level: 1,
         tag: 'STICKY PATCH',
-        text: 'That 1-letter typo swaps water-loving Glu for oily Val. Water pushes oily Val outward—creating the sticky patch behind sickle-cell.',
+        text: 'That typo swaps water-loving Glu for oily Val—exposing the sticky patch that clumps sickle-cell hemoglobin.',
+      },
+      {
+        at: 0.80,
+        level: 2,
+        tag: 'NEXT →',
+        text: 'Can we reach straight into the master DNA and rewrite that one wrong letter before the protein is ever built?',
       },
     ],
   },
   {
     act: 'ACT III',
+    actIdx: 2,
     shortLabel: 'Fix',
     title: '6. CRISPR Finds & Fixes That Exact Letter',
     storyTokens: [
-      { cls: 'eq-amber', text: 'Address Tag' },
+      { cls: 'eq-amber', text: '1. Tag' },
       { cls: 'eq-sep', text: '→' },
-      { cls: 'eq-verm', text: 'Precise Cut' },
+      { cls: 'eq-verm', text: '2. Snip' },
       { cls: 'eq-sep', text: '→' },
-      { cls: 'eq-teal', text: 'Healthy Patch' },
+      { cls: 'eq-teal', text: '3. Paste' },
     ],
     chapterIdx: 5,
     preset: 'hemoglobin',
@@ -659,29 +747,45 @@ export const STORY_SCENES = [
     beats: [
       {
         at: 0.0,
+        level: 1,
         tag: '1 · FIND TAG',
-        text: 'CRISPR locks onto address tag TGG and matches its RNA guide to the typo.',
+        text: 'CRISPR locks onto address tag TGG and matches its magenta RNA guide straight to the typo.',
+      },
+      {
+        at: 0.24,
+        level: 3,
+        tag: 'FAST SEARCH',
+        text: 'Checking the 3-letter TGG tag first lets CRISPR scan billions of bases rapidly without unzipping every spot.',
       },
       {
         at: 0.44,
+        level: 1,
         tag: '2 · SNIP',
-        text: 'Twin molecular scissors cleanly cut both DNA rails right beside it.',
+        text: 'Twin molecular scissors cleanly cut both DNA rails right beside the mutant letter.',
       },
       {
-        at: 0.73,
+        at: 0.72,
+        level: 1,
         tag: '3 · PASTE',
-        text: 'A green repair patch glides in—rewriting letter #20 from T back to A!',
+        text: 'A green repair patch glides in—rewriting letter #20 from T back to healthy A!',
+      },
+      {
+        at: 0.89,
+        level: 2,
+        tag: 'NEXT →',
+        text: 'With letter #20 restored in DNA, let’s return to the Ribosome to see how the protein folds now.',
       },
     ],
   },
   {
     act: 'ACT III',
+    actIdx: 2,
     shortLabel: 'Cured',
     title: '7. Back to the Factory: Cured in 3D',
     storyTokens: [
       { cls: 'eq-cyan', text: 'Restored Glu7' },
       { cls: 'eq-sep', text: '·' },
-      { cls: 'eq-teal', text: '✓ Sticky Patch Gone' },
+      { cls: 'eq-teal', text: '✓ Clean Fold' },
     ],
     chapterIdx: 4,
     preset: 'hemoglobin',
@@ -693,8 +797,21 @@ export const STORY_SCENES = [
     beats: [
       {
         at: 0.0,
-        tag: 'THE PAYOFF',
-        text: 'Back at the Ribosome with the healed gene: the oily sticky patch is gone, the protein folds cleanly into a stable spiral, and the cure is complete.',
+        level: 1,
+        tag: 'CURED',
+        text: 'Back at the Ribosome with the healed gene: the sticky patch is gone, and the protein folds into a healthy spiral.',
+      },
+      {
+        at: 0.42,
+        level: 3,
+        tag: 'ONE LETTER, FULL CHAIN',
+        text: 'Restoring just 1 base fixes mRNA, erases the oily patch, and keeps red blood cells smooth and flexible.',
+      },
+      {
+        at: 0.72,
+        level: 2,
+        tag: 'YOUR TURN',
+        text: 'Ready to explore? Tap Try Lab to twist, heat, pluck, or edit all 36 bases live in 3D.',
       },
     ],
   },

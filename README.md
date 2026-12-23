@@ -1,9 +1,9 @@
 # <img src="assets/logo.svg" width="28" height="28" align="absmiddle" alt="DNA-SIM" /> DNA-SIM — Inside DNA in Real-Time 3D
 
 > Zero-dependency WebGL2 visual story & biophysical DNA sandbox running at 60 FPS on phones and laptops.  
-> **English & 繁體中文** · **Story | Lab** toggle · **1-Tap Gene Experiments** · **Zero build step**
+> **3m / 5m / 7m Story Editions** · **English default & 繁體中文** · **Minimalist 1-Tap Lab** · **Zero build step**
 >
-> 🚀 **[Open Live 3D Demo](https://magikerwin.github.io/dna-central-dogma/?v=9.1)** · **[繁體中文版](https://magikerwin.github.io/dna-central-dogma/?v=9.1&lang=zh-TW)**
+> 🚀 **[Open Live 3D Demo](https://magikerwin.github.io/dna-central-dogma/?v=10)** · **[5m Guided](https://magikerwin.github.io/dna-central-dogma/?v=10&pace=5m)** · **[7m Deep](https://magikerwin.github.io/dna-central-dogma/?v=10&pace=7m)** · **[繁體中文版](https://magikerwin.github.io/dna-central-dogma/?v=10&lang=zh-TW)**
 
 ![DNA-SIM Guided 3D Visual Story](assets/web_demo.webp)
 
@@ -23,7 +23,9 @@
 
 ---
 
-## 3-Act Guided Story (7 Scenes)
+## 3-Act Guided Story (3m / 5m / 7m Editions)
+
+Pick your pace right above the 3D stage — **`3m`** for brisk visual highlights, **`5m`** for explicit concept bridges between scenes, or **`7m`** for deeper physical intuition:
 
 | Act | Scene | What Happens in 3D |
 | :--- | :--- | :--- |
@@ -37,9 +39,9 @@
 
 ---
 
-## Interactive Lab & 1-Tap Experiments
+## Minimalist Interactive Lab & 1-Tap Demos
 
-Switch **Story → Lab** anytime for direct physics controls and live 36-bp DNA editing:
+Switch **Story → Lab** anytime for direct physics controls and live 36-bp DNA editing, with dense gene presets & notes tucked neatly into a collapsible drawer:
 
 | Mode | Key Visual & Physics Controls |
 | :--- | :--- |
@@ -47,10 +49,10 @@ Switch **Story → Lab** anytime for direct physics controls and live 36-bp DNA 
 | **02 · Melt** | `20–98°C` slider, `PCR Cycle`, `Pluck Wave` (pops weak `A=T` H-bonds first) |
 | **03 · Copy** | Smooth Leading vs. Okazaki Lagging fork, `X-Ray` cutaway, live `Pol I` & `Ligase` |
 | **04 · mRNA** | Self-closing transcription bubble, continuous Verlet `mRNA` tail, Base #20 highlight |
-| **05 · Fold** | L-shaped `tRNA`s (`A → P → E`), right-handed α-helix MD, drag residues with Optical Tweezers |
+| **05 · Fold** | L-shaped `tRNA`s (`A → P → E`), right-handed α-helix MD, `Pull Fold` & Optical Tweezers |
 | **06 · CRISPR** | Clickable **`1. TAG` → `2. SNIP` → `3. PASTE`** bar, `HDR Repair WT`, Fullscreen Cinema (`⛶`) |
 
-**1-Tap Lab Demos:** `⚠ Sickle-Cell Patch (Fold)` · `🔥 A=T Eye Bubble (Melt)` · `✂ Early STOP Cut (Fold)` · `🧬 Cure Typo (CRISPR)`
+**1-Tap Lab Demos:** `⚠ Sickle-Cell Patch` · `🔥 A=T Eye Bubble` · `✂ Early STOP Cut` · `🧬 Cure Typo (CRISPR)`
 
 ---
 

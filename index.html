@@ -3,11 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>DNA-SIM v9.1 — Inside DNA: Interactive 3D Visual Story · Kerwin Studio</title>
+  <title>DNA-SIM v10 — Inside DNA: Interactive 3D Visual Story · Kerwin Studio</title>
   <meta name="description" content="A calm, interactive 3D visual story showing how DNA packs, unzips, copies, folds—and how CRISPR fixes a single-letter typo—plus a full 60 FPS WebGL2 biophysical lab." />
   <link rel="icon" type="image/svg+xml" href="assets/logo.svg" />
-  <link rel="stylesheet" href="css/tokens.css?v=9.1" />
-  <link rel="stylesheet" href="css/style.css?v=9.1" />
+  <link rel="stylesheet" href="css/tokens.css?v=10" />
+  <link rel="stylesheet" href="css/style.css?v=10" />
 </head>
 <body class="is-story-view">
   <header class="topbar">
@@ -36,6 +36,16 @@
           <p class="hero-sub" id="hero-sub">
             Follow one molecule from tight coils to a 1-letter genetic typo—and watch CRISPR cure it live in 3D.
           </p>
+        </div>
+
+        <!-- 3m / 5m / 7m Story Edition selector (revealed in Story mode) -->
+        <div class="story-pace-bar story-only" role="group" aria-label="Story duration edition">
+          <span class="pace-label" id="pace-label">STORY</span>
+          <div class="pace-switch">
+            <button type="button" class="pace-pill is-active" data-story-edition="3m" aria-pressed="true" title="Express visual highlights (~3 min)">3m</button>
+            <button type="button" class="pace-pill" data-story-edition="5m" aria-pressed="false" title="Guided story with concept bridges (~5 min)">5m</button>
+            <button type="button" class="pace-pill" data-story-edition="7m" aria-pressed="false" title="Deep intuition &amp; biophysics edition (~7 min)">7m</button>
+          </div>
         </div>
 
         <!-- Compact Nucleotide Legend (revealed in Lab mode) -->
@@ -78,7 +88,7 @@
         <div class="stage-bezel-top">
           <div class="hud-badge">
             <p class="hud-kicker" id="hud-kicker">Twist → 3D Loops · Untangle</p>
-            <p class="hud-title" id="hud-title">1. How 2 Meters of DNA Fits in One Cell</p>
+            <p class="hud-title" id="hud-title">1. How 2 Meters Fits in One Cell</p>
             <div class="hud-detail lab-only" id="hud-detail">Topological B-DNA · σ +0.000 · ΔLk +0.00</div>
           </div>
 
@@ -106,7 +116,12 @@
 
         <div class="viewport-wrap" id="viewport-wrap">
           <canvas id="dna-canvas" aria-label="Interactive 3D biophysical DNA simulation"></canvas>
-          <div class="stage-veil" id="stage-veil" aria-hidden="true"></div>
+          <div class="stage-veil" id="stage-veil" aria-hidden="true">
+            <div class="veil-card" id="veil-card">
+              <span class="veil-kicker" id="veil-kicker"></span>
+              <strong class="veil-title" id="veil-title"></strong>
+            </div>
+          </div>
           <div class="pin-layer" id="pin-layer" aria-hidden="true"></div>
           <div class="crispr-phase-bar" id="crispr-phase-bar" role="group" aria-label="CRISPR 3-step surgery phases">
             <button type="button" class="crispr-step-pill" data-crispr-step="0" data-tone="gold">1. TAG</button>
@@ -121,10 +136,10 @@
 
         <div class="stage-caption">
           <div class="story-rail is-active" id="story-rail" aria-hidden="true"><span class="story-rail-fill" id="story-rail-fill"></span></div>
-          <p class="caption-line">
-            <span class="caption-tag" id="caption-tag">THE PUZZLE</span>
+          <p class="caption-line" id="caption-line">
+            <span class="caption-tag" id="caption-tag">PACK</span>
             <span class="caption-text" id="caption-text">
-              Every cell packs 2 meters of DNA into a microscopic core. Twist it too tight and it buckles cleanly into compact 3D loops.
+              Every cell packs 2 meters of DNA into a tiny core—twist it tight and it folds cleanly into 3D loops.
             </span>
           </p>
           <span class="caption-step" id="caption-step">ACT I · 1/7</span>
@@ -219,51 +234,62 @@
       </div>
     </section>
 
-    <!-- 02 · LIVE 36-BP SEQUENCE & MUTATION LAB (revealed in Lab mode) -->
+    <!-- 02 · MINIMALIST LIVE DNA SANDBOX (revealed in Lab mode) -->
     <section class="section-block lab-only" id="lab-section" aria-labelledby="lab-heading">
       <div class="section-head">
         <div>
-          <p class="section-kicker" id="lab-kicker">02 · LIVE 36-BP SEQUENCE &amp; MUTATION LAB</p>
+          <p class="section-kicker" id="lab-kicker">02 · LIVE DNA SANDBOX</p>
           <h2 id="lab-heading">Edit Real Genes Live in 3D</h2>
         </div>
-        <p class="section-note" id="lab-note">Tap any DNA base across 12 codons—melting stability, RNA, and 3D protein folding react immediately.</p>
+        <p class="section-note" id="lab-note">Try a 1-tap experiment, or tap any A/T/G/C key below to mutate the live 3D molecule.</p>
       </div>
 
       <div class="lab-card">
+        <!-- Layer 1: 4 visual 1-tap experiments -->
         <div class="quick-exp-bar" role="group" aria-label="One-tap 3D gene experiments">
-          <span class="quick-exp-label" id="quick-exp-label">1-TAP DEMOS:</span>
-          <button type="button" class="exp-pill" data-quick-exp="sickle">⚠ Sickle-Cell Patch (Fold)</button>
-          <button type="button" class="exp-pill" data-quick-exp="tata">🔥 A=T Eye Bubble (Melt)</button>
-          <button type="button" class="exp-pill" data-quick-exp="stop">✂ Early STOP Cut (Fold)</button>
+          <span class="quick-exp-label" id="quick-exp-label">1-TAP DEMOS</span>
+          <button type="button" class="exp-pill" data-quick-exp="sickle">⚠ Sickle-Cell Patch</button>
+          <button type="button" class="exp-pill" data-quick-exp="tata">🔥 A=T Eye Bubble</button>
+          <button type="button" class="exp-pill" data-quick-exp="stop">✂ Early STOP Cut</button>
           <button type="button" class="exp-pill" data-quick-exp="crispr">🧬 Cure Typo (CRISPR)</button>
         </div>
 
-        <div class="lab-toolbar">
-          <div class="preset-pills" role="group" aria-label="Gene presets">
-            <button type="button" class="preset-btn is-active" data-preset="hemoglobin">HBB · β-Globin</button>
-            <button type="button" class="preset-btn" data-preset="tata">TATA · GC-Clamp</button>
-            <button type="button" class="preset-btn" data-preset="gfp">GFP · Chromophore</button>
-            <button type="button" class="preset-btn" data-preset="insulin">INS · Insulin B</button>
-          </div>
-
-          <div class="lab-actions">
-            <button type="button" class="action-btn is-primary" id="mutate-preset-btn">Inject Sickle-Cell (A20T)</button>
-            <button type="button" class="action-btn" id="reset-seq-btn">Reset Wild-Type</button>
-          </div>
-        </div>
-
+        <!-- Layer 2: Compact mutation status + inline Reset + 12-codon tactile keypad -->
         <div class="mutation-banner">
           <div class="mutation-left">
             <span class="mut-badge" id="mut-badge" data-tone="teal">WILD-TYPE</span>
             <span class="mut-summary" id="mut-summary">Matches reference wild-type gene (0 substitutions).</span>
           </div>
+          <button type="button" class="action-btn is-compact" id="reset-seq-btn">Reset</button>
         </div>
 
-        <p class="gene-note" id="gene-note"></p>
-        <p class="codon-legend" id="codon-legend">Top: DNA (tap to edit) · Mid: mRNA · Bottom: Amino Acid</p>
-
+        <p class="codon-legend" id="codon-legend">DNA (tap to edit) · mRNA · Amino Acid</p>
         <div class="codon-strip" id="codon-strip" aria-label="Interactive 12-codon sequence editor"></div>
-        <p class="strip-hint" id="strip-hint">Tap any A / T / G / C key above to cycle its base and watch the 3D molecule update live.</p>
+        <p class="strip-hint" id="strip-hint">Tap any A / T / G / C key to cycle its base live in 3D.</p>
+
+        <!-- Layer 3: Quiet collapsible Gene Presets & Biophysics Notes -->
+        <details class="presets-drawer" id="presets-drawer">
+          <summary class="presets-drawer-summary">
+            <span id="presets-drawer-label">Gene Presets &amp; Biophysics Notes</span>
+            <span class="drawer-chevron" aria-hidden="true">▾</span>
+          </summary>
+          <div class="presets-drawer-body">
+            <div class="lab-toolbar">
+              <div class="preset-pills" role="group" aria-label="Gene presets">
+                <button type="button" class="preset-btn is-active" data-preset="hemoglobin">HBB · β-Globin</button>
+                <button type="button" class="preset-btn" data-preset="tata">TATA · GC-Clamp</button>
+                <button type="button" class="preset-btn" data-preset="gfp">GFP · Chromophore</button>
+                <button type="button" class="preset-btn" data-preset="insulin">INS · Insulin B</button>
+              </div>
+
+              <div class="lab-actions">
+                <button type="button" class="action-btn is-primary" id="mutate-preset-btn">Inject Sickle-Cell (A20T)</button>
+              </div>
+            </div>
+
+            <p class="gene-note" id="gene-note"></p>
+          </div>
+        </details>
       </div>
     </section>
 
@@ -380,11 +406,11 @@
   </main>
 
   <footer class="site-footer">
-    <span>DNA-SIM v9.1 · <span id="engine-readout">WEBGL2 · SDF</span> · <span id="fps-readout">60 FPS</span></span>
+    <span>DNA-SIM v10 · <span id="engine-readout">WEBGL2 · SDF</span> · <span id="fps-readout">60 FPS</span></span>
     <span id="footer-hints">Drag to orbit · Pinch to zoom · Space to play/pause</span>
     <a class="footer-link" href="https://magikerwin.github.io/" target="_blank" rel="noopener noreferrer">magikerwin.github.io ↗</a>
   </footer>
 
-  <script type="module" src="js/app.js?v=9.1"></script>
+  <script type="module" src="js/app.js?v=10"></script>
 </body>
 </html>
