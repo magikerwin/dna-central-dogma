@@ -9,7 +9,7 @@
  *     patch detection, and optical tweezer pulling.
  */
 
-import { BASE_META, translateCodingSequence } from './biology.js?v=4';
+import { BASE_META, translateCodingSequence } from './biology.js?v=5';
 
 export const DUPLEX_N = 36;
 export const PROTEIN_MAX = 12;

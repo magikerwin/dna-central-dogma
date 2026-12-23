@@ -8,8 +8,8 @@
  *   06 · crispr     — SpCas9 PAM lock, 14-nt sgRNA R-loop, dual cleavage & HDR repair
  */
 
-import { BASE_META, computeGcPercent, findCrisprTarget, translateCodingSequence } from './biology.js?v=4';
-import { DUPLEX_N, DuplexPhysics, ProteinFolder, WormChainRibbon } from './biophysics.js?v=4';
+import { BASE_META, computeGcPercent, findCrisprTarget, translateCodingSequence } from './biology.js?v=5';
+import { DUPLEX_N, DuplexPhysics, ProteinFolder, WormChainRibbon } from './biophysics.js?v=5';
 
 const HELIX_RISE = 0.44;
 const HELIX_TWIST = (34.3 * Math.PI) / 180;
@@ -189,19 +189,39 @@ function drawSmoothBackbone(r, pts, radius, col, emissive = 0.05) {
 }
 
 function drawAmbientBokeh(r, time, tempNorm = 0.2) {
-  const count = 26;
+  // Background far-layer bokeh + subtle foreground soft orbs for true nuclear depth
+  const count = 34;
   for (let i = 0; i < count; i++) {
     const seed = i * 1.6180339;
-    const speed = 0.04 + (i % 4) * 0.014 + tempNorm * 0.06;
+    const isNear = i >= 28;
+    const speed = (isNear ? 0.09 : 0.038) + (i % 4) * 0.014 + tempNorm * 0.06;
     const ang = seed * 6.283 + time * speed;
-    const rad = 6.2 + (i % 6) * 1.4;
+    const rad = isNear ? 4.8 + (i % 3) * 1.1 : 6.4 + (i % 6) * 1.45;
     const x = Math.cos(ang) * rad;
-    const z = Math.sin(ang) * rad - 2.2;
-    const y = Math.sin(seed * 4.7 + time * (0.25 + tempNorm * 0.55)) * 7.8;
-    const size = 0.075 + (i % 3) * 0.05;
-    const warm = i % 4 === 0 || tempNorm > 0.65 && i % 2 === 0;
+    const z = isNear ? 3.2 + (i % 3) * 0.85 : Math.sin(ang) * rad - 2.6;
+    const y = Math.sin(seed * 4.7 + time * (0.24 + tempNorm * 0.52)) * (isNear ? 5.2 : 8.0);
+    const size = isNear ? 0.14 + (i % 2) * 0.07 : 0.07 + (i % 3) * 0.048;
+    const warm = i % 4 === 0 || (tempNorm > 0.65 && i % 2 === 0);
     const col = warm ? [0.95, 0.48, 0.20] : [0.22, 0.68, 0.88];
-    r.addSphere(x, y, z, size, col[0], col[1], col[2], 0.3, 0.28, 0.24);
+    r.addSphere(x, y, z, size, col[0], col[1], col[2], 0.3, 0.28, isNear ? 0.12 : 0.22);
+  }
+}
+
+/**
+ * Bioluminescent dNTP / rNTP / ion motes spiralling gently inward into active catalytic sites.
+ */
+function drawSubstrateInflux(r, cx, cy, cz, time, count = 5, accentCol = [0.26, 0.90, 0.98]) {
+  for (let k = 0; k < count; k++) {
+    const u = (time * 0.42 + k / count) % 1.0;
+    const ease = u * u * (3 - 2 * u);
+    const rad = lerp(3.8, 0.55, ease);
+    const ang = time * 1.3 + k * ((Math.PI * 2) / count) + ease * 2.2;
+    const x = cx + Math.cos(ang) * rad;
+    const y = cy + Math.sin(u * Math.PI) * 1.15 - (k % 2 === 0 ? 0.35 : -0.35) * (1 - ease);
+    const z = cz + Math.sin(ang) * rad * 0.65;
+    const fade = Math.sin(u * Math.PI);
+    const col = k % 2 === 0 ? accentCol : [0.98, 0.78, 0.24];
+    r.addSphere(x, y, z, 0.075 + fade * 0.045, col[0], col[1], col[2], 0.16, 0.95, 0.32 + fade * 0.42);
   }
 }
 
@@ -340,6 +360,7 @@ export class DnaSimulation {
     this.mrnaTail = new WormChainRibbon(DUPLEX_N);
     this.folder = new ProteinFolder(12);
     this.hitTargets = [];
+    this.landmarks = [];
     this.lastMrnaPts = [];
     this.lastFoldSnapshot = { trnaX: [], resPos: [] };
     this.lastCrisprTarget = null;
@@ -351,11 +372,15 @@ export class DnaSimulation {
       stickyPatch: false,
       deltaG: 0,
       rg: 0,
+      focusY: 0,
+      annealPeak: 0,
+      crisprPhase: 'scan',
     };
   }
 
-  buildScene(renderer, chapterId, progress, time, dt, codingSeq, selectedBp = -1, xRayBlend = 1.0) {
+  buildScene(renderer, chapterId, progress, time, dt, codingSeq, selectedBp = -1, xRayBlend = 1.0, parallaxYaw = 0.0, parallaxPitch = 0.0) {
     this.hitTargets.length = 0;
+    this.landmarks.length = 0;
     const translated = translateCodingSequence(codingSeq);
 
     const meltMode = chapterId === 'melt' || chapterId === 'supercoil';
@@ -364,7 +389,7 @@ export class DnaSimulation {
     }
 
     const tempNorm = Math.max(0, Math.min(1, (this.duplex.tempC - 20) / 78));
-    renderer.setBackdropState(chapterId === 'melt' ? tempNorm : tempNorm * 0.45, time);
+    renderer.setBackdropState(chapterId === 'melt' ? tempNorm : tempNorm * 0.45, time, parallaxYaw, parallaxPitch);
     drawAmbientBokeh(renderer, time, chapterId === 'melt' ? tempNorm : 0.12);
 
     switch (chapterId) {
@@ -457,7 +482,32 @@ export class DnaSimulation {
 
     const gcPct = computeGcPercent(data.coding);
     const activeBp = selectedBp >= 0 ? selectedBp : Math.floor(N * 0.5);
+    let maxOpenIdx = 17;
+    let maxOpen = 0;
+    let annealPeak = 0;
+    for (let i = 0; i < N; i++) {
+      if (dp.open[i] > maxOpen) { maxOpen = dp.open[i]; maxOpenIdx = i; }
+      if (dp.annealFlash[i] > annealPeak) annealPeak = dp.annealFlash[i];
+    }
+
     if (mode === 'supercoil') {
+      const midO = 18 * 3;
+      const grO = 10 * 3;
+      this.landmarks.push({
+        id: 'coil-form',
+        label: Math.abs(dp.writhe) > 0.12
+          ? (dp.sigma > 0 ? 'Left-Handed Plectoneme' : 'Right-Handed Plectoneme')
+          : 'Right-Handed B-DNA',
+        x: dp.strandA[midO],
+        y: dp.strandA[midO + 1],
+        z: dp.strandA[midO + 2],
+        tone: 'cyan',
+      });
+      this.landmarks.push(
+        dp.topoTimer > 0.05
+          ? { id: 'topo', label: 'Topo II Gate', x: 0, y: 0.4, z: 0, tone: 'teal' }
+          : { id: 'groove', label: 'Major / Minor Groove', x: dp.strandB[grO], y: dp.strandB[grO + 1], z: dp.strandB[grO + 2], tone: 'teal' }
+      );
       this.telemetry = {
         activeBp,
         activeCodon: Math.floor(activeBp / 3),
@@ -466,8 +516,31 @@ export class DnaSimulation {
         stickyPatch: false,
         deltaG: 0,
         rg: 0,
+        focusY: 0,
+        annealPeak,
+        crisprPhase: 'scan',
       };
     } else {
+      const moO = maxOpenIdx * 3;
+      const gcO = 4 * 3;
+      if (maxOpen > 0.35) {
+        this.landmarks.push({
+          id: 'at-bubble',
+          label: 'A=T Bubble (2 H-Bonds)',
+          x: dp.strandA[moO],
+          y: dp.strandA[moO + 1],
+          z: dp.strandA[moO + 2],
+          tone: 'alert',
+        });
+      }
+      this.landmarks.push({
+        id: 'gc-clamp',
+        label: 'G≡C Clamp (3 H-Bonds)',
+        x: dp.strandB[gcO],
+        y: dp.strandB[gcO + 1],
+        z: dp.strandB[gcO + 2],
+        tone: 'teal',
+      });
       const pcrLabel = dp.pcrCycling
         ? (dp.tempC > 82 ? 'PCR: Denature' : dp.tempC < 61 ? 'PCR: Anneal' : 'PCR: Extend')
         : 'Thermal Duplex';
@@ -479,6 +552,9 @@ export class DnaSimulation {
         stickyPatch: false,
         deltaG: 0,
         rg: 0,
+        focusY: 0,
+        annealPeak,
+        crisprPhase: 'scan',
       };
     }
   }
@@ -633,7 +709,16 @@ export class DnaSimulation {
     if (lagPolPos) {
       addSdfDnaPolymerase(r, lagPolPos[0], lagPolPos[1], lagPolPos[2], 1, time + 1.4);
     }
+    drawSubstrateInflux(r, 0, forkY + 0.16, 0, time, 5, [0.98, 0.56, 0.22]);
     r.setSdfCutaway(0, forkY + 0.1, 0, 2.25 * xRayBlend, xRayBlend > 0.02);
+
+    this.landmarks.push({ id: 'helicase', label: 'Hexameric Helicase', x: 0, y: forkY + 0.55, z: 0.2, tone: 'teal' });
+    if (leadPolPos) {
+      this.landmarks.push({ id: 'leading', label: 'Leading 5′→3′', x: leadPolPos[0], y: leadPolPos[1] - 0.35, z: leadPolPos[2], tone: 'gold' });
+    }
+    if (lagPolPos) {
+      this.landmarks.push({ id: 'okazaki', label: 'Okazaki Lagging', x: lagPolPos[0], y: lagPolPos[1] - 0.35, z: lagPolPos[2], tone: 'cyan' });
+    }
 
     const copied = Math.max(0, Math.min(N, Math.floor(leadFrontier)));
     this.telemetry = {
@@ -644,6 +729,9 @@ export class DnaSimulation {
       stickyPatch: false,
       deltaG: 0,
       rg: 0,
+      focusY: forkY,
+      annealPeak: 0,
+      crisprPhase: 'scan',
     };
   }
 
@@ -821,7 +909,14 @@ export class DnaSimulation {
     }
 
     addSdfRnaPolymerase(r, duplexX + 0.42, polY - 0.15, 0.0, time);
+    drawSubstrateInflux(r, duplexX + 0.42, polY - 0.15, 0.15, time, 5, [0.22, 0.88, 1.0]);
     r.setSdfCutaway(duplexX + 0.45, polY - 0.12, 0.18, 2.38 * xRayBlend, xRayBlend > 0.02);
+
+    this.landmarks.push({ id: 'hybrid', label: 'DNA–RNA Hybrid (U=A)', x: duplexX + 0.45, y: polY - 0.15, z: 0.3, tone: 'cyan' });
+    if (mrnaPts.length > 6) {
+      const tp = mrnaPts[2];
+      this.landmarks.push({ id: 'mrna-tail', label: '5′ Verlet mRNA Tail', x: tp[0], y: tp[1], z: tp[2], tone: 'teal' });
+    }
 
     const transcribed = Math.max(0, Math.min(N, Math.floor(polBp + 0.5)));
     const activeCodon = Math.min(data.codons.length - 1, Math.floor(Math.max(0, transcribed - 1) / 3));
@@ -834,6 +929,9 @@ export class DnaSimulation {
       stickyPatch: false,
       deltaG: 0,
       rg: 0,
+      focusY: polY,
+      annealPeak: 0,
+      crisprPhase: 'scan',
     };
   }
 
@@ -1061,7 +1159,20 @@ export class DnaSimulation {
     this.lastFoldSnapshot = { trnaX: trnaXList, resPos: resSnap };
 
     addSdfRibosome(r, 0.0, 0.05, 0.0, time);
+    drawSubstrateInflux(r, 0.0, 0.25, 0.15, time, 5, [0.92, 0.78, 0.34]);
     r.setSdfCutaway(0.0, 0.48, 0.22, 2.34 * xRayBlend, xRayBlend > 0.02);
+
+    if (this.folder.stickyPatch && this.folder.stickyResidues.length > 0) {
+      const sIdx = this.folder.stickyResidues.includes(6) ? 6 : this.folder.stickyResidues[0];
+      const sp = sidechainPos[sIdx] || sidechainPos[Math.max(0, n - 1)];
+      const sCode = codons[sIdx] ? `${codons[sIdx].code}${sIdx + 1}` : 'Val';
+      this.landmarks.push({ id: 'sticky', label: `⚠ ${sCode} Sticky Patch`, x: sp[0], y: sp[1], z: sp[2], tone: 'alert' });
+    } else if (sidechainPos.length > 0) {
+      const midR = Math.floor(sidechainPos.length * 0.4);
+      const mp = sidechainPos[midR];
+      this.landmarks.push({ id: 'helix', label: 'Right-Handed α-Helix', x: mp[0], y: mp[1], z: mp[2], tone: 'cyan' });
+    }
+    this.landmarks.push({ id: 'decode', label: '40S Decoding (A→P→E)', x: 0.0, y: -0.35, z: 0.25, tone: 'gold' });
 
     const activeAa = codons[activeCodonIdx];
     const patchNote = this.folder.stickyPatch ? ' · ⚠ Sticky Patch' : '';
@@ -1073,6 +1184,9 @@ export class DnaSimulation {
       stickyPatch: this.folder.stickyPatch,
       deltaG: this.folder.deltaG,
       rg: this.folder.rg,
+      focusY: 1.35,
+      annealPeak: 0,
+      crisprPhase: 'scan',
     };
   }
 
@@ -1280,7 +1394,37 @@ export class DnaSimulation {
     }
 
     addSdfCas9(r, 0.08, casY, 0.0, time, pamDir);
+    drawSubstrateInflux(r, 0.12, cutY, 0.25, time, 5, hdrP > 0.15 ? [0.24, 0.96, 0.72] : [0.46, 0.66, 1.0]);
     r.setSdfCutaway(0.12, cutY, 0.26, 2.55 * xRayBlend, xRayBlend > 0.02);
+
+    const pamY = (target.pamStart + 1 - (N - 1) * 0.5) * HELIX_RISE;
+    this.landmarks.push({
+      id: 'pam',
+      label: target.pamFound ? `PAM 5′-${target.pamSeq}-3′` : 'PAM Mismatch',
+      x: 0.95,
+      y: pamY,
+      z: 0.3,
+      tone: 'gold',
+    });
+    if (hdrP > 0.18 && hdrPts.length > 0) {
+      const hp = hdrPts[Math.floor(hdrPts.length * 0.5)].hPt;
+      this.landmarks.push({ id: 'hdr', label: 'HDR Donor Template', x: hp[0], y: hp[1], z: hp[2], tone: 'teal' });
+    } else if (cutP > 0.15) {
+      this.landmarks.push({ id: 'dsb', label: 'HNH + RuvC Cut (DSB)', x: -0.3, y: cutY, z: 0.3, tone: 'alert' });
+    } else if (sgPts.length > 0) {
+      const sp = sgPts[Math.floor(sgPts.length * 0.5)];
+      this.landmarks.push({ id: 'rloop', label: '14-nt sgRNA R-Loop', x: sp[0], y: sp[1], z: sp[2], tone: 'cyan' });
+    }
+
+    const crisprPhase = !target.pamFound
+      ? 'mismatch'
+      : hdrP > 0.15
+        ? 'hdr'
+        : cutP > 0.15
+          ? 'cut'
+          : zipP > 0.1
+            ? 'zip'
+            : 'lock';
 
     const phaseLabel = !target.pamFound
       ? 'PAM MISMATCH · Requires 5′-NGG-3′'
@@ -1300,6 +1444,9 @@ export class DnaSimulation {
       stickyPatch: false,
       deltaG: 0,
       rg: 0,
+      focusY: casY,
+      annealPeak: 0,
+      crisprPhase,
     };
   }
 }

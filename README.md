@@ -1,8 +1,8 @@
-# <img src="assets/logo.svg" width="28" height="28" align="absmiddle" alt="DNA-SIM" /> DNA-SIM v4 — Biophysical DNA & CRISPR 3D Engine
+# <img src="assets/logo.svg" width="28" height="28" align="absmiddle" alt="DNA-SIM" /> DNA-SIM v5 — Immersive Biophysical DNA & CRISPR 3D Engine
 
-> A real-time, zero-dependency WebGL2 biophysical DNA instrument and Cryo-EM molecular renderer built for 60 FPS on everyday phones and laptops. Twist right-handed B-DNA into 3D plectonemic supercoils, heat-melt symmetric A=T bubbles between G≡C clamps, glide along a continuous Verlet mRNA ribbon, watch α-helical 3D protein folding, and perform live CRISPR-Cas9 R-loop surgery with one-tap HDR repair!
+> A real-time, zero-dependency WebGL2 biophysical DNA instrument and Cryo-EM molecular renderer built for 60 FPS on everyday phones and laptops. Twist right-handed B-DNA into 3D plectonemic supercoils, heat-melt symmetric A=T bubbles between G≡C clamps, glide along a continuous Verlet mRNA ribbon, watch α-helical 3D protein folding, and perform live CRISPR-Cas9 R-loop surgery with one-tap HDR repair—now with procedural molecular audio & haptics, depth-parallax Cryo-EM optics, 3D landmark callouts, and Fullscreen Cinema Mode.
 >
-> 🚀 **[Try the Live WebGL2 Demo!](https://magikerwin.github.io/dna-central-dogma/?v=4)**
+> 🚀 **[Try the Live WebGL2 Demo!](https://magikerwin.github.io/dna-central-dogma/?v=5)**
 
 ![WebGL2 Biophysical DNA Demo](assets/web_demo.webp)
 
@@ -21,7 +21,10 @@
 
 ## ✨ Features
 
-- **Unobstructed Obsidian Bezel Stage** — Telemetry, mode title, and optics tools sit cleanly above the 3D window while captions sit below—zero floating text boxes overlap DNA, mRNA, proteins, or Cas9 on mobile or desktop. All 6 mode tabs fit on one crisp row down to `360px` width.
+- **Unobstructed Obsidian Bezel & Fullscreen Cinema Mode (`⛶`)** — Telemetry, mode title, and all 7 compact optics controls (`X-Ray · Pins · Sound · + · − · Reset · ⛶`) sit cleanly above the 3D window while captions sit below—zero floating UI boxes clutter DNA, mRNA, proteins, or Cas9 on mobile or desktop. Both the 6 mode tabs and the 7 tool controls fit on single crisp rows down to `360px` width. Toggle `⛶` (or press `Escape`) for edge-to-edge Fullscreen Cinema Mode.
+- **Procedural Molecular Soundscape & Haptics (`Sound`)** — Zero-asset Web Audio synthesis (`js/soundscape.js`) with a subtle `55 / 82.5 Hz` Cryo-EM harmonic drone modulated by torque and heat, pentatonic nucleotide chimes (`A/T/G/C/U`), elastic pluck resonances, Topoisomerase II relaxation sweeps, annealing flashes, optical tweezer tones, twin `HNH + RuvC` cleavage snips, HDR repair chords, and gentle mobile `navigator.vibrate` haptics.
+- **Depth-Parallax Cryo-EM Optics & Active-Site Macro Follow** — Diagonal volumetric Cryo-EM light shafts, thermal convection shimmer at high temperature, 34 near/far ambient depth bokeh orbs, spiralling substrate/ion influx motes entering catalytic pockets, subtle mouse-hover & gyroscope micro-parallax, and gentle active-site macro camera tracking while playing.
+- **Collision-Free 3D Landmark Callout Pins (`Pins`)** — Pre-allocated DOM pool projecting up to 2–3 high-signal callouts per mode (`Left-Handed Plectoneme`, `A=T Bubble`, `Hexameric Helicase`, `DNA–RNA Hybrid`, `⚠ Val7 Sticky Patch`, `PAM 5′-TGG-3′`, `HNH + RuvC Cut`) with leader lines placed cleanly into negative space and zero `backdrop-filter` overhead for steady mobile 60 FPS.
 - **Verified Right-Handed B-DNA & Supercoiling (`01 · Twist`)** — True right-handed B-DNA across all 6 modes with Călugăreanu linking conservation (`ΔLk = ΔTw + Wr`) and physically exact plectoneme chirality (`σ > 0` overwinding → left-handed plectoneme `Wr > 0`; `σ < 0` underwinding → right-handed plectoneme `Wr < 0`). Drive torque `σ ∈ [−0.14, +0.16]`, pluck transverse elastic waves, and summon **Topoisomerase II** to relax stress.
 - **Thermal Breathing & PCR Denaturation (`02 · Melt`)** — Neighbor-cooperative Poland-Scheraga melting oscillator (`20°C → 98°C`) where the symmetric `11–14–11` `TATA · GC-Clamp` pops open a centered `A=T` bubble (2 H-bonds, ~63°C) while twin `G≡C` clamps (3 H-bonds, ~87°C) stay locked shut. Includes automatic **PCR Cycling** with cyan re-annealing flashes.
 - **Cryo-EM Smooth-SDF Enzymes & Seamless mRNA Ribbon (`03 · Copy`, `04 · mRNA`)** — Sphere-traced organic glass shells (`smin` smooth union, `smax` camera-biased X-Ray cutaway) with pixel-exact `gl_FragDepth` occlusion. `04 · mRNA` uses a sapphire-and-teal RNA Pol II shell and one continuous nucleotide-indexed Verlet mRNA ribbon sweeping cleanly rightward with orthogonal ribonucleotide bases and DNA–RNA hybrid H-bond pearls.
@@ -34,7 +37,7 @@
 ## 🏗️ Architecture & Biophysical Pipeline
 
 ```text
-User Input (Torque σ, Temp °C / PCR, Strand Pluck, Optical Tweezers, DNA Edits, HDR Repair)
+User Input (Torque σ, Temp °C / PCR, Pluck, Tweezers, DNA Edits, HDR, Sound, Pins, Cinema)
   │
   ▼
 js/biophysics.js — Zero-Allocation Sub-Stepped Solvers (Float32Array)
@@ -52,11 +55,15 @@ js/biophysics.js — Zero-Allocation Sub-Stepped Solvers (Float32Array)
   │
   ▼
 js/gl-renderer.js — 5-Pass WebGL2 Cryo-EM Optics Pipeline (2D Fallback Included)
-  ├─ Pass 0: Abyssal caustic backdrop (temperature-reactive tint)
+  ├─ Pass 0: Parallax-shifted caustic backdrop + volumetric light shafts + thermal shimmer
   ├─ Pass 1: Instanced opaque cylinders (subsurface wrap + wet specular)
-  ├─ Pass 2: Instanced opaque spheres (nucleotides, phosphates, sidechains)
-  ├─ Pass 3: Depth-sorted translucent halos (bokeh, warm Fresnel sticky crown)
+  ├─ Pass 2: Instanced opaque spheres (nucleotides, phosphates, sidechains, substrate motes)
+  ├─ Pass 3: Depth-sorted translucent halos (34 near/far bokeh orbs, warm Fresnel sticky crown)
   └─ Pass 4: Ray-marched smooth-SDF enzyme shell (smin union, smax X-Ray cut, gl_FragDepth)
+  │
+  ▼
+js/soundscape.js — Zero-Asset Web Audio Synthesis & Mobile Haptics
+  └─ Harmonic Cryo-EM drone + rate-limited pentatonic chimes + cleavage/HDR chords
 ```
 
 ### Core Equations
@@ -79,13 +86,14 @@ dna-central-dogma/
 │   └── web_demo.webp           # Animated 6-mode WebGL2 showcase capture
 ├── css/
 │   ├── tokens.css              # Ceramic studio + Cryo-EM design tokens
-│   └── style.css               # Unobstructed bezel layout & single-row 6-tab bar
+│   └── style.css               # Unobstructed bezel, pins, cinema mode & single-row bars
 ├── js/
 │   ├── biology.js              # 36-bp presets, Tm, AA properties, findCrisprTarget()
 │   ├── biophysics.js           # DuplexPhysics, nucleotide Verlet mRNA, α-helix MD
-│   ├── gl-renderer.js          # 5-pass WebGL2 Cryo-EM & smooth-SDF ray marcher
-│   ├── dna-sim.js              # Procedural 3D scene wiring for all 6 modes
-│   └── app.js                  # Instrument deck, HDR repair, direct manipulation & RAF
+│   ├── gl-renderer.js          # 5-pass WebGL2 Cryo-EM, volumetric shafts & SDF ray marcher
+│   ├── dna-sim.js              # Procedural 3D scene, substrate influx & landmark pins
+│   ├── soundscape.js           # Procedural Web Audio drone, chimes & mobile haptics
+│   └── app.js                  # Instrument deck, parallax, macro follow, pins & RAF
 ├── .github/workflows/deploy.yml # Two-job GitHub Pages deployment
 ├── index.html                  # Zero-build static entry point
 └── README.md
@@ -99,19 +107,20 @@ dna-central-dogma/
 | :--- | :--- | :--- |
 | **01 · Twist** | 3D plectonemic supercoiling & elastic pluck waves | Torque `σ` slider, `Topo II Relax`, `Pluck Wave` |
 | **02 · Melt** | Cooperative `A=T` vs `G≡C` thermal denaturation | `20–98°C` slider, `PCR Cycle`, `Pluck Wave` |
-| **03 · Copy** | Leading vs Okazaki lagging replication fork | `X-Ray` active-site cutaway, timeline scrubber, speed |
-| **04 · mRNA** | Self-closing bubble & continuous Verlet mRNA ribbon | `X-Ray` cleft cutaway, orthogonal `U` hybrid pearls |
+| **03 · Copy** | Leading vs Okazaki lagging replication fork | `X-Ray` active-site cutaway, `Pins`, timeline scrubber |
+| **04 · mRNA** | Self-closing bubble & continuous Verlet mRNA ribbon | `X-Ray` cleft cutaway, `Sound`, orthogonal `U` hybrid |
 | **05 · Fold** | 80S Ribosome, L-tRNAs & α-helical 3D folding | Optical Tweezer drag, `Unfold Pulse`, `ΔG` / `Rg` |
-| **06 · CRISPR** | SpCas9 `5′-NGG-3′` PAM, R-loop, cleavage & HDR | `HDR Repair WT` / `Inject Target Edit`, `X-Ray` |
+| **06 · CRISPR** | SpCas9 `5′-NGG-3′` PAM, R-loop, cleavage & HDR | `HDR Repair WT` / `Inject Target Edit`, `⛶` Cinema |
 
 ---
 
 ## ⚙️ Physics & Graphics Details
 
-- **No External Bundles:** Written in pure ES modules and raw GLSL ES 3.00 so GitHub Pages deploys directly with zero build step and tiny page weight.
+- **No External Bundles:** Written in pure ES modules, Web Audio API, and raw GLSL ES 3.00 so GitHub Pages deploys directly with zero build step and tiny page weight.
+- **Zero-Blur Mobile 60 FPS Callouts:** Projected 3D landmark pills use solid translucent obsidian backgrounds and GPU `translate3d` transforms on a pre-allocated DOM pool—never `backdrop-filter: blur(...)` or `innerHTML` inside `requestAnimationFrame`.
 - **Harmonized Cryo-EM Fresnel Optics:** Warm translucent halos and SDF shells blend toward neutral ice-white rather than cyan, preventing warm orange/vermilion highlights from desaturating into muddy grey.
 - **Depth-Exact Translucent Glass:** Rendering back-faces of a tight enzyme AABB and writing clip-space `gl_FragDepth = clamp((clip.z / clip.w) × 0.5 + 0.5, 0, 1)` keeps interior DNA, mRNA, tRNA, and sgRNA atoms razor-sharp.
-- **Cache-Busting Static Assets:** All stylesheet and ES module links carry `?v=4` query strings for immediate mobile browser refreshes after deployment.
+- **Cache-Busting Static Assets:** All stylesheet and ES module links carry `?v=5` query strings for immediate mobile browser refreshes after deployment.
 
 ---
 

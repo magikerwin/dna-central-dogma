@@ -168,27 +168,40 @@ in vec2 vUv;
 uniform float uTime;
 uniform float uTempNorm;
 uniform vec2 uRes;
+uniform vec2 uParallax;
 out vec4 outColor;
 
 void main() {
   vec2 p = (vUv - 0.5) * vec2(uRes.x / max(uRes.y, 1.0), 1.0);
   float r = length(p);
 
-  // Abyssal Cryo-EM gradient (true deep-sea linear values before 1/2.2 gamma lift)
+  // Subtle upward thermal convection shimmer above ~63°C in Melt
+  float heatShimmer = smoothstep(0.55, 1.0, uTempNorm);
+  vec2 pWarp = p;
+  pWarp.x += sin(p.y * 16.0 - uTime * 3.8 + p.x * 5.0) * 0.008 * heatShimmer;
+
+  // Abyssal Cryo-EM gradient (deep linear values before 1/2.2 gamma lift)
   vec3 edgeCol = mix(vec3(0.003, 0.007, 0.016), vec3(0.018, 0.005, 0.008), uTempNorm * 0.80);
   vec3 coreCol = mix(vec3(0.012, 0.032, 0.062), vec3(0.052, 0.018, 0.012), uTempNorm * 0.72);
-
   vec3 col = mix(coreCol, edgeCol, smoothstep(0.05, 0.88, r));
 
-  // Soft aqueous caustic shimmer
+  // Soft aqueous caustic shimmer with genuine camera/tilt parallax
+  vec2 pc = pWarp + uParallax * 0.14;
   float t = uTime * 0.35;
-  float w1 = sin(p.x * 5.2 + t + cos(p.y * 4.4 - t * 0.8));
-  float w2 = sin(p.y * 6.0 - t * 0.7 + cos(p.x * 4.8 + t * 0.6));
+  float w1 = sin(pc.x * 5.2 + t + cos(pc.y * 4.4 - t * 0.8));
+  float w2 = sin(pc.y * 6.0 - t * 0.7 + cos(pc.x * 4.8 + t * 0.6));
   float caustic = pow(clamp(0.5 + 0.5 * (w1 * w2), 0.0, 1.0), 4.0);
   vec3 causticCol = mix(vec3(0.025, 0.14, 0.24), vec3(0.22, 0.07, 0.03), uTempNorm);
   col += causticCol * caustic * 0.095 * (1.0 - smoothstep(0.15, 0.92, r));
 
-  // Subtle corner optical reticle bloom
+  // Subtle diagonal volumetric Cryo-EM light shafts from upper-left key light
+  vec2 ps = pWarp + uParallax * 0.18;
+  float shaftCoord = dot(ps, vec2(-0.62, 0.78));
+  float shaftWave = 0.5 + 0.5 * sin(shaftCoord * 8.5 + uTime * 0.18 + sin(shaftCoord * 3.2 - uTime * 0.12));
+  float shaftMask = smoothstep(-0.3, 0.85, ps.y - ps.x * 0.35) * (1.0 - smoothstep(0.2, 1.05, r));
+  vec3 shaftCol = mix(vec3(0.16, 0.52, 0.78), vec3(0.75, 0.28, 0.12), uTempNorm * 0.65);
+  col += shaftCol * pow(shaftWave, 3.0) * shaftMask * 0.018;
+
   col = pow(max(col, 0.0), vec3(1.0 / 2.2));
   outColor = vec4(col, 1.0);
 }
@@ -567,6 +580,8 @@ export class MolecularRenderer {
 
     this.tempNorm = 0.2;
     this.bgTime = 0.0;
+    this.parallaxX = 0.0;
+    this.parallaxY = 0.0;
 
     this.projMat = new Float32Array(16);
     this.viewMat = new Float32Array(16);
@@ -608,6 +623,7 @@ export class MolecularRenderer {
       uTime: gl.getUniformLocation(this.bgProg, 'uTime'),
       uTempNorm: gl.getUniformLocation(this.bgProg, 'uTempNorm'),
       uRes: gl.getUniformLocation(this.bgProg, 'uRes'),
+      uParallax: gl.getUniformLocation(this.bgProg, 'uParallax'),
     };
     this.sphereLocs = {
       uViewProj: gl.getUniformLocation(this.sphereProg, 'uViewProj'),
@@ -734,9 +750,11 @@ export class MolecularRenderer {
     }
   }
 
-  setBackdropState(tempNorm, time) {
+  setBackdropState(tempNorm, time, camYaw = 0, camPitch = 0) {
     this.tempNorm = Math.max(0, Math.min(1, tempNorm));
     this.bgTime = time;
+    this.parallaxX = camYaw;
+    this.parallaxY = camPitch;
   }
 
   beginFrame(eye, target) {
@@ -852,6 +870,7 @@ export class MolecularRenderer {
     gl.uniform1f(this.bgLocs.uTime, this.bgTime);
     gl.uniform1f(this.bgLocs.uTempNorm, this.tempNorm);
     gl.uniform2f(this.bgLocs.uRes, this.width, this.height);
+    gl.uniform2f(this.bgLocs.uParallax, this.parallaxX, this.parallaxY);
     gl.bindVertexArray(this.bgVao);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
 

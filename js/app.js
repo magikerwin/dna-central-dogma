@@ -1,9 +1,9 @@
 /**
- * app.js — Interactive DNA-SIM v4 controller:
+ * app.js — Interactive DNA-SIM v5 controller:
  *   - 6 biophysical modes with unobstructed bezel stage, context-aware deck & Full Tour
- *   - Smooth transitions: continuous Twist <-> Melt physics morph + Cryo-EM optical veil
- *   - Native 2-finger pinch-in / pinch-out zooming + Optical Tweezers + HDR CRISPR Repair
- *   - Live 36-bp (12-codon) mutation editor & deterministic window.__DNA_APP__ QA API
+ *   - Procedural Web Audio soundscape + haptics, depth parallax & active-site macro follow
+ *   - Projected collision-free 3D landmark pins & Fullscreen Cinema Mode
+ *   - Native 2-finger pinch-to-zoom + Optical Tweezers + live CRISPR HDR Repair
  */
 
 import {
@@ -13,16 +13,19 @@ import {
   SEQUENCE_PRESETS,
   analyzeMutations,
   translateCodingSequence,
-} from './biology.js?v=4';
-import { MolecularRenderer } from './gl-renderer.js?v=4';
-import { DnaSimulation } from './dna-sim.js?v=4';
+} from './biology.js?v=5';
+import { MolecularRenderer } from './gl-renderer.js?v=5';
+import { DnaSimulation } from './dna-sim.js?v=5';
+import { MolecularSoundscape } from './soundscape.js?v=5';
 
 const MIN_CAM_DIST = 7.2;
 const MAX_CAM_DIST = 32.0;
 
 const canvas = document.getElementById('dna-canvas');
+const stageModule = document.getElementById('stage-module');
 const viewportWrap = document.getElementById('viewport-wrap');
 const stageVeil = document.getElementById('stage-veil');
+const pinLayer = document.getElementById('pin-layer');
 const fpsLabel = document.getElementById('fps-readout');
 const modeLabel = document.getElementById('engine-readout');
 
@@ -36,9 +39,12 @@ const bpInspector = document.getElementById('bp-inspector');
 
 // Tools
 const xRayBtn = document.getElementById('xray-btn');
+const pinsBtn = document.getElementById('pins-btn');
+const soundBtn = document.getElementById('sound-btn');
 const zoomInBtn = document.getElementById('zoom-in-btn');
 const zoomOutBtn = document.getElementById('zoom-out-btn');
 const resetCamBtn = document.getElementById('reset-cam-btn');
+const cinemaBtn = document.getElementById('cinema-btn');
 
 // Mode selector
 const chapterBtns = Array.from(document.querySelectorAll('[data-chapter]'));
@@ -84,9 +90,31 @@ const codonStrip = document.getElementById('codon-strip');
 
 const renderer = new MolecularRenderer(canvas);
 const sim = new DnaSimulation();
+const sound = new MolecularSoundscape();
 
 if (modeLabel) {
   modeLabel.textContent = renderer.mode === 'webgl2' ? 'WEBGL2 · SDF' : '3D CANVAS';
+}
+
+// Pre-allocated 3D landmark pin DOM pool (zero innerHTML / allocations inside rAF)
+const pinPool = [];
+if (pinLayer) {
+  for (let i = 0; i < 3; i++) {
+    const el = document.createElement('div');
+    el.className = 'pin-callout is-right';
+    el.dataset.tone = 'cyan';
+    const dot = document.createElement('span');
+    dot.className = 'pin-dot';
+    const leader = document.createElement('span');
+    leader.className = 'pin-leader';
+    const pill = document.createElement('span');
+    pill.className = 'pin-pill';
+    el.appendChild(dot);
+    el.appendChild(leader);
+    el.appendChild(pill);
+    pinLayer.appendChild(el);
+    pinPool.push({ el, pill, lastText: '', lastTone: 'cyan', lastLeft: false, visible: false });
+  }
 }
 
 function clamp(v, lo, hi) {
@@ -103,13 +131,15 @@ const state = {
   autoTour: false,
   xRay: true,
   xRayBlend: 1.0,
+  showPins: true,
+  cinema: false,
   simTime: 0.8,
   presetId: 'hemoglobin',
   codingSeq: SEQUENCE_PRESETS.hemoglobin.coding,
   selectedBp: -1,
   transitionTimer: 0,
 
-  // Smooth orbital camera
+  // Smooth orbital camera + subtle hover/gyro micro-parallax
   camYaw: CHAPTERS[0].camera.yaw,
   camPitch: CHAPTERS[0].camera.pitch,
   camDist: CHAPTERS[0].camera.dist,
@@ -118,7 +148,13 @@ const state = {
   targetPitch: CHAPTERS[0].camera.pitch,
   targetDist: CHAPTERS[0].camera.dist,
   targetY: CHAPTERS[0].camera.targetY,
+  parallaxYaw: 0.0,
+  parallaxPitch: 0.0,
+  gyroBaseBeta: null,
+  gyroBaseGamma: null,
   userOrbited: false,
+  macroBypass: false,
+  lastFocusY: 0.0,
 
   cssW: 800,
   cssH: 450,
@@ -131,6 +167,10 @@ const state = {
   lastDetail: '',
   lastActiveCodon: -1,
   lastPct: -1,
+  lastSoundBp: -1,
+  lastSoundCodon: -1,
+  lastCrisprPhase: '',
+  visiblePinCount: 0,
   fpsFrames: 0,
   fpsAccum: 0,
 };
@@ -189,6 +229,105 @@ function syncTourButtons() {
   });
 }
 
+function requestGyroIfNeeded() {
+  if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+    DeviceOrientationEvent.requestPermission().catch(() => {});
+  }
+}
+
+function setCinema(val) {
+  state.cinema = Boolean(val);
+  if (stageModule) {
+    stageModule.classList.toggle('is-cinema', state.cinema);
+    if (state.cinema && stageModule.requestFullscreen && !document.fullscreenElement) {
+      stageModule.requestFullscreen().catch(() => {});
+    } else if (!state.cinema && document.fullscreenElement) {
+      document.exitFullscreen().catch(() => {});
+    }
+  }
+  if (cinemaBtn) {
+    cinemaBtn.classList.toggle('is-cinema-on', state.cinema);
+    cinemaBtn.setAttribute('aria-pressed', state.cinema ? 'true' : 'false');
+    cinemaBtn.textContent = state.cinema ? '✕' : '⛶';
+  }
+  window.setTimeout(() => measureViewport(), 40);
+}
+
+const pinProj = { x: 0, y: 0, depth: 0, visible: false };
+const pinUsedYs = [];
+
+function updatePins() {
+  if (!pinPool.length) return;
+  if (!state.showPins) {
+    for (let i = 0; i < pinPool.length; i++) {
+      if (pinPool[i].visible) {
+        pinPool[i].el.style.opacity = '0';
+        pinPool[i].visible = false;
+      }
+    }
+    state.visiblePinCount = 0;
+    return;
+  }
+
+  const maxPins = state.cssW < 480 ? 2 : 3;
+  const lms = sim.landmarks;
+  pinUsedYs.length = 0;
+  let slot = 0;
+
+  for (let i = 0; i < lms.length && slot < maxPins && slot < pinPool.length; i++) {
+    const lm = lms[i];
+    renderer.project(lm.x, lm.y, lm.z, pinProj);
+    if (!pinProj.visible) continue;
+
+    let sx = clamp(pinProj.x, 18, state.cssW - 18);
+    let sy = clamp(pinProj.y, 26, state.cssH - 26);
+
+    // Push slightly outward cleanly & skip overlapping secondary pins
+    let overlaps = false;
+    for (let u = 0; u < pinUsedYs.length; u++) {
+      if (Math.abs(sy - pinUsedYs[u]) < 42) {
+        overlaps = true;
+        break;
+      }
+    }
+    if (overlaps) continue;
+    pinUsedYs.push(sy);
+
+    // Pick side negative space so pills never cover the central DNA/enzyme or clip past edges
+    let placeLeft = sx < state.cssW * 0.48;
+    if (placeLeft && sx < 138) placeLeft = false;
+    if (!placeLeft && sx > state.cssW - 148) placeLeft = true;
+
+    const node = pinPool[slot];
+    if (node.lastText !== lm.label) {
+      node.pill.textContent = lm.label;
+      node.lastText = lm.label;
+    }
+    if (node.lastTone !== lm.tone) {
+      node.el.dataset.tone = lm.tone;
+      node.lastTone = lm.tone;
+    }
+    if (node.lastLeft !== placeLeft) {
+      node.el.classList.toggle('is-left', placeLeft);
+      node.el.classList.toggle('is-right', !placeLeft);
+      node.lastLeft = placeLeft;
+    }
+    const tx = placeLeft ? `calc(${sx.toFixed(1)}px - 100% + 3px)` : `${(sx - 3).toFixed(1)}px`;
+    node.el.style.transform = `translate3d(${tx}, calc(${sy.toFixed(1)}px - 50%), 0)`;
+    node.el.style.opacity = '1';
+    node.visible = true;
+    slot++;
+  }
+
+  for (let i = slot; i < pinPool.length; i++) {
+    if (pinPool[i].visible) {
+      pinPool[i].el.style.opacity = '0';
+      pinPool[i].visible = false;
+    }
+  }
+  state.visiblePinCount = slot;
+}
+
 /**
  * Smoothly transitions between modes:
  *  - Twist (0) <-> Melt (1): shares live DuplexPhysics molecule -> zero veil, continuous morph!
@@ -225,6 +364,10 @@ function transitionToChapter(nextIdx, resetProgress = true, instant = false) {
 function applyChapterImmediate(idx, resetProgress = true) {
   state.chapterIdx = (idx + CHAPTERS.length) % CHAPTERS.length;
   const ch = CHAPTERS[state.chapterIdx];
+  state.lastSoundBp = -1;
+  state.lastSoundCodon = -1;
+  state.lastCrisprPhase = '';
+  state.macroBypass = false;
 
   if (resetProgress) {
     if (ch.id === 'translate') {
@@ -373,6 +516,7 @@ function renderMutationLab() {
         state.codingSeq =
           state.codingSeq.slice(0, basePos) + nextBase + state.codingSeq.slice(basePos + 1);
         state.selectedBp = basePos;
+        sound.playBase(nextBase, true);
         renderMutationLab();
         renderOnce();
       });
@@ -486,6 +630,7 @@ canvas.addEventListener('pointerdown', (e) => {
     grabIndex = best.resIndex;
     grabOrigin = [best.x, best.y, best.z];
     sim.folder.setGrab(grabIndex, best.x, best.y, best.z);
+    sound.playTweezerGrab();
     bpInspector.textContent = `OPTICAL TWEEZER · ${best.label}`;
     bpInspector.classList.add('is-visible');
   } else if (best && best.kind === 'bp' && e.pointerType !== 'touch') {
@@ -581,6 +726,8 @@ function releasePointer(e) {
       bpInspector.textContent = `BP #${best.bpIndex + 1} · ${best.baseA}${pairChar}${best.baseB} (${best.hBonds}H) · C${best.codonIndex + 1}${openTxt}`;
       bpInspector.classList.add('is-visible');
       sim.duplex.pluckImpulse(best.bpIndex, 1.15);
+      sound.playBase(best.baseA, true);
+      sound.playPluck(sim.duplex.sigma);
     } else if (best && best.kind === 'residue') {
       bpInspector.textContent = `RESIDUE ${best.label}`;
       bpInspector.classList.add('is-visible');
@@ -590,7 +737,10 @@ function releasePointer(e) {
     }
   }
 
-  if (dragMode === 'tweezer') sim.folder.clearGrab();
+  if (dragMode === 'tweezer') {
+    sim.folder.clearGrab();
+    sound.playTweezerRelease();
+  }
   if (activePointers.size === 0) {
     dragMode = 'none';
     grabIndex = -1;
@@ -623,6 +773,71 @@ xRayBtn.addEventListener('click', () => {
   renderOnce();
 });
 
+if (pinsBtn) {
+  pinsBtn.addEventListener('click', () => {
+    state.showPins = !state.showPins;
+    pinsBtn.classList.toggle('is-pins-on', state.showPins);
+    pinsBtn.setAttribute('aria-pressed', state.showPins ? 'true' : 'false');
+    updatePins();
+  });
+}
+
+if (soundBtn) {
+  soundBtn.addEventListener('click', () => {
+    const on = sound.toggle();
+    soundBtn.classList.toggle('is-sound-on', on);
+    soundBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    requestGyroIfNeeded();
+  });
+}
+
+if (cinemaBtn) {
+  cinemaBtn.addEventListener('click', () => {
+    setCinema(!state.cinema);
+    requestGyroIfNeeded();
+  });
+}
+
+document.addEventListener('fullscreenchange', () => {
+  const fsActive = Boolean(document.fullscreenElement);
+  if (!fsActive && state.cinema) {
+    setCinema(false);
+  }
+});
+
+// Subtle pointer-hover & device-orientation micro-parallax for Cryo-EM depth optics
+viewportWrap.addEventListener('pointermove', (e) => {
+  if (dragMode !== 'none' || e.pointerType !== 'mouse') return;
+  const rect = viewportWrap.getBoundingClientRect();
+  if (rect.width < 2 || rect.height < 2) return;
+  const nx = clamp(((e.clientX - rect.left) / rect.width) * 2 - 1, -1, 1);
+  const ny = clamp(((e.clientY - rect.top) / rect.height) * 2 - 1, -1, 1);
+  state.parallaxYaw = nx * 0.035;
+  state.parallaxPitch = ny * 0.022;
+});
+
+viewportWrap.addEventListener('pointerleave', () => {
+  state.parallaxYaw = 0.0;
+  state.parallaxPitch = 0.0;
+});
+
+window.addEventListener(
+  'deviceorientation',
+  (e) => {
+    if (e.beta === null || e.gamma === null) return;
+    if (state.gyroBaseBeta === null || state.gyroBaseGamma === null) {
+      state.gyroBaseBeta = e.beta;
+      state.gyroBaseGamma = e.gamma;
+      return;
+    }
+    const dGamma = clamp((e.gamma - state.gyroBaseGamma) / 30, -1, 1);
+    const dBeta = clamp((e.beta - state.gyroBaseBeta) / 30, -1, 1);
+    state.parallaxYaw = dGamma * 0.05;
+    state.parallaxPitch = dBeta * 0.05;
+  },
+  { passive: true }
+);
+
 zoomInBtn.addEventListener('click', () => {
   state.targetDist = clamp(state.targetDist - 2.6, MIN_CAM_DIST, MAX_CAM_DIST);
   renderOnce();
@@ -640,6 +855,7 @@ resetCamBtn.addEventListener('click', () => {
   state.targetDist = state.cssW < 520 ? ch.camera.dist * 1.15 : ch.camera.dist;
   state.targetY = ch.camera.targetY;
   state.userOrbited = false;
+  state.macroBypass = false;
   renderOnce();
 });
 
@@ -654,13 +870,20 @@ sigmaSlider.addEventListener('input', () => {
 
 topoBtn.addEventListener('click', () => {
   sim.duplex.triggerTopoisomerase();
+  sound.playTopoRelax();
   sigmaSlider.value = '0';
   sigmaReadout.textContent = '+0.000';
   updateCaptionAndScrubber();
 });
 
-pluckCoilBtn.addEventListener('click', () => sim.duplex.pluckImpulse(17, 1.8));
-pluckMeltBtn.addEventListener('click', () => sim.duplex.pluckImpulse(17, 1.6));
+pluckCoilBtn.addEventListener('click', () => {
+  sim.duplex.pluckImpulse(17, 1.8);
+  sound.playPluck(sim.duplex.sigma);
+});
+pluckMeltBtn.addEventListener('click', () => {
+  sim.duplex.pluckImpulse(17, 1.6);
+  sound.playPluck(sim.duplex.sigma);
+});
 
 tempSlider.addEventListener('input', () => {
   state.autoTour = false;
@@ -729,6 +952,7 @@ if (crisprRepairBtn) {
       state.selectedBp = preset.mutationPreset.index;
       state.progress = 0.92;
       state.lastPct = -1;
+      sound.playHdrRepair();
       renderMutationLab();
       updateCaptionAndScrubber();
       renderOnce();
@@ -736,6 +960,7 @@ if (crisprRepairBtn) {
       mutatePresetBtn.click();
       state.progress = 0.68;
       state.lastPct = -1;
+      sound.playCrisprLock();
       updateCaptionAndScrubber();
       renderOnce();
     }
@@ -771,6 +996,10 @@ resetSeqBtn.addEventListener('click', () => {
 
 window.addEventListener('keydown', (e) => {
   if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+  if (e.key === 'Escape' && state.cinema) {
+    setCinema(false);
+    return;
+  }
   if (e.code === 'Space') {
     e.preventDefault();
     setPlaying(!state.playing);
@@ -779,7 +1008,7 @@ window.addEventListener('keydown', (e) => {
   }
 });
 
-// ── Full-Tour Continuous Choreography across All 5 Modes ──
+// ── Full-Tour Continuous Choreography across All 6 Modes ──
 function stepFullTour(dt) {
   const ch = CHAPTERS[state.chapterIdx];
   if (ch.id === 'supercoil') {
@@ -830,19 +1059,36 @@ function renderFrame(dt) {
   const damp = 1 - Math.exp(-8.5 * Math.max(dt, 0.016));
   const autoDrift = state.userOrbited ? 0 : Math.sin(state.simTime * 0.34) * 0.14;
 
+  const macroActive =
+    !state.userOrbited &&
+    !state.macroBypass &&
+    (ch.id === 'replicate' || ch.id === 'transcribe' || ch.id === 'crispr');
+  const focusGoalY = macroActive
+    ? ch.camera.targetY + (state.lastFocusY - ch.camera.targetY) * 0.3
+    : state.targetY;
+  const macroZoomFactor =
+    state.playing && !state.userOrbited && !state.macroBypass
+      ? (ch.id === 'crispr' && state.progress >= 0.54 && state.progress <= 0.8) ||
+        (ch.id === 'transcribe' && state.progress >= 0.35 && state.progress <= 0.65)
+        ? 0.9
+        : 1.0
+      : 1.0;
+
   state.camYaw += (state.targetYaw + autoDrift - state.camYaw) * damp;
   state.camPitch += (state.targetPitch - state.camPitch) * damp;
-  state.camDist += (state.targetDist - state.camDist) * damp;
-  state.camTargetY += (state.targetY - state.camTargetY) * damp;
+  state.camDist += (state.targetDist * macroZoomFactor - state.camDist) * damp;
+  state.camTargetY += (focusGoalY - state.camTargetY) * damp;
 
   // Smoothly open/close Cryo-EM X-Ray active-site cutaway
   const targetXRay = state.xRay ? 1.0 : 0.0;
   state.xRayBlend += (targetXRay - state.xRayBlend) * (1 - Math.exp(-9.5 * Math.max(dt, 0.016)));
 
-  const cp = Math.cos(state.camPitch);
-  eyeVec[0] = Math.sin(state.camYaw) * cp * state.camDist;
-  eyeVec[1] = state.camTargetY + Math.sin(state.camPitch) * state.camDist;
-  eyeVec[2] = Math.cos(state.camYaw) * cp * state.camDist;
+  const effYaw = state.camYaw + state.parallaxYaw;
+  const effPitch = clamp(state.camPitch + state.parallaxPitch, -0.78, 0.82);
+  const cp = Math.cos(effPitch);
+  eyeVec[0] = Math.sin(effYaw) * cp * state.camDist;
+  eyeVec[1] = state.camTargetY + Math.sin(effPitch) * state.camDist;
+  eyeVec[2] = Math.cos(effYaw) * cp * state.camDist;
   targetVec[0] = 0;
   targetVec[1] = state.camTargetY;
   targetVec[2] = 0;
@@ -856,9 +1102,54 @@ function renderFrame(dt) {
     dt,
     state.codingSeq,
     state.selectedBp,
-    state.xRayBlend
+    state.xRayBlend,
+    effYaw - ch.camera.yaw,
+    effPitch - ch.camera.pitch
   );
   renderer.endFrame();
+
+  if (typeof tel.focusY === 'number') {
+    state.lastFocusY += (tel.focusY - state.lastFocusY) * damp;
+  }
+
+  updatePins();
+
+  sound.updateContinuous({
+    playing: state.playing,
+    sigma: sim.duplex.sigma,
+    tempNorm: clamp((sim.duplex.tempC - 20) / 78, 0, 1),
+    mode: ch.id,
+  });
+
+  if (state.playing) {
+    if (ch.id === 'melt' && tel.annealPeak > 0.65) {
+      sound.playAnnealFlash();
+    } else if (
+      (ch.id === 'replicate' || ch.id === 'transcribe') &&
+      tel.activeBp !== state.lastSoundBp &&
+      tel.activeBp >= 0 &&
+      tel.activeBp < state.codingSeq.length
+    ) {
+      sound.playBase(state.codingSeq[tel.activeBp]);
+      state.lastSoundBp = tel.activeBp;
+    } else if (
+      ch.id === 'translate' &&
+      tel.activeCodon !== state.lastSoundCodon &&
+      tel.activeCodon >= 0
+    ) {
+      const tr = translateCodingSequence(state.codingSeq);
+      const c = tr.codons[tel.activeCodon];
+      if (c) sound.playBase(c.codon[0]);
+      state.lastSoundCodon = tel.activeCodon;
+    } else if (ch.id === 'crispr' && tel.crisprPhase && tel.crisprPhase !== state.lastCrisprPhase) {
+      if (state.lastCrisprPhase !== '') {
+        if (tel.crisprPhase === 'lock') sound.playCrisprLock();
+        else if (tel.crisprPhase === 'cut') sound.playCrisprCut();
+        else if (tel.crisprPhase === 'hdr') sound.playHdrRepair();
+      }
+      state.lastCrisprPhase = tel.crisprPhase;
+    }
+  }
 
   const detailLine = `${tel.enzyme} · ${tel.detail}`;
   if (detailLine !== state.lastDetail) {
@@ -1060,10 +1351,50 @@ window.__DNA_APP__ = {
   },
   snapCamera() {
     const ch = CHAPTERS[state.chapterIdx];
+    state.macroBypass = true;
     state.camYaw = ch.camera.yaw;
     state.camPitch = ch.camera.pitch;
     state.camDist = state.cssW < 520 ? ch.camera.dist * 1.15 : ch.camera.dist;
     state.camTargetY = ch.camera.targetY;
+  },
+  togglePins() {
+    if (pinsBtn) {
+      pinsBtn.click();
+    } else {
+      state.showPins = !state.showPins;
+      updatePins();
+    }
+    return state.showPins;
+  },
+  toggleSound() {
+    if (soundBtn) {
+      soundBtn.click();
+    } else {
+      sound.toggle();
+    }
+    return sound.enabled;
+  },
+  toggleCinema() {
+    setCinema(!state.cinema);
+    return state.cinema;
+  },
+  getPinBoxes() {
+    const out = [];
+    for (let i = 0; i < pinPool.length; i++) {
+      const node = pinPool[i];
+      if (!node.visible || node.el.style.opacity === '0') continue;
+      const r = node.el.getBoundingClientRect();
+      out.push({
+        text: node.pill.textContent,
+        left: Math.round(r.left * 10) / 10,
+        top: Math.round(r.top * 10) / 10,
+        right: Math.round(r.right * 10) / 10,
+        bottom: Math.round(r.bottom * 10) / 10,
+        width: Math.round(r.width * 10) / 10,
+        height: Math.round(r.height * 10) / 10,
+      });
+    }
+    return out;
   },
   // Dispatches real two-finger PointerEvents onto #dna-canvas to verify pinch-to-zoom end-to-end
   testPinch(startSpan, endSpan) {
@@ -1137,6 +1468,10 @@ window.__DNA_APP__ = {
       rg: sim.folder.rg,
       stickyPatch: sim.folder.stickyPatch,
       targetDist: state.targetDist,
+      showPins: state.showPins,
+      soundOn: sound.enabled,
+      cinema: state.cinema,
+      visiblePinCount: state.visiblePinCount,
     };
   },
 };
