@@ -8,8 +8,8 @@
  *   06 · crispr     — SpCas9 PAM lock, 14-nt sgRNA R-loop, dual cleavage & HDR repair
  */
 
-import { BASE_META, computeGcPercent, findCrisprTarget, translateCodingSequence } from './biology.js?v=5.1';
-import { DUPLEX_N, DuplexPhysics, ProteinFolder, WormChainRibbon } from './biophysics.js?v=5.1';
+import { BASE_META, computeGcPercent, findCrisprTarget, translateCodingSequence } from './biology.js?v=5.2';
+import { DUPLEX_N, DuplexPhysics, ProteinFolder, WormChainRibbon } from './biophysics.js?v=5.2';
 
 const HELIX_RISE = 0.44;
 const HELIX_TWIST = (34.3 * Math.PI) / 180;
@@ -612,62 +612,101 @@ export class DnaSimulation {
     const tmpA = [0, 0, 0];
     const tmpB = [0, 0, 0];
 
-    const drawDaughterSegment = (sStart, sEnd, isRight, primerFromS, capScale = 1.0) => {
+    const drawDaughterSegment = (
+      sStart,
+      sEnd,
+      isRight,
+      primerFromS,
+      primerMix = 1.0,
+      capScale = 1.0,
+      sealedStart = false
+    ) => {
+      const pR = lerp(COL_NEW_STRAND[0], COL_PRIMER[0], primerMix);
+      const pG = lerp(COL_NEW_STRAND[1], COL_PRIMER[1], primerMix);
+      const pB = lerp(COL_NEW_STRAND[2], COL_PRIMER[2], primerMix);
+      const pEm = lerp(0.20, 0.38, primerMix);
+      const pJointEm = lerp(0.18, 0.42, primerMix);
+
       if (sEnd <= sStart + 0.005) {
         evalBranchPoint(sEnd, isRight ? 3 : 1, tmpA);
-        const col = sEnd >= primerFromS ? COL_PRIMER : COL_NEW_STRAND;
-        const em = sEnd >= primerFromS ? 0.38 : 0.20;
-        r.addSphere(tmpA[0], tmpA[1], tmpA[2], 0.145 * capScale, col[0], col[1], col[2], 0.22, em);
+        const isP = sEnd >= primerFromS;
+        const cr = isP ? pR : COL_NEW_STRAND[0];
+        const cg = isP ? pG : COL_NEW_STRAND[1];
+        const cb = isP ? pB : COL_NEW_STRAND[2];
+        const em = isP ? pEm : 0.20;
+        r.addSphere(tmpA[0], tmpA[1], tmpA[2], 0.145 * capScale, cr, cg, cb, 0.22, em);
         return;
       }
       const kind = isRight ? 3 : 1;
       const step = 0.25;
       let sCur = sStart;
       evalBranchPoint(sCur, kind, tmpA);
-      const startCol = sCur >= primerFromS ? COL_PRIMER : COL_NEW_STRAND;
-      const startEm = sCur >= primerFromS ? 0.38 : 0.20;
-      r.addSphere(tmpA[0], tmpA[1], tmpA[2], 0.132 * capScale, startCol[0], startCol[1], startCol[2], 0.22, startEm);
+      if (!sealedStart) {
+        const isSP = sCur >= primerFromS;
+        const sr = isSP ? pR : COL_NEW_STRAND[0];
+        const sg = isSP ? pG : COL_NEW_STRAND[1];
+        const sb = isSP ? pB : COL_NEW_STRAND[2];
+        const sem = isSP ? pEm : 0.20;
+        r.addSphere(tmpA[0], tmpA[1], tmpA[2], 0.132 * capScale, sr, sg, sb, 0.22, sem);
+      }
 
       while (sCur < sEnd) {
         const sNext = Math.min(sEnd, sCur + step);
         const sMid = (sCur + sNext) * 0.5;
         evalBranchPoint(sNext, kind, tmpB);
         const isPrimer = sMid >= primerFromS;
-        const col = isPrimer ? COL_PRIMER : COL_NEW_STRAND;
-        const em = isPrimer ? 0.38 : 0.20;
-        r.addCylinder(tmpA[0], tmpA[1], tmpA[2], tmpB[0], tmpB[1], tmpB[2], 0.124, col[0], col[1], col[2], em);
+        const cr = isPrimer ? pR : COL_NEW_STRAND[0];
+        const cg = isPrimer ? pG : COL_NEW_STRAND[1];
+        const cb = isPrimer ? pB : COL_NEW_STRAND[2];
+        const em = isPrimer ? pEm : 0.20;
+        r.addCylinder(tmpA[0], tmpA[1], tmpA[2], tmpB[0], tmpB[1], tmpB[2], 0.124, cr, cg, cb, em);
         tmpA[0] = tmpB[0];
         tmpA[1] = tmpB[1];
         tmpA[2] = tmpB[2];
         sCur = sNext;
       }
 
-      const endCol = sEnd >= primerFromS ? COL_PRIMER : COL_NEW_STRAND;
-      const endEm = sEnd >= primerFromS ? 0.38 : 0.20;
-      r.addSphere(tmpA[0], tmpA[1], tmpA[2], 0.132 * capScale, endCol[0], endCol[1], endCol[2], 0.22, endEm);
+      const isEP = sEnd >= primerFromS;
+      const er = isEP ? pR : COL_NEW_STRAND[0];
+      const eg = isEP ? pG : COL_NEW_STRAND[1];
+      const eb = isEP ? pB : COL_NEW_STRAND[2];
+      const eem = isEP ? pEm : 0.20;
+      r.addSphere(tmpA[0], tmpA[1], tmpA[2], 0.132 * capScale, er, eg, eb, 0.22, eem);
 
-      // Crisp phosphate joint spheres at integer base positions along the segment
-      const iMin = Math.ceil(sStart);
+      // Crisp phosphate joint spheres at integer base positions (skip duplicate at sealedStart)
+      const iMin = sealedStart ? Math.floor(sStart) + 1 : Math.ceil(sStart);
       const iMax = Math.floor(sEnd);
       for (let idx = iMin; idx <= iMax; idx++) {
         evalBranchPoint(idx, kind, tmpA);
         const isPrimer = idx >= primerFromS;
-        const col = isPrimer ? COL_PRIMER : COL_NEW_STRAND;
-        const em = isPrimer ? 0.42 : 0.18;
-        r.addSphere(tmpA[0], tmpA[1], tmpA[2], 0.175, col[0], col[1], col[2], 0.22, em);
+        const jr = isPrimer ? pR : COL_NEW_STRAND[0];
+        const jg = isPrimer ? pG : COL_NEW_STRAND[1];
+        const jb = isPrimer ? pB : COL_NEW_STRAND[2];
+        const jem = isPrimer ? pJointEm : 0.18;
+        r.addSphere(tmpA[0], tmpA[1], tmpA[2], 0.175, jr, jg, jb, 0.22, jem);
       }
     };
 
-    // Fragment schedule tied directly to forkBp (zero mismatched clocks)
+    // Fragment schedule tied directly to forkBp (zero mismatched clocks, zero 1-bp fencepost holes)
     const fragSize = 6;
     const fragCount = 5;
     const frags = [];
     for (let m = 0; m < fragCount; m++) {
       const bStart = m * fragSize;
       const bEnd = bStart + fragSize - 1;
+      const prevEnd = m === 0 ? 0 : bStart - 1;
+      const sStop = m === 0 ? 0.0 : prevEnd + 0.32;
       const forkInit = m === 0 ? 5.6 : bEnd + 1.2;
       const forkEnd = m === 0 ? 10.4 : forkInit + 4.2;
-      frags.push({ m, bStart, bEnd, forkInit, forkEnd });
+      frags.push({ m, bStart, bEnd, prevEnd, sStop, forkInit, forkEnd, sealP: 1.0, primerMix: 1.0 });
+    }
+    for (let m = 0; m < fragCount; m++) {
+      const fr = frags[m];
+      fr.sealP = m === 0 ? 1.0 : smoothstep(fr.forkEnd, fr.forkEnd + 2.0, forkBp);
+      fr.primerMix =
+        m < fragCount - 1
+          ? 1.0 - smoothstep(frags[m + 1].forkEnd - 0.5, frags[m + 1].forkEnd + 1.6, forkBp)
+          : 1.0;
     }
 
     const ptsParentL = [];
@@ -675,25 +714,42 @@ export class DnaSimulation {
     const leadFrontier = Math.max(0.35, Math.min(N - 2.0, forkBp - 1.85));
 
     // Leading branch continuous daughter helix (left, 5'->3' upward)
-    drawDaughterSegment(0, leadFrontier, false, 1e9, 1.0);
+    drawDaughterSegment(0, leadFrontier, false, 1e9, 1.0, 1.0, false);
     const leadPolPos = [0, 0, 0];
     evalBranchPoint(leadFrontier, 1, leadPolPos);
 
-    // Lagging branch continuous Okazaki fragments (right, 5'->3' downward away from fork)
+    // Lagging branch continuous Okazaki fragments + Pol I primer replacement + DNA Ligase sealing
     let okCount = 0;
     let activeLagTipPos = null;
+    const lagSegments = [];
     for (let m = 0; m < fragCount; m++) {
       const fr = frags[m];
       if (forkBp <= fr.forkInit) continue;
       okCount++;
       const u = Math.max(0, Math.min(1, (forkBp - fr.forkInit) / (fr.forkEnd - fr.forkInit)));
-      const sTip = lerp(fr.bEnd, fr.bStart, u);
+      const sPolTip = lerp(fr.bEnd, fr.sStop, u);
+      const sDrawStart = u < 1.0 ? sPolTip : lerp(fr.sStop, fr.prevEnd, fr.sealP);
       const capScale = smoothstep(0.0, 0.30, forkBp - fr.forkInit);
-      drawDaughterSegment(sTip, fr.bEnd, true, fr.bEnd - 1.05, capScale);
+      const sealedStart = m > 0 && fr.sealP > 0.98;
+      drawDaughterSegment(sDrawStart, fr.bEnd, true, fr.bEnd - 1.05, fr.primerMix, capScale, sealedStart);
+
+      if (m > 0 && fr.sealP > 0.02 && fr.sealP < 0.98) {
+        evalBranchPoint(fr.prevEnd, 3, tmpA);
+        const ligPulse = Math.sin(fr.sealP * Math.PI);
+        r.addSphere(tmpA[0], tmpA[1], tmpA[2], 0.23 + ligPulse * 0.05, 0.24, 0.95, 0.76, 0.18, 0.85, 0.42 * ligPulse);
+      }
+
       if (forkBp <= fr.forkEnd) {
         activeLagTipPos = [0, 0, 0];
-        evalBranchPoint(sTip, 3, activeLagTipPos);
+        evalBranchPoint(sPolTip, 3, activeLagTipPos);
       }
+      lagSegments.push({
+        m,
+        sStart: sDrawStart,
+        sEnd: fr.bEnd,
+        primerMix: fr.primerMix,
+        sealP: fr.sealP,
+      });
     }
 
     // Continuous C1 Lagging DNA Pol III trajectory (tracks active 3' tip, arcs smoothly between fragments)
@@ -703,7 +759,7 @@ export class DnaSimulation {
       const fr = frags[m];
       if (forkBp >= fr.forkInit && forkBp <= fr.forkEnd) {
         const u = Math.max(0, Math.min(1, (forkBp - fr.forkInit) / (fr.forkEnd - fr.forkInit)));
-        const sTip = lerp(fr.bEnd, fr.bStart, u);
+        const sTip = lerp(fr.bEnd, fr.sStop, u);
         lagPolPos = [0, 0, 0];
         evalBranchPoint(sTip, 3, lagPolPos);
         lagActivelySynthesizing = true;
@@ -713,7 +769,7 @@ export class DnaSimulation {
         const nxt = frags[m + 1];
         if (forkBp > fr.forkEnd && forkBp < nxt.forkInit) {
           const w = smoothstep(0, 1, (forkBp - fr.forkEnd) / (nxt.forkInit - fr.forkEnd));
-          evalBranchPoint(fr.bStart, 3, tmpA);
+          evalBranchPoint(fr.sStop, 3, tmpA);
           evalBranchPoint(nxt.bEnd, 3, tmpB);
           const arc = Math.sin(w * Math.PI);
           lagPolPos = [
@@ -727,7 +783,7 @@ export class DnaSimulation {
     }
     if (!lagPolPos && forkBp > frags[fragCount - 1].forkEnd) {
       lagPolPos = [0, 0, 0];
-      evalBranchPoint(frags[fragCount - 1].bStart, 3, lagPolPos);
+      evalBranchPoint(frags[fragCount - 1].sStop, 3, lagPolPos);
     }
 
     for (let i = 0; i < N; i++) {
@@ -780,18 +836,20 @@ export class DnaSimulation {
         const m = Math.floor(i / fragSize);
         let lagGrow = 0;
         let isPrimer = false;
+        let lagPrimerMix = 1.0;
         if (m < fragCount) {
           const fr = frags[m];
           if (forkBp > fr.forkInit && i <= fr.bEnd) {
             const u = Math.max(0, Math.min(1, (forkBp - fr.forkInit) / (fr.forkEnd - fr.forkInit)));
-            const sTip = lerp(fr.bEnd, fr.bStart, u);
-            lagGrow = smoothstep(-0.15, 0.65, i - sTip);
+            const sPolTip = lerp(fr.bEnd, fr.sStop, u);
+            lagGrow = smoothstep(-0.15, 0.65, i - sPolTip);
             isPrimer = i === fr.bEnd;
+            lagPrimerMix = fr.primerMix;
           }
         }
         if (lagGrow > 0.02) {
           const curFracR = fracCompR * lagGrow;
-          const lagGlow = isPrimer ? 0.65 : 0.28 + (1 - lagGrow) * 0.35;
+          const lagGlow = isPrimer ? lerp(0.22, 0.65, lagPrimerMix) : 0.22 + (1 - lagGrow) * 0.35;
           drawBaseHalf(r, nR, pR, baseL, curFracR, lagGlow);
           if (lagGrow > 0.58) {
             const tip1 = [lerp(pR[0], nR[0], fracR), lerp(pR[1], nR[1], fracR), lerp(pR[2], nR[2], fracR)];
@@ -864,6 +922,7 @@ export class DnaSimulation {
       lagPol: lagPolPos ? [lagPolPos[0], lagPolPos[1], lagPolPos[2]] : null,
       lagTip: activeLagTipPos ? [activeLagTipPos[0], activeLagTipPos[1], activeLagTipPos[2]] : null,
       okCount,
+      lagSegments,
     };
 
     const copied = Math.max(0, Math.min(N, Math.floor(leadFrontier)));

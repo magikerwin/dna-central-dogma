@@ -13,10 +13,10 @@ import {
   SEQUENCE_PRESETS,
   analyzeMutations,
   translateCodingSequence,
-} from './biology.js?v=5.1';
-import { MolecularRenderer } from './gl-renderer.js?v=5.1';
-import { DnaSimulation } from './dna-sim.js?v=5.1';
-import { MolecularSoundscape } from './soundscape.js?v=5.1';
+} from './biology.js?v=5.2';
+import { MolecularRenderer } from './gl-renderer.js?v=5.2';
+import { DnaSimulation } from './dna-sim.js?v=5.2';
+import { MolecularSoundscape } from './soundscape.js?v=5.2';
 
 const MIN_CAM_DIST = 7.2;
 const MAX_CAM_DIST = 32.0;

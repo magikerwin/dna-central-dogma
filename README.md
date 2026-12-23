@@ -2,7 +2,7 @@
 
 > A real-time, zero-dependency WebGL2 biophysical DNA instrument and Cryo-EM molecular renderer built for 60 FPS on everyday phones and laptops. Twist right-handed B-DNA into 3D plectonemic supercoils, heat-melt symmetric A=T bubbles between G≡C clamps, glide along a continuous Verlet mRNA ribbon, watch α-helical 3D protein folding, and perform live CRISPR-Cas9 R-loop surgery with one-tap HDR repair—now with procedural molecular audio & haptics, depth-parallax Cryo-EM optics, 3D landmark callouts, and Fullscreen Cinema Mode.
 >
-> 🚀 **[Try the Live WebGL2 Demo!](https://magikerwin.github.io/dna-central-dogma/?v=5.1)**
+> 🚀 **[Try the Live WebGL2 Demo!](https://magikerwin.github.io/dna-central-dogma/?v=5.2)**
 
 ![WebGL2 Biophysical DNA Demo](assets/web_demo.webp)
 
@@ -120,7 +120,7 @@ dna-central-dogma/
 - **Zero-Blur Mobile 60 FPS Callouts:** Projected 3D landmark pills use solid translucent obsidian backgrounds and GPU `translate3d` transforms on a pre-allocated DOM pool—never `backdrop-filter: blur(...)` or `innerHTML` inside `requestAnimationFrame`.
 - **Harmonized Cryo-EM Fresnel Optics:** Warm translucent halos and SDF shells blend toward neutral ice-white rather than cyan, preventing warm orange/vermilion highlights from desaturating into muddy grey.
 - **Depth-Exact Translucent Glass:** Rendering back-faces of a tight enzyme AABB and writing clip-space `gl_FragDepth = clamp((clip.z / clip.w) × 0.5 + 0.5, 0, 1)` keeps interior DNA, mRNA, tRNA, and sgRNA atoms razor-sharp.
-- **Cache-Busting Static Assets:** All stylesheet and ES module links carry `?v=5.1` query strings for immediate mobile browser refreshes after deployment.
+- **Cache-Busting Static Assets:** All stylesheet and ES module links carry `?v=5.2` query strings for immediate mobile browser refreshes after deployment.
 
 ---
 
