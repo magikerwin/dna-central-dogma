@@ -16,11 +16,11 @@ import {
   STORY_SCENES,
   analyzeMutations,
   translateCodingSequence,
-} from './biology.js?v=8';
-import { MolecularRenderer } from './gl-renderer.js?v=8';
-import { DnaSimulation } from './dna-sim.js?v=8';
-import { MolecularSoundscape } from './soundscape.js?v=8';
-import { detectInitialLang, getLangDict, persistLang } from './i18n.js?v=8';
+} from './biology.js?v=9';
+import { MolecularRenderer } from './gl-renderer.js?v=9';
+import { DnaSimulation } from './dna-sim.js?v=9';
+import { MolecularSoundscape } from './soundscape.js?v=9';
+import { detectInitialLang, getLangDict, persistLang } from './i18n.js?v=9';
 
 const MIN_CAM_DIST = 7.2;
 const MAX_CAM_DIST = 32.0;
@@ -30,6 +30,8 @@ const stageModule = document.getElementById('stage-module');
 const viewportWrap = document.getElementById('viewport-wrap');
 const stageVeil = document.getElementById('stage-veil');
 const pinLayer = document.getElementById('pin-layer');
+const crisprPhaseBar = document.getElementById('crispr-phase-bar');
+const crisprStepBtns = Array.from(document.querySelectorAll('[data-crispr-step]'));
 const gestureHint = document.getElementById('gesture-hint');
 const fpsLabel = document.getElementById('fps-readout');
 const modeLabel = document.getElementById('engine-readout');
@@ -253,6 +255,11 @@ function applyLanguage(nextLang, { persist = true } = {}) {
   if (soundBtn) soundBtn.textContent = d.tools.sound;
   if (resetCamBtn) resetCamBtn.textContent = d.tools.reset;
   if (gestureHint) gestureHint.textContent = d.gestureHint;
+  if (d.crisprSteps) {
+    crisprStepBtns.forEach((btn, i) => {
+      if (d.crisprSteps[i]) btn.textContent = d.crisprSteps[i];
+    });
+  }
 
   // Story stepper dot tooltips
   stepDots.forEach((dot, i) => {
@@ -1712,6 +1719,37 @@ quickExpBtns.forEach((btn) => {
   btn.addEventListener('click', () => runQuickExp(btn.dataset.quickExp, true));
 });
 
+const CRISPR_STEP_PROGRESS = [0.30, 0.62, 0.88];
+crisprStepBtns.forEach((btn, idx) => {
+  btn.addEventListener('click', () => {
+    const pTarget = CRISPR_STEP_PROGRESS[idx] ?? 0.30;
+    if (state.autoTour && state.storySceneIdx === 5) {
+      const sc = STORY_SCENES[5];
+      state.tourPhase = clamp((pTarget - sc.startP) / Math.max(0.01, sc.endP - sc.startP), 0, 1);
+      state.progress = pTarget;
+      if (idx === 2) {
+        state.storyRepairFired = true;
+        state.codingSeq = SEQUENCE_PRESETS[sc.preset].coding;
+        renderMutationLab();
+      } else {
+        const preset = SEQUENCE_PRESETS[sc.preset];
+        const mp = preset.mutationPreset;
+        state.storyRepairFired = false;
+        state.codingSeq = preset.coding.slice(0, mp.index) + mp.base + preset.coding.slice(mp.index + 1);
+        renderMutationLab();
+      }
+      syncStoryStepper();
+    } else {
+      state.progress = pTarget;
+    }
+    state.lastPct = -1;
+    state.lastCaptionTag = null;
+    state.lastCaption = '';
+    updateCaptionAndScrubber();
+    renderOnce();
+  });
+});
+
 if (modeStoryBtn) {
   modeStoryBtn.addEventListener('click', () => {
     setUiMode('story', { keepScene: true, autoPlay: true });
@@ -2061,6 +2099,23 @@ function renderFrame(dt) {
 
   updatePins(dt);
   updateEquationKicker(tel);
+
+  if (crisprPhaseBar) {
+    const isCrispr = ch.id === 'crispr';
+    if (crisprPhaseBar.classList.contains('is-visible') !== isCrispr) {
+      crisprPhaseBar.classList.toggle('is-visible', isCrispr);
+    }
+    if (isCrispr) {
+      const stepIdx = tel.crisprPhase === 'hdr' ? 2 : tel.crisprPhase === 'cut' ? 1 : 0;
+      if (stepIdx !== state.lastCrisprStepIdx) {
+        state.lastCrisprStepIdx = stepIdx;
+        for (let i = 0; i < crisprStepBtns.length; i++) {
+          crisprStepBtns[i].classList.toggle('is-active', i === stepIdx);
+          crisprStepBtns[i].classList.toggle('is-done', i < stepIdx);
+        }
+      }
+    }
+  }
 
   sound.updateContinuous({
     playing: state.playing,

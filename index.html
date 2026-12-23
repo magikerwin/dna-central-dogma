@@ -3,11 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>DNA-SIM v8 — Inside DNA: Interactive 3D Visual Story · Kerwin Studio</title>
+  <title>DNA-SIM v9 — Inside DNA: Interactive 3D Visual Story · Kerwin Studio</title>
   <meta name="description" content="A calm, interactive 3D visual story showing how DNA packs, unzips, copies, folds—and how CRISPR fixes a single-letter typo—plus a full 60 FPS WebGL2 biophysical lab." />
   <link rel="icon" type="image/svg+xml" href="assets/logo.svg" />
-  <link rel="stylesheet" href="css/tokens.css?v=8" />
-  <link rel="stylesheet" href="css/style.css?v=8" />
+  <link rel="stylesheet" href="css/tokens.css?v=9" />
+  <link rel="stylesheet" href="css/style.css?v=9" />
 </head>
 <body class="is-story-view">
   <header class="topbar">
@@ -97,6 +97,13 @@
           <canvas id="dna-canvas" aria-label="Interactive 3D biophysical DNA simulation"></canvas>
           <div class="stage-veil" id="stage-veil" aria-hidden="true"></div>
           <div class="pin-layer" id="pin-layer" aria-hidden="true"></div>
+          <div class="crispr-phase-bar" id="crispr-phase-bar" role="group" aria-label="CRISPR 3-step surgery phases">
+            <button type="button" class="crispr-step-pill" data-crispr-step="0" data-tone="gold">1. TAG</button>
+            <span class="crispr-step-arrow" aria-hidden="true">→</span>
+            <button type="button" class="crispr-step-pill" data-crispr-step="1" data-tone="alert">2. SNIP</button>
+            <span class="crispr-step-arrow" aria-hidden="true">→</span>
+            <button type="button" class="crispr-step-pill" data-crispr-step="2" data-tone="teal">3. PASTE</button>
+          </div>
           <div class="gesture-hint" id="gesture-hint" aria-hidden="true">Drag to rotate · Pinch to zoom</div>
           <div class="bp-inspector" id="bp-inspector" role="status"></div>
         </div>
@@ -362,11 +369,11 @@
   </main>
 
   <footer class="site-footer">
-    <span>DNA-SIM v8 · <span id="engine-readout">WEBGL2 · SDF</span> · <span id="fps-readout">60 FPS</span></span>
+    <span>DNA-SIM v9 · <span id="engine-readout">WEBGL2 · SDF</span> · <span id="fps-readout">60 FPS</span></span>
     <span id="footer-hints">Drag to orbit · Pinch to zoom · Space to play/pause</span>
     <a class="footer-link" href="https://magikerwin.github.io/" target="_blank" rel="noopener noreferrer">magikerwin.github.io ↗</a>
   </footer>
 
-  <script type="module" src="js/app.js?v=8"></script>
+  <script type="module" src="js/app.js?v=9"></script>
 </body>
 </html>

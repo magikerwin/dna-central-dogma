@@ -37,7 +37,7 @@ export function persistLang(lang) {
 
 export const TRANSLATIONS = {
   en: {
-    docTitle: 'DNA-SIM v8 — Inside DNA: Interactive 3D Visual Story · Kerwin Studio',
+    docTitle: 'DNA-SIM v9 — Inside DNA: Interactive 3D Visual Story · Kerwin Studio',
     langToggleLabel: '繁中',
     langToggleTitle: '切換為繁體中文',
     modeStory: 'Story',
@@ -57,6 +57,7 @@ export const TRANSLATIONS = {
       reset: 'Reset',
     },
     gestureHint: 'Drag to rotate · Pinch to zoom',
+    crisprSteps: ['1. TAG', '2. SNIP', '3. PASTE'],
     deck: {
       play: 'Play',
       pause: 'Pause',
@@ -442,7 +443,7 @@ export const TRANSLATIONS = {
   },
 
   'zh-TW': {
-    docTitle: 'DNA-SIM v8 — 走進 DNA：互動 3D 分子視覺故事 · Kerwin Studio',
+    docTitle: 'DNA-SIM v9 — 走進 DNA：互動 3D 分子視覺故事 · Kerwin Studio',
     langToggleLabel: 'EN',
     langToggleTitle: 'Switch to English',
     modeStory: '故事',
@@ -461,6 +462,7 @@ export const TRANSLATIONS = {
       reset: '重置',
     },
     gestureHint: '拖曳旋轉 · 雙指縮放',
+    crisprSteps: ['1. 找標籤', '2. 剪斷', '3. 貼上'],
     deck: {
       play: '播放',
       pause: '暫停',
