@@ -16,10 +16,11 @@ import {
   STORY_SCENES,
   analyzeMutations,
   translateCodingSequence,
-} from './biology.js?v=7.1';
-import { MolecularRenderer } from './gl-renderer.js?v=7.1';
-import { DnaSimulation } from './dna-sim.js?v=7.1';
-import { MolecularSoundscape } from './soundscape.js?v=7.1';
+} from './biology.js?v=8';
+import { MolecularRenderer } from './gl-renderer.js?v=8';
+import { DnaSimulation } from './dna-sim.js?v=8';
+import { MolecularSoundscape } from './soundscape.js?v=8';
+import { detectInitialLang, getLangDict, persistLang } from './i18n.js?v=8';
 
 const MIN_CAM_DIST = 7.2;
 const MAX_CAM_DIST = 32.0;
@@ -33,7 +34,8 @@ const gestureHint = document.getElementById('gesture-hint');
 const fpsLabel = document.getElementById('fps-readout');
 const modeLabel = document.getElementById('engine-readout');
 
-// Story | Lab progressive disclosure controls
+// Language & Story | Lab progressive disclosure controls
+const langToggleBtn = document.getElementById('lang-toggle-btn');
 const modeStoryBtn = document.getElementById('mode-story-btn');
 const modeLabBtn = document.getElementById('mode-lab-btn');
 const openLabInlineBtn = document.getElementById('open-lab-inline-btn');
@@ -98,7 +100,8 @@ const speedBtns = Array.from(document.querySelectorAll('[data-speed]'));
 const unfoldBtn = document.getElementById('unfold-btn');
 const crisprRepairBtn = document.getElementById('crispr-repair-btn');
 
-// Mutation Lab
+// Mutation Lab & 1-Tap Quick Experiments
+const quickExpBtns = Array.from(document.querySelectorAll('[data-quick-exp]'));
 const presetBtns = Array.from(document.querySelectorAll('[data-preset]'));
 const mutatePresetBtn = document.getElementById('mutate-preset-btn');
 const resetSeqBtn = document.getElementById('reset-seq-btn');
@@ -141,6 +144,7 @@ function clamp(v, lo, hi) {
 }
 
 const state = {
+  lang: detectInitialLang(),
   uiMode: 'story', // 'story' (calm guided default) | 'lab' (full biophysical cockpit)
   chapterIdx: 0,
   progress: 0.54,
@@ -196,7 +200,7 @@ const state = {
   rafId: 0,
   lastTs: 0,
 
-  lastCaptionTag: '',
+  lastCaptionTag: null,
   lastCaption: '',
   lastStepLabel: '',
   lastDetail: '',
@@ -210,9 +214,139 @@ const state = {
   fpsAccum: 0,
 };
 
+function t() {
+  return getLangDict(state.lang);
+}
+
 let eqCache = { chapterId: '', v1: null, v2: null, v3: null, stateEl: null, lastKey: '' };
 
 let codonCells = [];
+
+function setTextById(id, text) {
+  const el = document.getElementById(id);
+  if (el && el.textContent !== text) el.textContent = text;
+}
+
+function applyLanguage(nextLang, { persist = true } = {}) {
+  state.lang = nextLang === 'zh-TW' ? 'zh-TW' : 'en';
+  if (persist) persistLang(state.lang);
+  document.documentElement.lang = state.lang;
+  const d = t();
+  document.title = d.docTitle;
+
+  if (langToggleBtn) {
+    langToggleBtn.textContent = d.langToggleLabel;
+    langToggleBtn.title = d.langToggleTitle;
+  }
+  if (modeStoryBtn) modeStoryBtn.textContent = d.modeStory;
+  if (modeLabBtn) modeLabBtn.textContent = d.modeLab;
+  setTextById('hero-heading', d.heroTitle);
+  setTextById('hero-sub', d.heroSub);
+
+  chapterBtns.forEach((btn, i) => {
+    const lbl = btn.querySelector('.tab-label');
+    if (lbl && d.tabs[i]) lbl.textContent = d.tabs[i];
+  });
+
+  if (xRayBtn) xRayBtn.textContent = d.tools.xray;
+  if (pinsBtn) pinsBtn.textContent = d.tools.pins;
+  if (soundBtn) soundBtn.textContent = d.tools.sound;
+  if (resetCamBtn) resetCamBtn.textContent = d.tools.reset;
+  if (gestureHint) gestureHint.textContent = d.gestureHint;
+
+  // Story stepper dot tooltips
+  stepDots.forEach((dot, i) => {
+    const sc = d.storyScenes[i];
+    if (sc) {
+      dot.title = `${i + 1}. ${sc.shortLabel}`;
+      dot.setAttribute('aria-label', `${i + 1}. ${sc.shortLabel}`);
+    }
+  });
+
+  // Deck controls
+  if (playBtn) playBtn.textContent = state.playing ? d.deck.pause : d.deck.play;
+  if (storyPlayBtn) storyPlayBtn.textContent = state.playing ? d.deck.pause : d.deck.play;
+  if (prevBtn) prevBtn.textContent = d.deck.prev;
+  if (nextBtn) nextBtn.textContent = d.deck.next;
+  if (openLabInlineBtn) openLabInlineBtn.textContent = d.deck.tryLab;
+  setTextById('torque-slider-label', d.deck.torqueLabel);
+  if (topoBtn) topoBtn.textContent = d.deck.topoRelax;
+  setTextById('temp-slider-label', d.deck.tempLabel);
+  if (pcrBtn) pcrBtn.textContent = d.deck.pcrCycle;
+  if (unfoldBtn) unfoldBtn.textContent = d.deck.unfoldPulse;
+
+  // Explore Lab card
+  setTextById('explore-kicker', d.exploreCard.kicker);
+  setTextById('explore-title', d.exploreCard.title);
+  setTextById('explore-desc', d.exploreCard.desc);
+
+  // Mutation Lab static chrome + 1-tap Quick Experiments
+  setTextById('lab-kicker', d.labSection.kicker);
+  setTextById('lab-heading', d.labSection.title);
+  setTextById('lab-note', d.labSection.note);
+  setTextById('quick-exp-label', d.labSection.quickExpLabel);
+  quickExpBtns.forEach((btn) => {
+    const k = btn.dataset.quickExp;
+    if (k && d.labSection.quickExps[k]) btn.textContent = d.labSection.quickExps[k];
+  });
+  presetBtns.forEach((btn) => {
+    const pid = btn.dataset.preset;
+    if (pid && d.presets[pid]) btn.textContent = d.presets[pid].btn;
+  });
+  if (resetSeqBtn) resetSeqBtn.textContent = d.labSection.resetWt;
+  setTextById('codon-legend', d.labSection.codonLegend);
+  setTextById('strip-hint', d.labSection.stripHint);
+
+  // Deep-Dive Drawer
+  setTextById('drawer-kicker', d.drawer.kicker);
+  setTextById('drawer-summary-title', d.drawer.summaryTitle);
+  setTextById('mech-kicker', d.drawer.mechKicker);
+  setTextById('mech-heading', d.drawer.mechTitle);
+  setTextById('mech-note', d.drawer.mechNote);
+  setTextById('eng-kicker', d.drawer.engKicker);
+  setTextById('eng-heading', d.drawer.engTitle);
+  setTextById('eng-note', d.drawer.engNote);
+  document.querySelectorAll('[data-drawer-card]').forEach((card) => {
+    const idx = Number(card.dataset.drawerCard);
+    const data = d.drawer.cards[idx];
+    if (!data) return;
+    const kEl = card.querySelector('.card-kicker');
+    const hEl = card.querySelector('h3');
+    const pEl = card.querySelector('p:not(.card-kicker)');
+    if (kEl) kEl.textContent = data.kicker;
+    if (hEl) hEl.textContent = data.title;
+    if (pEl) pEl.textContent = data.body;
+    if (data.tags) {
+      const tags = card.querySelectorAll('.metric-tag');
+      for (let i = 0; i < tags.length && i < data.tags.length; i++) {
+        tags[i].textContent = data.tags[i];
+      }
+    }
+  });
+  setTextById('footer-hints', d.footerHints);
+
+  // Refresh dynamic state UI
+  syncTourButtons();
+  syncPluckButtons();
+  syncCrisprButton();
+  renderMutationLab();
+
+  const ch = CHAPTERS[state.chapterIdx];
+  if (state.uiMode === 'story' && state.autoTour) {
+    renderStoryHeader(state.storySceneIdx);
+  } else {
+    buildEquationKicker(ch.id);
+    if (hudTitle) hudTitle.textContent = `${ch.num} · ${d.chapters[ch.id].title}`;
+  }
+
+  state.lastCaptionTag = null;
+  state.lastCaption = '';
+  state.lastStepLabel = '';
+  state.lastDetail = '';
+  updateCaptionAndScrubber();
+  resetPinSmoothing();
+  renderOnce();
+}
 
 function measureViewport() {
   const rect = viewportWrap.getBoundingClientRect();
@@ -244,7 +378,8 @@ function syncCrisprButton() {
   if (!crisprRepairBtn) return;
   const preset = SEQUENCE_PRESETS[state.presetId];
   const isMutated = state.codingSeq !== preset.coding;
-  crisprRepairBtn.textContent = isMutated ? 'HDR Repair WT' : 'Inject Target Edit';
+  const d = t().deck;
+  crisprRepairBtn.textContent = isMutated ? d.hdrRepair : d.hdrInject;
 }
 
 function syncDeckPanels() {
@@ -260,13 +395,14 @@ function syncDeckPanels() {
 }
 
 function syncTourButtons() {
+  const d = t();
   tourBtns.forEach((btn) => {
     btn.classList.toggle('is-on', state.autoTour);
     btn.setAttribute('aria-pressed', state.autoTour ? 'true' : 'false');
     if (btn === storyHeroBtn) {
-      btn.textContent = state.autoTour ? '■ Story: On' : '▶ Story';
+      btn.textContent = state.autoTour ? d.storyHeroOn : d.storyHeroOff;
     } else {
-      btn.textContent = state.autoTour ? 'Story: On' : 'Story: Off';
+      btn.textContent = state.autoTour ? d.storyDeckOn : d.storyDeckOff;
     }
   });
   if (storyRail) {
@@ -307,13 +443,15 @@ function makeEqTok(cls, text) {
   return s;
 }
 
-function renderStoryHeader(sc) {
-  if (!sc) return;
-  if (hudTitle) hudTitle.textContent = sc.title;
-  if (hudKicker && Array.isArray(sc.storyTokens)) {
+function renderStoryHeader(sceneIdx) {
+  const idx = typeof sceneIdx === 'number' ? sceneIdx : state.storySceneIdx;
+  const scLoc = t().storyScenes[idx];
+  if (!scLoc) return;
+  if (hudTitle) hudTitle.textContent = scLoc.title;
+  if (hudKicker && Array.isArray(scLoc.tokens)) {
     hudKicker.textContent = '';
-    for (let i = 0; i < sc.storyTokens.length; i++) {
-      const tk = sc.storyTokens[i];
+    for (let i = 0; i < scLoc.tokens.length; i++) {
+      const tk = scLoc.tokens[i];
       hudKicker.appendChild(makeEqTok(tk.cls, tk.text));
     }
   }
@@ -347,13 +485,14 @@ function setUiMode(mode, { keepScene = false, autoPlay = false } = {}) {
     syncTourButtons();
     const ch = CHAPTERS[state.chapterIdx];
     buildEquationKicker(ch.id);
-    if (hudTitle) hudTitle.textContent = `${ch.num} · ${ch.title}`;
+    if (hudTitle) hudTitle.textContent = `${ch.num} · ${t().chapters[ch.id].title}`;
     syncDeckPanels();
     state.lastCaptionTag = null;
     state.lastCaption = '';
     state.lastStepLabel = '';
     updateCaptionAndScrubber();
   }
+  resetPinSmoothing();
   window.setTimeout(() => measureViewport(), 20);
   renderOnce();
 }
@@ -361,6 +500,7 @@ function setUiMode(mode, { keepScene = false, autoPlay = false } = {}) {
 function buildEquationKicker(chapterId) {
   if (!hudKicker) return;
   hudKicker.textContent = '';
+  const eq = t().equations;
 
   let v1 = null;
   let v2 = null;
@@ -371,25 +511,25 @@ function buildEquationKicker(chapterId) {
     v1 = makeEqTok('eq-ivory', 'ΔLk +0.00');
     v2 = makeEqTok('eq-cyan', 'ΔTw +0.00');
     v3 = makeEqTok('eq-verm', 'Wr +0.00');
-    hudKicker.append(document.createTextNode('TOPOLOGY · '), v1, document.createTextNode(' = '), v2, document.createTextNode(' + '), v3);
+    hudKicker.append(document.createTextNode(eq.supercoilPrefix), v1, document.createTextNode(' = '), v2, document.createTextNode(' + '), v3);
   } else if (chapterId === 'melt') {
-    v1 = makeEqTok('eq-verm', '0% open');
-    hudKicker.append(document.createTextNode('BONDS · '), makeEqTok('eq-amber', 'A=T 2H'), document.createTextNode(' vs '), makeEqTok('eq-teal', 'G≡C 3H'), document.createTextNode(' · '), v1);
+    v1 = makeEqTok('eq-verm', eq.meltOpen(0));
+    hudKicker.append(document.createTextNode(eq.meltPrefix), makeEqTok('eq-amber', 'A=T 2H'), document.createTextNode(' vs '), makeEqTok('eq-teal', 'G≡C 3H'), document.createTextNode(' · '), v1);
   } else if (chapterId === 'replicate') {
-    v1 = makeEqTok('eq-verm', 'Lead 0 bp');
-    v2 = makeEqTok('eq-teal', 'Ligase 0 Okazaki');
-    hudKicker.append(document.createTextNode('5′→3′ RULE · '), v1, document.createTextNode(' vs '), makeEqTok('eq-cyan', 'Primer'), document.createTextNode('+'), v2);
+    v1 = makeEqTok('eq-verm', eq.repLead(0));
+    v2 = makeEqTok('eq-teal', eq.repLigase(0));
+    hudKicker.append(document.createTextNode(eq.repPrefix), v1, document.createTextNode(' vs '), makeEqTok('eq-cyan', eq.repPrimer), document.createTextNode('+'), v2);
   } else if (chapterId === 'transcribe') {
-    v1 = makeEqTok('eq-cyan', 'mRNA 0 nt (T→U)');
-    hudKicker.append(document.createTextNode('HYBRID · '), makeEqTok('eq-ivory', 'DNA 3′→5′'), document.createTextNode(' → '), v1);
+    v1 = makeEqTok('eq-cyan', eq.transMrna(0));
+    hudKicker.append(document.createTextNode(eq.transPrefix), makeEqTok('eq-ivory', 'DNA 3′→5′'), document.createTextNode(' → '), v1);
   } else if (chapterId === 'translate') {
     v1 = makeEqTok('eq-cyan', 'ΔG 0.0 kcal/mol');
-    stateEl = makeEqTok('eq-teal', 'Hydrophilic α-Helix');
-    hudKicker.append(document.createTextNode('FOLDING · '), v1, document.createTextNode(' · '), stateEl);
+    stateEl = makeEqTok('eq-teal', eq.foldClean);
+    hudKicker.append(document.createTextNode(eq.foldPrefix), v1, document.createTextNode(' · '), stateEl);
   } else if (chapterId === 'crispr') {
     v1 = makeEqTok('eq-amber', 'PAM 5′-AGG-3′');
-    v2 = makeEqTok('eq-verm', 'Cut bp 17');
-    hudKicker.append(document.createTextNode('SURGERY · '), v1, document.createTextNode(' → '), v2, document.createTextNode(' → '), makeEqTok('eq-teal', 'HDR'));
+    v2 = makeEqTok('eq-verm', eq.crisprCut(17));
+    hudKicker.append(document.createTextNode(eq.crisprPrefix), v1, document.createTextNode(' → '), v2, document.createTextNode(' → '), makeEqTok('eq-teal', eq.crisprHdr));
   }
 
   eqCache = { chapterId, v1, v2, v3, stateEl, lastKey: '' };
@@ -399,6 +539,7 @@ function updateEquationKicker(tel) {
   if (state.uiMode === 'story' && state.autoTour) return;
   const id = eqCache.chapterId;
   if (!id) return;
+  const eq = t().equations;
 
   if (id === 'supercoil' && eqCache.v1 && eqCache.v2 && eqCache.v3) {
     const lk = `${sim.duplex.deltaLk >= 0 ? '+' : ''}${sim.duplex.deltaLk.toFixed(2)}`;
@@ -412,38 +553,38 @@ function updateEquationKicker(tel) {
     eqCache.v3.textContent = `Wr ${wr}`;
   } else if (id === 'melt' && eqCache.v1) {
     const pct = Math.round(sim.duplex.meltedFraction * 100);
-    const key = String(pct);
+    const key = `${state.lang}|${pct}`;
     if (key === eqCache.lastKey) return;
     eqCache.lastKey = key;
-    eqCache.v1.textContent = `${pct}% open`;
+    eqCache.v1.textContent = eq.meltOpen(pct);
   } else if (id === 'replicate' && eqCache.v1 && eqCache.v2) {
     const leadBp = Math.max(0, Math.round(tel.activeBp || 0));
     const okCount = sim.lastReplicateSnapshot?.okCount ?? 0;
-    const key = `${leadBp}|${okCount}`;
+    const key = `${state.lang}|${leadBp}|${okCount}`;
     if (key === eqCache.lastKey) return;
     eqCache.lastKey = key;
-    eqCache.v1.textContent = `Lead ${leadBp} bp`;
-    eqCache.v2.textContent = `Ligase ${okCount} Okazaki`;
+    eqCache.v1.textContent = eq.repLead(leadBp);
+    eqCache.v2.textContent = eq.repLigase(okCount);
   } else if (id === 'transcribe' && eqCache.v1) {
     const nt = Math.max(0, Math.round(tel.activeBp || 0));
-    const key = String(nt);
+    const key = `${state.lang}|${nt}`;
     if (key === eqCache.lastKey) return;
     eqCache.lastKey = key;
-    eqCache.v1.textContent = `mRNA ${nt} nt (T→U)`;
+    eqCache.v1.textContent = eq.transMrna(nt);
   } else if (id === 'translate' && eqCache.v1 && eqCache.stateEl) {
     const dg = (tel.deltaG || 0).toFixed(1);
     const sticky = Boolean(tel.stickyPatch);
-    const key = `${dg}|${sticky ? 1 : 0}`;
+    const key = `${state.lang}|${dg}|${sticky ? 1 : 0}`;
     if (key === eqCache.lastKey) return;
     eqCache.lastKey = key;
     eqCache.v1.textContent = `ΔG ${dg} kcal/mol`;
-    eqCache.stateEl.textContent = sticky ? '⚠ Hydrophobic Sticky Patch' : 'Hydrophilic α-Helix';
+    eqCache.stateEl.textContent = sticky ? eq.foldSticky : eq.foldClean;
     eqCache.stateEl.className = sticky ? 'eq-tok eq-verm' : 'eq-tok eq-teal';
   } else if (id === 'crispr' && eqCache.v1 && eqCache.v2) {
     const tgt = sim.lastCrisprTarget;
-    const pam = tgt && tgt.pamFound ? `PAM 5′-${tgt.pamSeq}-3′` : 'PAM MISMATCH';
-    const cut = tgt && tgt.pamFound ? `Cut bp ${tgt.cutBp + 1}` : 'Scan bp --';
-    const key = `${pam}|${cut}`;
+    const pam = tgt && tgt.pamFound ? `PAM 5′-${tgt.pamSeq}-3′` : eq.crisprPamMismatch;
+    const cut = tgt && tgt.pamFound ? eq.crisprCut(tgt.cutBp + 1) : eq.crisprScan;
+    const key = `${state.lang}|${pam}|${cut}`;
     if (key === eqCache.lastKey) return;
     eqCache.lastKey = key;
     eqCache.v1.textContent = pam;
@@ -477,53 +618,108 @@ function setCinema(val) {
 
 const pinProj = { x: 0, y: 0, depth: 0, visible: false };
 const pinUsedYs = [];
+const pinMotion = new Map();
+
+function resetPinSmoothing() {
+  pinMotion.clear();
+}
 
 function resolvePinLabel(lm) {
-  if (state.uiMode !== 'story') return lm.label;
+  const d = t();
+  if (state.uiMode === 'story') {
+    const sp = d.storyPins;
+    switch (lm.id) {
+      case 'coil-form':
+        return Math.abs(sim.duplex.writhe) > 0.12 ? sp.coilLoop : sp.coilHelix;
+      case 'topo':
+        return sp.topo;
+      case 'groove':
+        return sp.groove;
+      case 'at-bubble':
+        return sp.atBubble;
+      case 'gc-clamp':
+        return sp.gcClamp;
+      case 'mech-dsb':
+        return sp.mechDsb;
+      case 'helicase':
+        return sp.helicase;
+      case 'leading':
+        return sp.leading;
+      case 'okazaki':
+        return sp.okazaki;
+      case 'hybrid':
+        return state.storySceneIdx === 3 ? sp.hybridTypo : sp.hybridCopy;
+      case 'mrna':
+      case 'mrna-tail':
+        return sp.mrna;
+      case 'sticky':
+        return sp.sticky;
+      case 'helix':
+        return sp.helix;
+      case 'decode':
+        return sp.decode;
+      case 'pam':
+        return sp.pam;
+      case 'rloop':
+        return sp.rloop;
+      case 'dsb':
+        return sp.dsb;
+      case 'hdr':
+        return sp.hdr;
+      default:
+        return lm.label;
+    }
+  }
+
+  // Lab mode: native English labels or crisp Traditional Chinese scientific terms
+  if (state.lang !== 'zh-TW' || !d.labPins) return lm.label;
+  const lp = d.labPins;
   switch (lm.id) {
     case 'coil-form':
-      return Math.abs(sim.duplex.writhe) > 0.12 ? '3D Compact Loop' : 'Double Helix';
+      return Math.abs(sim.duplex.writhe) > 0.12
+        ? (sim.duplex.sigma > 0 ? lp.coilLeft : lp.coilRight)
+        : lp.coilB;
     case 'topo':
-      return 'Topo II Unwinding';
+      return lp.topo;
     case 'groove':
-      return 'Twisting Strands';
+      return lp.groove;
     case 'at-bubble':
-      return 'Weak A=T Zipper (2H)';
+      return lp.atBubble;
     case 'gc-clamp':
-      return 'Strong G≡C Lock (3H)';
+      return lp.gcClamp;
+    case 'mech-dsb':
+      return lp.mechDsb(lm.meta?.bp ?? 18);
     case 'helicase':
-      return 'Unzipping Motor';
+      return lp.helicase;
     case 'leading':
-      return 'Smooth Copy';
+      return lp.leading;
     case 'okazaki':
-      return 'Stitched Loops';
+      return lp.okazaki;
     case 'hybrid':
-      return state.storySceneIdx === 3 ? 'Copying Typo #20' : 'DNA → mRNA Copy';
+      return lp.hybrid;
     case 'mrna':
     case 'mrna-tail':
-      return 'mRNA Messenger';
+      return lp.mrna;
     case 'sticky':
-      return '⚠ Sticky Val7 Patch';
+      return lp.sticky(lm.meta?.code || 'Val');
     case 'helix':
-      return 'Healthy Spiral';
+      return lp.helix;
     case 'decode':
-      return 'Ribosome Reader';
+      return lp.decode;
     case 'pam':
-      return 'Address Tag (TGG)';
+      return lm.meta?.pamFound ? lp.pam(lm.meta.pamSeq) : lp.pamMissing;
     case 'rloop':
-      return 'RNA Guide Match';
+      return lp.rloop;
     case 'dsb':
-      return 'Molecular Scissors';
+      return lp.dsb;
     case 'hdr':
-      return 'Healthy Repair Patch';
-    case 'mech-dsb':
-      return 'Backbone Snapped!';
+      return lp.hdr;
     default:
       return lm.label;
   }
 }
 
-function updatePins() {
+function updatePins(dt = 0.016) {
   if (!pinPool.length) return;
   if (!state.showPins) {
     for (let i = 0; i < pinPool.length; i++) {
@@ -540,31 +736,52 @@ function updatePins() {
   const lms = sim.landmarks;
   pinUsedYs.length = 0;
   let slot = 0;
+  const smoothAlpha = 1 - Math.exp(-8.5 * Math.max(dt, 0.016));
+  const halfW = state.cssW * 0.5;
+  const hystBand = state.cssW * 0.22;
+  const edgePad = 10;
 
   for (let i = 0; i < lms.length && slot < maxPins && slot < pinPool.length; i++) {
     const lm = lms[i];
     renderer.project(lm.x, lm.y, lm.z, pinProj);
     if (!pinProj.visible) continue;
 
-    let sx = clamp(pinProj.x, 18, state.cssW - 18);
-    let sy = clamp(pinProj.y, 26, state.cssH - 26);
+    // Raw target clamped cleanly inside viewport bounds
+    const rawX = clamp(pinProj.x, 18, state.cssW - 18);
+    const rawY = clamp(pinProj.y, 26, state.cssH - 26);
 
-    // Push slightly outward cleanly & skip overlapping secondary pins
-    let overlaps = false;
-    for (let u = 0; u < pinUsedYs.length; u++) {
-      if (Math.abs(sy - pinUsedYs[u]) < 42) {
-        overlaps = true;
-        break;
+    // Per-ID exponential smoothing + sticky side hysteresis (never jumps or strobes!)
+    let pm = pinMotion.get(lm.id);
+    if (!pm) {
+      const initSide = lm.side || (rawX >= halfW ? 'right' : 'left');
+      pm = { x: rawX, y: rawY, side: initSide };
+      pinMotion.set(lm.id, pm);
+    } else {
+      pm.x += (rawX - pm.x) * smoothAlpha;
+      pm.y += (rawY - pm.y) * smoothAlpha;
+      if (lm.side) {
+        pm.side = lm.side;
+      } else {
+        // Wide hysteresis prevents left/right flip-flopping near center
+        if (pm.side === 'left' && pm.x > halfW + hystBand) pm.side = 'right';
+        else if (pm.side === 'right' && pm.x < halfW - hystBand) pm.side = 'left';
       }
     }
-    if (overlaps) continue;
+
+    const placeLeft = pm.side === 'left';
+    let sy = pm.y;
+
+    // Gentle vertical collision avoidance without dropping primary pins
+    for (let u = 0; u < pinUsedYs.length; u++) {
+      const dy = sy - pinUsedYs[u];
+      if (Math.abs(dy) < 42) {
+        sy = clamp(pinUsedYs[u] + (dy >= 0 ? 44 : -44), 24, state.cssH - 24);
+      }
+    }
     pinUsedYs.push(sy);
 
-    // Pick side negative space so pills never cover the central DNA/enzyme or clip past edges
-    let placeLeft = sx < state.cssW * 0.48;
-    if (placeLeft && sx < 138) placeLeft = false;
-    if (!placeLeft && sx > state.cssW - 148) placeLeft = true;
-
+    // Keep anchor cleanly on the outer rim of the helix so the pill stays in dark negative space
+    // and never flips inward across the center DNA molecule.
     const node = pinPool[slot];
     const displayLabel = resolvePinLabel(lm);
     if (node.lastText !== displayLabel) {
@@ -580,6 +797,18 @@ function updatePins() {
       node.el.classList.toggle('is-right', !placeLeft);
       node.lastLeft = placeLeft;
     }
+    node.id = lm.id;
+    node.side = pm.side;
+
+    // Estimate pill width without layout thrashing (zero getBoundingClientRect inside rAF!)
+    const estPillW = Math.min(168, Math.max(76, displayLabel.length * (state.lang === 'zh-TW' ? 10.5 : 6.4) + 28));
+    let sx = pm.x;
+    if (placeLeft) {
+      sx = clamp(sx, estPillW + edgePad, state.cssW - 18);
+    } else {
+      sx = clamp(sx, 18, Math.max(18, state.cssW - estPillW - edgePad));
+    }
+
     const tx = placeLeft ? `calc(${sx.toFixed(1)}px - 100% + 3px)` : `${(sx - 3).toFixed(1)}px`;
     node.el.style.transform = `translate3d(${tx}, calc(${sy.toFixed(1)}px - 50%), 0)`;
     node.el.style.opacity = '1';
@@ -721,15 +950,16 @@ function applyChapterImmediate(idx, resetProgress = true) {
   });
 
   if (state.uiMode === 'story' && state.autoTour) {
-    renderStoryHeader(STORY_SCENES[state.storySceneIdx]);
+    renderStoryHeader(state.storySceneIdx);
   } else {
     buildEquationKicker(ch.id);
-    hudTitle.textContent = `${ch.num} · ${ch.title}`;
+    hudTitle.textContent = `${ch.num} · ${t().chapters[ch.id].title}`;
   }
   state.lastStepLabel = '';
   syncDeckPanels();
   state.lastCaptionTag = null;
   state.lastCaption = '';
+  resetPinSmoothing();
   updateCaptionAndScrubber();
   renderOnce();
 }
@@ -791,16 +1021,17 @@ function applyStorySceneSetup(targetIdx) {
   }
 
   if (state.uiMode === 'story') {
-    renderStoryHeader(sc);
+    renderStoryHeader(targetIdx);
   } else {
     buildEquationKicker(ch.id);
-    hudTitle.textContent = `${ch.num} · ${ch.title}`;
+    hudTitle.textContent = `${ch.num} · ${t().chapters[ch.id].title}`;
   }
 
   state.lastPct = -1;
   state.lastCaptionTag = null;
   state.lastCaption = '';
   state.lastStepLabel = '';
+  resetPinSmoothing();
   if (storyRailFill) {
     storyRailFill.style.width = `${((targetIdx / STORY_SCENES.length) * 100).toFixed(1)}%`;
   }
@@ -819,7 +1050,8 @@ function enterStoryScene(nextSceneIdx, instant = false) {
 
 function syncPluckButtons() {
   const broken = sim.duplex.breakBp >= 0;
-  const label = broken ? 'Repair Break' : 'Pluck Wave';
+  const dk = t().deck;
+  const label = broken ? dk.repairBreak : dk.pluckWave;
   if (pluckCoilBtn) {
     if (pluckCoilBtn.textContent !== label) pluckCoilBtn.textContent = label;
     pluckCoilBtn.classList.toggle('is-teal', broken);
@@ -832,53 +1064,52 @@ function syncPluckButtons() {
 
 function updateCaptionAndScrubber() {
   const ch = CHAPTERS[state.chapterIdx];
+  const d = t();
+  const chCaps = d.chapters[ch.id].captions;
   let activeTag = '';
-  let activeCap = ch.captions[0].text;
+  let activeCap = chCaps[0];
   let stepLabel = `${ch.num} / 0${CHAPTERS.length}`;
 
   if (state.autoTour) {
     const sc = STORY_SCENES[state.storySceneIdx];
-    activeTag = sc.beats[0].tag || '';
-    activeCap = sc.beats[0].text;
+    const scLoc = d.storyScenes[state.storySceneIdx];
+    activeTag = scLoc.beats[0].tag || '';
+    activeCap = scLoc.beats[0].text;
     for (let i = 0; i < sc.beats.length; i++) {
-      if (state.tourPhase >= sc.beats[i].at) {
-        activeTag = sc.beats[i].tag || '';
-        activeCap = sc.beats[i].text;
+      if (state.tourPhase >= sc.beats[i].at && scLoc.beats[i]) {
+        activeTag = scLoc.beats[i].tag || '';
+        activeCap = scLoc.beats[i].text;
       }
     }
-    stepLabel = `${sc.act} · ${state.storySceneIdx + 1}/${STORY_SCENES.length}`;
+    stepLabel = `${scLoc.act} · ${state.storySceneIdx + 1}/${STORY_SCENES.length}`;
     syncStoryStepper();
   } else if (ch.id === 'supercoil') {
     if (sim.duplex.breakBp >= 0) {
-      activeCap =
-        'Mechanical shear exceeded ~1.5 nN and snapped both covalent backbones! Stored torque relaxes immediately—tap Repair Break (or wait) for DNA Ligase to seal it.';
+      activeCap = d.breakCaptions.supercoilBreak;
     } else if (sim.duplex.ligaseFlash > 0.1) {
-      activeCap =
-        'DNA Ligase bridges the 3′-OH and 5′-P termini, restoring the covalent sugar-phosphate backbone!';
+      activeCap = d.breakCaptions.supercoilLigase;
     } else if (sim.duplex.topoTimer > 0.05) {
-      activeCap = ch.captions[2].text;
+      activeCap = chCaps[2];
     } else if (sim.duplex.sigma < -0.04) {
-      activeCap = ch.captions[1].text;
+      activeCap = chCaps[1];
     } else {
-      activeCap = ch.captions[0].text;
+      activeCap = chCaps[0];
     }
   } else if (ch.id === 'melt') {
     if (sim.duplex.breakBp >= 0) {
-      activeCap =
-        'Mechanical shear exceeded ~1.5 nN and snapped both covalent backbones! Tap Repair Break (or wait) for DNA Ligase to seal the double-strand break.';
+      activeCap = d.breakCaptions.meltBreak;
     } else if (sim.duplex.ligaseFlash > 0.1) {
-      activeCap =
-        'DNA Ligase seals the covalent phosphodiester backbone and weak A=T / G≡C rungs re-anneal!';
+      activeCap = d.breakCaptions.meltLigase;
     } else if (sim.duplex.pcrCycling) {
-      activeCap = ch.captions[2].text;
+      activeCap = chCaps[2];
     } else if (state.presetId === 'tata') {
-      activeCap = ch.captions[1].text;
+      activeCap = chCaps[1];
     } else {
-      activeCap = ch.captions[0].text;
+      activeCap = chCaps[0];
     }
   } else {
     for (let i = 0; i < ch.captions.length; i++) {
-      if (state.progress >= ch.captions[i].at) activeCap = ch.captions[i].text;
+      if (state.progress >= ch.captions[i].at) activeCap = chCaps[i];
     }
   }
 
@@ -906,14 +1137,27 @@ function updateCaptionAndScrubber() {
 // ── Live 36-bp Sequence & Mutation Lab ──
 function renderMutationLab() {
   const preset = SEQUENCE_PRESETS[state.presetId];
+  const d = t();
+  const pLoc = d.presets[state.presetId];
   const data = translateCodingSequence(state.codingSeq);
   const analysis = analyzeMutations(preset.coding, state.codingSeq);
 
-  mutBadge.textContent = analysis.status;
+  mutBadge.textContent = d.mutStatus[analysis.status] || analysis.status;
   mutBadge.setAttribute('data-tone', analysis.badgeTone);
-  mutSummary.textContent = analysis.summary;
-  geneNote.textContent = `${preset.gene} — ${preset.note}`;
-  mutatePresetBtn.textContent = preset.mutationPreset.label;
+
+  if (analysis.status === 'WILD-TYPE') {
+    mutSummary.textContent = d.mutSummary.wild();
+  } else if (analysis.status === 'NONSENSE') {
+    const first = analysis.aaDiffs.find((diff) => diff.to === 'STOP') || analysis.aaDiffs[0];
+    mutSummary.textContent = d.mutSummary.nonsense(first);
+  } else if (analysis.status === 'MISSENSE') {
+    mutSummary.textContent = d.mutSummary.missense(analysis.aaDiffs[0], analysis.baseDiffs.length);
+  } else {
+    mutSummary.textContent = d.mutSummary.silent(analysis.baseDiffs.length);
+  }
+
+  geneNote.textContent = `${pLoc.gene} — ${pLoc.note}`;
+  mutatePresetBtn.textContent = pLoc.mutBtn;
 
   presetBtns.forEach((btn) => {
     btn.classList.toggle('is-active', btn.dataset.preset === state.presetId);
@@ -947,13 +1191,15 @@ function renderMutationLab() {
       keyBtn.type = 'button';
       keyBtn.className = 'base-key' + (ch !== wildCh ? ' is-mutated' : '');
       keyBtn.dataset.base = ch;
-      keyBtn.title = `Base #${basePos + 1} (${BASE_META[ch].name}) — tap to mutate`;
+      const bName = d.baseNames ? d.baseNames[ch] : BASE_META[ch].name;
+      keyBtn.title = d.labSection.baseKeyTitle(basePos + 1, bName);
       keyBtn.textContent = ch;
       keyBtn.addEventListener('click', () => {
         const nextBase = BASES[(BASES.indexOf(ch) + 1) % BASES.length];
         state.codingSeq =
           state.codingSeq.slice(0, basePos) + nextBase + state.codingSeq.slice(basePos + 1);
         state.selectedBp = basePos;
+        quickExpBtns.forEach((b) => b.classList.remove('is-active'));
         sound.playBase(nextBase, true);
         renderMutationLab();
         renderOnce();
@@ -982,7 +1228,8 @@ function renderMutationLab() {
     aaEl.style.background = codon.hex;
     if (codon.group === 'nonpolar') aaEl.style.color = '#14151a';
     aaEl.textContent = codon.code;
-    aaEl.title = `${codon.full} (${codon.groupLabel})`;
+    const grpLbl = d.aaGroups ? d.aaGroups[codon.group] : codon.groupLabel;
+    aaEl.title = `${codon.full} (${grpLbl})`;
     cell.appendChild(aaEl);
 
     codonStrip.appendChild(cell);
@@ -1374,16 +1621,96 @@ pcrBtn.addEventListener('click', () => {
 
 function setPlaying(val) {
   state.playing = val;
+  const dk = t().deck;
   if (playBtn) {
-    playBtn.textContent = val ? 'Pause' : 'Play';
+    playBtn.textContent = val ? dk.pause : dk.play;
     playBtn.setAttribute('aria-pressed', val ? 'true' : 'false');
   }
   if (storyPlayBtn) {
-    storyPlayBtn.textContent = val ? 'Pause' : 'Play';
+    storyPlayBtn.textContent = val ? dk.pause : dk.play;
     storyPlayBtn.setAttribute('aria-pressed', val ? 'true' : 'false');
   }
   syncLoopState();
 }
+
+if (langToggleBtn) {
+  langToggleBtn.addEventListener('click', () => {
+    applyLanguage(state.lang === 'zh-TW' ? 'en' : 'zh-TW', { persist: true });
+  });
+}
+
+function runQuickExp(key, scroll = true) {
+  quickExpBtns.forEach((b) => b.classList.toggle('is-active', b.dataset.quickExp === key));
+  if (state.uiMode !== 'lab') {
+    setUiMode('lab');
+  }
+  state.autoTour = false;
+  syncTourButtons();
+
+  if (key === 'sickle') {
+    const preset = SEQUENCE_PRESETS.hemoglobin;
+    const mp = preset.mutationPreset;
+    state.presetId = 'hemoglobin';
+    state.codingSeq = preset.coding.slice(0, mp.index) + mp.base + preset.coding.slice(mp.index + 1);
+    state.selectedBp = mp.index;
+    renderMutationLab();
+    transitionToChapter(4, false, true);
+    state.progress = 0.88;
+    sim.folder.setSequence(state.codingSeq);
+    sim.folder.settleInstant(10.5, state.simTime);
+    setPlaying(true);
+  } else if (key === 'tata') {
+    const preset = SEQUENCE_PRESETS.tata;
+    state.presetId = 'tata';
+    state.codingSeq = preset.coding;
+    state.selectedBp = -1;
+    renderMutationLab();
+    transitionToChapter(1, false, true);
+    sim.duplex.pcrCycling = false;
+    pcrBtn.classList.remove('is-on');
+    pcrBtn.setAttribute('aria-pressed', 'false');
+    sim.duplex.setTargetTemp(73);
+    sim.duplex.settleInstant(state.simTime);
+    tempSlider.value = '73';
+    tempReadout.textContent = '73°C';
+    setPlaying(true);
+  } else if (key === 'stop') {
+    const preset = SEQUENCE_PRESETS.gfp;
+    const mp = preset.mutationPreset;
+    state.presetId = 'gfp';
+    state.codingSeq = preset.coding.slice(0, mp.index) + mp.base + preset.coding.slice(mp.index + 1);
+    state.selectedBp = mp.index;
+    renderMutationLab();
+    transitionToChapter(4, false, true);
+    state.progress = 0.88;
+    sim.folder.setSequence(state.codingSeq);
+    sim.folder.settleInstant(5.0, state.simTime);
+    setPlaying(true);
+  } else if (key === 'crispr') {
+    const preset = SEQUENCE_PRESETS.hemoglobin;
+    const mp = preset.mutationPreset;
+    state.presetId = 'hemoglobin';
+    state.codingSeq = preset.coding.slice(0, mp.index) + mp.base + preset.coding.slice(mp.index + 1);
+    state.selectedBp = mp.index;
+    renderMutationLab();
+    transitionToChapter(5, false, true);
+    state.progress = 0.56;
+    setPlaying(true);
+  }
+
+  state.lastPct = -1;
+  state.lastCaptionTag = null;
+  state.lastCaption = '';
+  updateCaptionAndScrubber();
+  renderOnce();
+  if (scroll && stageModule && stageModule.scrollIntoView) {
+    stageModule.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+}
+
+quickExpBtns.forEach((btn) => {
+  btn.addEventListener('click', () => runQuickExp(btn.dataset.quickExp, true));
+});
 
 if (modeStoryBtn) {
   modeStoryBtn.addEventListener('click', () => {
@@ -1732,7 +2059,7 @@ function renderFrame(dt) {
     state.lastFocusY += (tel.focusY - state.lastFocusY) * damp;
   }
 
-  updatePins();
+  updatePins(dt);
   updateEquationKicker(tel);
 
   sound.updateContinuous({
@@ -1796,7 +2123,7 @@ function renderFrame(dt) {
   if (ch.id === 'supercoil') {
     topoTelemetry.textContent = `ΔTw ${sim.duplex.deltaTw.toFixed(2)} · Wr ${sim.duplex.writhe.toFixed(2)}`;
   } else if (ch.id === 'melt') {
-    meltTelemetry.textContent = `${Math.round(sim.duplex.meltedFraction * 100)}% melted`;
+    meltTelemetry.textContent = `${Math.round(sim.duplex.meltedFraction * 100)}${t().deck.meltedSuffix}`;
     if (sim.duplex.pcrCycling) {
       const rT = Math.round(sim.duplex.tempC);
       tempSlider.value = String(rT);
@@ -1905,6 +2232,21 @@ function syncLoopState() {
 
 // Deterministic QA & physics verification API
 window.__DNA_APP__ = {
+  setLang(lang) {
+    applyLanguage(lang, { persist: false });
+    return state.lang;
+  },
+  runQuickExp(key) {
+    runQuickExp(key, false);
+    return this.getInfo();
+  },
+  stepFrames(count = 1, dt = 0.016) {
+    for (let i = 0; i < count; i++) {
+      state.simTime += dt;
+      renderFrame(dt);
+    }
+    return this.getPinBoxes();
+  },
   setUiMode(mode) {
     setUiMode(mode, { keepScene: true, autoPlay: false });
   },
@@ -2087,6 +2429,7 @@ window.__DNA_APP__ = {
     state.lastCaptionTag = null;
     state.lastCaption = '';
     state.lastStepLabel = '';
+    resetPinSmoothing();
     updateCaptionAndScrubber();
     renderFrame(0.016);
   },
@@ -2150,6 +2493,8 @@ window.__DNA_APP__ = {
       if (!node.visible || node.el.style.opacity === '0') continue;
       const r = node.el.getBoundingClientRect();
       out.push({
+        id: node.id || '',
+        side: node.side || 'right',
         text: node.pill.textContent,
         left: Math.round(r.left * 10) / 10,
         top: Math.round(r.top * 10) / 10,
@@ -2243,6 +2588,7 @@ window.__DNA_APP__ = {
   },
   getInfo() {
     return {
+      lang: state.lang,
       mode: renderer.mode,
       uiMode: state.uiMode,
       chapter: CHAPTERS[state.chapterIdx].id,
@@ -2280,7 +2626,7 @@ window.__DNA_APP__ = {
 };
 
 // Boot calmly into Scene 1 of the guided 3-Act Visual Story
-renderMutationLab();
+applyLanguage(state.lang, { persist: false });
 setUiMode('story', { keepScene: false, autoPlay: true });
 sim.duplex.setTargetSigma(0.085);
 sim.duplex.settleInstant(1.0);
@@ -2289,5 +2635,6 @@ sigmaReadout.textContent = '+0.085';
 state.tourPhase = 0.22;
 syncStoryStepper();
 updateCaptionAndScrubber();
+resetPinSmoothing();
 renderOnce();
 syncLoopState();

@@ -66,6 +66,35 @@ a {
 .brand-slash { color: var(--muted); font-weight: 400; }
 .brand-slug { color: var(--accent); }
 
+.topbar-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.lang-toggle-btn {
+  appearance: none;
+  border: 1px solid var(--hairline);
+  background: var(--bg-warm);
+  color: var(--ink-soft);
+  border-radius: var(--r-pill);
+  padding: 5.5px 10px;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: inset 0 1px 2px rgba(20, 21, 26, 0.06);
+  transition: background 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+
+.lang-toggle-btn:hover {
+  color: var(--ink);
+  border-color: rgba(20, 21, 26, 0.25);
+}
+
 .mode-switch {
   display: inline-flex;
   align-items: center;
@@ -101,6 +130,23 @@ a {
   background: var(--obsidian);
   color: var(--ink-inv);
   box-shadow: 0 2px 6px rgba(10, 16, 28, 0.24);
+}
+
+html[lang="zh-TW"] body {
+  font-family: "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", var(--sans);
+}
+
+html[lang="zh-TW"] .mode-switch-btn,
+html[lang="zh-TW"] .lang-toggle-btn,
+html[lang="zh-TW"] .tab-btn,
+html[lang="zh-TW"] .hud-btn,
+html[lang="zh-TW"] .deck-btn,
+html[lang="zh-TW"] .preset-btn,
+html[lang="zh-TW"] .caption-tag,
+html[lang="zh-TW"] .pin-pill {
+  font-family: "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", var(--mono);
+  letter-spacing: 0.02em;
+  text-transform: none;
 }
 
 /* Progressive disclosure: calm Story default vs full Lab cockpit */
@@ -359,11 +405,16 @@ h1 {
 
 .hud-btn {
   appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 26px;
+  line-height: 1;
   border: 1px solid var(--hairline-inv);
   background: #171f2d;
   color: var(--ink-inv);
   border-radius: 9px;
-  padding: 6px 10px;
+  padding: 0 10px;
   font-family: var(--mono);
   font-size: 10px;
   font-weight: 650;
@@ -899,6 +950,63 @@ h2 {
   box-shadow: var(--shadow-card);
 }
 
+.quick-exp-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 12px;
+  margin-bottom: 14px;
+  border-radius: 12px;
+  background: var(--bg-warm);
+  border: 1px solid var(--hairline);
+}
+
+.quick-exp-label {
+  font-family: var(--mono);
+  font-size: 9.8px;
+  font-weight: 750;
+  letter-spacing: 0.08em;
+  color: var(--teal);
+  margin-right: 2px;
+  white-space: nowrap;
+}
+
+.exp-pill {
+  appearance: none;
+  border: 1px solid var(--hairline-hi);
+  background: var(--card);
+  color: var(--ink);
+  border-radius: var(--r-pill);
+  padding: 5.5px 11px;
+  font-size: 11.5px;
+  font-weight: 650;
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: 0 1px 2px rgba(20, 21, 26, 0.05);
+  transition: border-color 140ms ease, background 140ms ease, transform 110ms ease;
+}
+
+.exp-pill:hover {
+  border-color: var(--teal);
+  background: #f0fdfa;
+  transform: translateY(-1px);
+}
+
+.exp-pill.is-active {
+  background: var(--obsidian);
+  border-color: var(--obsidian);
+  color: var(--ink-inv);
+}
+
+.codon-legend {
+  margin: 0 0 8px;
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+
 .lab-toolbar {
   display: flex;
   flex-wrap: wrap;
@@ -1281,9 +1389,11 @@ h2 {
 
 @media (max-width: 680px) {
   .topbar { padding: 10px 14px 6px; gap: 6px; }
-  .brand-link { font-size: 10px; letter-spacing: 0.06em; gap: 7px; }
-  .brand-mark { width: 26px; height: 26px; }
-  .mode-switch-btn { padding: 4.5px 11px; font-size: 9.8px; }
+  .brand-link { font-size: 10px; letter-spacing: 0.05em; gap: 6px; }
+  .brand-mark { width: 25px; height: 25px; }
+  .topbar-controls { gap: 4px; }
+  .lang-toggle-btn { padding: 4.5px 8px; font-size: 9.6px; }
+  .mode-switch-btn { padding: 4.5px 9.5px; font-size: 9.6px; }
   .page { padding: 2px 14px 40px; }
   .hero-header { margin: 2px 0 9px; gap: 6px; }
   h1 { font-size: 22px; margin-bottom: 2px; }
@@ -1311,7 +1421,7 @@ h2 {
   .hud-title { font-size: 12.8px; }
   .hud-detail { font-size: 9.5px; white-space: normal; line-height: 1.32; }
   .hud-tools { justify-content: flex-start; gap: 4px; flex-wrap: nowrap; }
-  .hud-btn { padding: 5px 6.5px; font-size: 8.8px; letter-spacing: 0.03em; border-radius: 7px; }
+  .hud-btn { height: 24px; padding: 0 6.5px; font-size: 8.8px; letter-spacing: 0.03em; border-radius: 7px; }
   .pin-pill { font-size: 8.2px; padding: 2px 5.5px; }
   .pin-leader { width: 10px; }
 

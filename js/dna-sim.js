@@ -8,8 +8,8 @@
  *   06 · crispr     — SpCas9 PAM lock, 14-nt sgRNA R-loop, dual cleavage & HDR repair
  */
 
-import { BASE_META, computeGcPercent, findCrisprTarget, translateCodingSequence } from './biology.js?v=7.1';
-import { DUPLEX_N, DuplexPhysics, ProteinFolder, WormChainRibbon } from './biophysics.js?v=7.1';
+import { BASE_META, computeGcPercent, findCrisprTarget, translateCodingSequence } from './biology.js?v=8';
+import { DUPLEX_N, DuplexPhysics, ProteinFolder, WormChainRibbon } from './biophysics.js?v=8';
 
 const HELIX_RISE = 0.44;
 const HELIX_TWIST = (34.3 * Math.PI) / 180;
@@ -549,10 +549,12 @@ export class DnaSimulation {
         this.landmarks.push({
           id: 'mech-dsb',
           label: `⚠ Mechanical Snap (bp ${splitBp + 1})`,
-          x: midBreak[0],
+          x: midBreak[0] + 0.55,
           y: midBreak[1],
           z: midBreak[2],
           tone: 'alert',
+          side: 'right',
+          meta: { bp: splitBp + 1 },
         });
       }
     }
@@ -574,33 +576,56 @@ export class DnaSimulation {
 
     const gcPct = computeGcPercent(data.coding);
     const activeBp = dp.breakBp >= 0 ? dp.breakBp : (selectedBp >= 0 ? selectedBp : Math.floor(N * 0.5));
-    let maxOpenIdx = 17;
     let maxOpen = 0;
     let annealPeak = 0;
+    let openWSum = 0;
+    let openXSum = 0;
+    let openYSum = 0;
+    let openZSum = 0;
     for (let i = 0; i < N; i++) {
-      if (dp.open[i] > maxOpen) { maxOpen = dp.open[i]; maxOpenIdx = i; }
+      const oi = dp.open[i];
+      if (oi > maxOpen) maxOpen = oi;
       if (dp.annealFlash[i] > annealPeak) annealPeak = dp.annealFlash[i];
+      if (oi > 0.25) {
+        const w = oi * oi;
+        const oo = i * 3;
+        // Anchor smoothly to the outer-right rim of the open bubble so pins never jump between rungs
+        const rimX = Math.max(dp.strandA[oo], dp.strandB[oo]);
+        openWSum += w;
+        openXSum += rimX * w;
+        openYSum += dp.center[oo + 1] * w;
+        openZSum += dp.center[oo + 2] * w;
+      }
     }
 
     if (mode === 'supercoil') {
       const midO = 18 * 3;
-      const grO = 10 * 3;
+      const grO = 9 * 3;
       if (dp.breakBp < 0) {
         this.landmarks.push({
           id: 'coil-form',
           label: Math.abs(dp.writhe) > 0.12
             ? (dp.sigma > 0 ? 'Left-Handed Plectoneme' : 'Right-Handed Plectoneme')
             : 'Right-Handed B-DNA',
-          x: dp.strandA[midO],
-          y: dp.strandA[midO + 1],
-          z: dp.strandA[midO + 2],
+          x: Math.max(dp.strandA[midO], dp.strandB[midO]),
+          y: dp.center[midO + 1],
+          z: dp.center[midO + 2],
           tone: 'cyan',
+          side: 'right',
         });
       }
       this.landmarks.push(
         dp.topoTimer > 0.05
-          ? { id: 'topo', label: 'Topo II Gate', x: 0, y: 0.4, z: 0, tone: 'teal' }
-          : { id: 'groove', label: 'Major / Minor Groove', x: dp.strandB[grO], y: dp.strandB[grO + 1], z: dp.strandB[grO + 2], tone: 'teal' }
+          ? { id: 'topo', label: 'Topo II Gate', x: -1.1, y: 0.4, z: 0, tone: 'teal', side: 'left' }
+          : {
+              id: 'groove',
+              label: 'Major / Minor Groove',
+              x: Math.min(dp.strandA[grO], dp.strandB[grO]),
+              y: dp.center[grO + 1],
+              z: dp.center[grO + 2],
+              tone: 'teal',
+              side: 'left',
+            }
       );
       this.telemetry = {
         activeBp,
@@ -623,25 +648,26 @@ export class DnaSimulation {
         crisprPhase: 'scan',
       };
     } else {
-      const moO = maxOpenIdx * 3;
-      const gcO = 4 * 3;
-      if (maxOpen > 0.35 && dp.breakBp < 0) {
+      const gcO = 5 * 3;
+      if (maxOpen > 0.35 && openWSum > 1e-4 && dp.breakBp < 0) {
         this.landmarks.push({
           id: 'at-bubble',
           label: 'A=T Bubble (2 H-Bonds)',
-          x: dp.strandA[moO],
-          y: dp.strandA[moO + 1],
-          z: dp.strandA[moO + 2],
+          x: openXSum / openWSum,
+          y: openYSum / openWSum,
+          z: openZSum / openWSum,
           tone: 'alert',
+          side: 'right',
         });
       }
       this.landmarks.push({
         id: 'gc-clamp',
         label: 'G≡C Clamp (3 H-Bonds)',
-        x: dp.strandB[gcO],
-        y: dp.strandB[gcO + 1],
-        z: dp.strandB[gcO + 2],
+        x: Math.min(dp.strandA[gcO], dp.strandB[gcO]),
+        y: dp.center[gcO + 1],
+        z: dp.center[gcO + 2],
         tone: 'teal',
+        side: 'left',
       });
       const pcrLabel = dp.breakBp >= 0
         ? 'Mechanical Shear Break (DSB)'
@@ -1023,12 +1049,12 @@ export class DnaSimulation {
     drawSubstrateInflux(r, 0, forkY + 0.16, 0, time, 5, [0.98, 0.56, 0.22]);
     r.setSdfCutaway(0, forkY + 0.1, 0, 2.25 * xRayBlend, xRayBlend > 0.02);
 
-    this.landmarks.push({ id: 'helicase', label: 'Hexameric Helicase', x: 0, y: forkY + 0.55, z: 0.2, tone: 'teal' });
+    this.landmarks.push({ id: 'helicase', label: 'Hexameric Helicase', x: 0.7, y: forkY + 0.55, z: 0.2, tone: 'teal', side: 'right' });
     if (leadPolPos) {
-      this.landmarks.push({ id: 'leading', label: 'Leading 5′→3′', x: leadPolPos[0], y: leadPolPos[1] - 0.35, z: leadPolPos[2], tone: 'gold' });
+      this.landmarks.push({ id: 'leading', label: 'Leading 5′→3′', x: leadPolPos[0], y: leadPolPos[1] - 0.35, z: leadPolPos[2], tone: 'gold', side: 'left' });
     }
     if (lagPolPos) {
-      this.landmarks.push({ id: 'okazaki', label: 'Okazaki Lagging', x: lagPolPos[0], y: lagPolPos[1] - 0.35, z: lagPolPos[2], tone: 'cyan' });
+      this.landmarks.push({ id: 'okazaki', label: 'Okazaki Lagging', x: lagPolPos[0], y: lagPolPos[1] - 0.35, z: lagPolPos[2], tone: 'cyan', side: 'right' });
     }
 
     this.lastReplicateSnapshot = {
@@ -1246,10 +1272,10 @@ export class DnaSimulation {
     drawSubstrateInflux(r, duplexX + 0.42, polY - 0.15, 0.15, time, 5, [0.22, 0.88, 1.0]);
     r.setSdfCutaway(duplexX + 0.45, polY - 0.12, 0.18, 2.38 * xRayBlend, xRayBlend > 0.02);
 
-    this.landmarks.push({ id: 'hybrid', label: 'DNA–RNA Hybrid (U=A)', x: duplexX + 0.45, y: polY - 0.15, z: 0.3, tone: 'cyan' });
+    this.landmarks.push({ id: 'hybrid', label: 'DNA–RNA Hybrid (U=A)', x: duplexX - 0.55, y: polY - 0.15, z: 0.3, tone: 'cyan', side: 'left' });
     if (mrnaPts.length > 6) {
       const tp = mrnaPts[2];
-      this.landmarks.push({ id: 'mrna-tail', label: '5′ Verlet mRNA Tail', x: tp[0], y: tp[1], z: tp[2], tone: 'teal' });
+      this.landmarks.push({ id: 'mrna-tail', label: '5′ Verlet mRNA Tail', x: tp[0], y: tp[1], z: tp[2], tone: 'teal', side: 'right' });
     }
 
     const transcribed = Math.max(0, Math.min(N, Math.floor(polBp + 0.5)));
@@ -1512,13 +1538,13 @@ export class DnaSimulation {
       const sIdx = this.folder.stickyResidues.includes(6) ? 6 : this.folder.stickyResidues[0];
       const sp = sidechainPos[sIdx] || sidechainPos[Math.max(0, n - 1)];
       const sCode = codons[sIdx] ? `${codons[sIdx].code}${sIdx + 1}` : 'Val';
-      this.landmarks.push({ id: 'sticky', label: `⚠ ${sCode} Sticky Patch`, x: sp[0], y: sp[1], z: sp[2], tone: 'alert' });
+      this.landmarks.push({ id: 'sticky', label: `⚠ ${sCode} Sticky Patch`, x: sp[0], y: sp[1], z: sp[2], tone: 'alert', side: 'right', meta: { code: sCode } });
     } else if (sidechainPos.length > 0) {
       const midR = Math.floor(sidechainPos.length * 0.4);
       const mp = sidechainPos[midR];
-      this.landmarks.push({ id: 'helix', label: 'Right-Handed α-Helix', x: mp[0], y: mp[1], z: mp[2], tone: 'cyan' });
+      this.landmarks.push({ id: 'helix', label: 'Right-Handed α-Helix', x: mp[0], y: mp[1], z: mp[2], tone: 'cyan', side: 'right' });
     }
-    this.landmarks.push({ id: 'decode', label: '40S Decoding (A→P→E)', x: 0.0, y: -0.35, z: 0.25, tone: 'gold' });
+    this.landmarks.push({ id: 'decode', label: '40S Decoding (A→P→E)', x: -0.95, y: -0.35, z: 0.25, tone: 'gold', side: 'left' });
 
     const activeAa = codons[activeCodonIdx];
     const patchNote = this.folder.stickyPatch ? ' · ⚠ Sticky Patch' : '';
@@ -1763,19 +1789,21 @@ export class DnaSimulation {
     this.landmarks.push({
       id: 'pam',
       label: target.pamFound ? `PAM 5′-${target.pamSeq}-3′` : 'PAM Mismatch',
-      x: 0.95,
+      x: 1.15,
       y: pamY,
       z: 0.3,
       tone: 'gold',
+      side: 'right',
+      meta: { pamFound: target.pamFound, pamSeq: target.pamSeq },
     });
     if (hdrP > 0.18 && hdrPts.length > 0) {
       const hp = hdrPts[Math.floor(hdrPts.length * 0.5)].hPt;
-      this.landmarks.push({ id: 'hdr', label: 'HDR Donor Template', x: hp[0], y: hp[1], z: hp[2], tone: 'teal' });
+      this.landmarks.push({ id: 'hdr', label: 'HDR Donor Template', x: hp[0], y: hp[1], z: hp[2], tone: 'teal', side: 'left' });
     } else if (cutP > 0.15) {
-      this.landmarks.push({ id: 'dsb', label: 'HNH + RuvC Cut (DSB)', x: -0.3, y: cutY, z: 0.3, tone: 'alert' });
+      this.landmarks.push({ id: 'dsb', label: 'HNH + RuvC Cut (DSB)', x: -0.95, y: cutY, z: 0.3, tone: 'alert', side: 'left' });
     } else if (sgPts.length > 0) {
       const sp = sgPts[Math.floor(sgPts.length * 0.5)];
-      this.landmarks.push({ id: 'rloop', label: '14-nt sgRNA R-Loop', x: sp[0], y: sp[1], z: sp[2], tone: 'cyan' });
+      this.landmarks.push({ id: 'rloop', label: '14-nt sgRNA R-Loop', x: sp[0], y: sp[1], z: sp[2], tone: 'cyan', side: 'left' });
     }
 
     const crisprPhase = !target.pamFound

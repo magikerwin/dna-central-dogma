@@ -3,11 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>DNA-SIM v7 — Inside DNA: Interactive 3D Visual Story · Kerwin Studio</title>
+  <title>DNA-SIM v8 — Inside DNA: Interactive 3D Visual Story · Kerwin Studio</title>
   <meta name="description" content="A calm, interactive 3D visual story showing how DNA packs, unzips, copies, folds—and how CRISPR fixes a single-letter typo—plus a full 60 FPS WebGL2 biophysical lab." />
   <link rel="icon" type="image/svg+xml" href="assets/logo.svg" />
-  <link rel="stylesheet" href="css/tokens.css?v=7.1" />
-  <link rel="stylesheet" href="css/style.css?v=7.1" />
+  <link rel="stylesheet" href="css/tokens.css?v=8" />
+  <link rel="stylesheet" href="css/style.css?v=8" />
 </head>
 <body class="is-story-view">
   <header class="topbar">
@@ -18,9 +18,12 @@
       <span>KERWIN <span class="brand-slash">/</span> <span class="brand-slug">DNA-SIM</span></span>
     </a>
 
-    <div class="mode-switch" role="group" aria-label="View mode">
-      <button type="button" class="mode-switch-btn is-active" id="mode-story-btn" data-ui-mode="story" aria-pressed="true">Story</button>
-      <button type="button" class="mode-switch-btn" id="mode-lab-btn" data-ui-mode="lab" aria-pressed="false">Lab</button>
+    <div class="topbar-controls">
+      <button type="button" class="lang-toggle-btn" id="lang-toggle-btn" title="切換為繁體中文" aria-label="Switch language">繁中</button>
+      <div class="mode-switch" role="group" aria-label="View mode">
+        <button type="button" class="mode-switch-btn is-active" id="mode-story-btn" data-ui-mode="story" aria-pressed="true">Story</button>
+        <button type="button" class="mode-switch-btn" id="mode-lab-btn" data-ui-mode="lab" aria-pressed="false">Lab</button>
+      </div>
     </div>
   </header>
 
@@ -30,8 +33,8 @@
       <div class="hero-header">
         <div class="hero-title-group">
           <h1 id="hero-heading">Inside DNA</h1>
-          <p class="hero-sub">
-            Watch how a 4-letter molecule packs, copies, folds—and how one typo is cured in 3D.
+          <p class="hero-sub" id="hero-sub">
+            Follow one molecule from tight coils to a 1-letter genetic typo—and watch CRISPR cure it live in 3D.
           </p>
         </div>
 
@@ -50,22 +53,22 @@
       <div class="chapter-bar-wrap lab-only">
         <div class="selector-container" role="tablist" aria-label="Biophysical Simulation Modes">
           <button type="button" class="tab-btn is-active" role="tab" aria-selected="true" data-chapter="0">
-            <span class="tab-num">01</span><span>Twist</span>
+            <span class="tab-num">01</span><span class="tab-label">Twist</span>
           </button>
           <button type="button" class="tab-btn" role="tab" aria-selected="false" data-chapter="1">
-            <span class="tab-num">02</span><span>Melt</span>
+            <span class="tab-num">02</span><span class="tab-label">Melt</span>
           </button>
           <button type="button" class="tab-btn" role="tab" aria-selected="false" data-chapter="2">
-            <span class="tab-num">03</span><span>Copy</span>
+            <span class="tab-num">03</span><span class="tab-label">Copy</span>
           </button>
           <button type="button" class="tab-btn" role="tab" aria-selected="false" data-chapter="3">
-            <span class="tab-num">04</span><span class="keep-case">mRNA</span>
+            <span class="tab-num">04</span><span class="tab-label keep-case">mRNA</span>
           </button>
           <button type="button" class="tab-btn" role="tab" aria-selected="false" data-chapter="4">
-            <span class="tab-num">05</span><span>Fold</span>
+            <span class="tab-num">05</span><span class="tab-label">Fold</span>
           </button>
           <button type="button" class="tab-btn" role="tab" aria-selected="false" data-chapter="5">
-            <span class="tab-num">06</span><span>CRISPR</span>
+            <span class="tab-num">06</span><span class="tab-label">CRISPR</span>
           </button>
         </div>
       </div>
@@ -74,8 +77,8 @@
       <div class="stage-module" id="stage-module">
         <div class="stage-bezel-top">
           <div class="hud-badge">
-            <p class="hud-kicker" id="hud-kicker">Helix Twist → 3D Loops · Topo II Unwind</p>
-            <p class="hud-title" id="hud-title">1. Packing 2 Meters Into a Tiny Cell</p>
+            <p class="hud-kicker" id="hud-kicker">Twist → 3D Loops · Untangle</p>
+            <p class="hud-title" id="hud-title">1. How 2 Meters of DNA Fits in One Cell</p>
             <div class="hud-detail lab-only" id="hud-detail">Topological B-DNA · σ +0.000 · ΔLk +0.00</div>
           </div>
 
@@ -103,7 +106,7 @@
           <p class="caption-line">
             <span class="caption-tag" id="caption-tag">THE PUZZLE</span>
             <span class="caption-text" id="caption-text">
-              Each cell fits 2 meters of DNA into a microscopic core. Over-twist the strand and it buckles cleanly into tight 3D loops.
+              Every cell packs 2 meters of DNA into a microscopic core. Twist it too tight and it buckles cleanly into compact 3D loops.
             </span>
           </p>
           <span class="caption-step" id="caption-step">ACT I · 1/7</span>
@@ -136,7 +139,7 @@
           <!-- Lab Mode 01: Supercoil Torque Deck -->
           <div class="deck-panel lab-deck" id="deck-supercoil">
             <div class="control-slider-group">
-              <span class="slider-label">Torque σ</span>
+              <span class="slider-label" id="torque-slider-label">Torque σ</span>
               <input type="range" id="sigma-slider" class="scrubber" min="-140" max="160" value="0" aria-label="Supercoiling density sigma" />
               <span class="time-readout" id="sigma-readout">+0.000</span>
             </div>
@@ -149,7 +152,7 @@
           <!-- Lab Mode 02: Thermal Melting & PCR Deck -->
           <div class="deck-panel lab-deck" id="deck-melt">
             <div class="control-slider-group">
-              <span class="slider-label">Temp</span>
+              <span class="slider-label" id="temp-slider-label">Temp</span>
               <input type="range" id="temp-slider" class="scrubber is-temp" min="20" max="98" value="37" aria-label="Temperature in Celsius" />
               <span class="time-readout" id="temp-readout">37°C</span>
             </div>
@@ -189,9 +192,9 @@
       <div class="story-explore-bar story-only">
         <button type="button" class="explore-card" id="open-lab-card-btn">
           <div class="explore-card-copy">
-            <span class="explore-kicker">HANDS-ON SANDBOX</span>
-            <strong>Open Interactive Lab &amp; Edit Live DNA</strong>
-            <span>Control torque, heat, PCR cycles, optical tweezers, and mutate 36 real bases.</span>
+            <span class="explore-kicker" id="explore-kicker">HANDS-ON SANDBOX</span>
+            <strong id="explore-title">Open Interactive Lab &amp; Edit Live DNA</strong>
+            <span id="explore-desc">Control torque, heat, PCR cycles, optical tweezers, and mutate 36 real bases.</span>
           </div>
           <span class="explore-arrow" aria-hidden="true">→</span>
         </button>
@@ -202,13 +205,21 @@
     <section class="section-block lab-only" id="lab-section" aria-labelledby="lab-heading">
       <div class="section-head">
         <div>
-          <p class="section-kicker">02 · LIVE 36-BP SEQUENCE &amp; MUTATION LAB</p>
+          <p class="section-kicker" id="lab-kicker">02 · LIVE 36-BP SEQUENCE &amp; MUTATION LAB</p>
           <h2 id="lab-heading">Edit Real Genes Live in 3D</h2>
         </div>
-        <p class="section-note">Tap any DNA base across 12 codons—melting stability, RNA, and 3D protein folding react immediately.</p>
+        <p class="section-note" id="lab-note">Tap any DNA base across 12 codons—melting stability, RNA, and 3D protein folding react immediately.</p>
       </div>
 
       <div class="lab-card">
+        <div class="quick-exp-bar" role="group" aria-label="One-tap 3D gene experiments">
+          <span class="quick-exp-label" id="quick-exp-label">1-TAP DEMOS:</span>
+          <button type="button" class="exp-pill" data-quick-exp="sickle">⚠ Sickle-Cell Patch (Fold)</button>
+          <button type="button" class="exp-pill" data-quick-exp="tata">🔥 A=T Eye Bubble (Melt)</button>
+          <button type="button" class="exp-pill" data-quick-exp="stop">✂ Early STOP Cut (Fold)</button>
+          <button type="button" class="exp-pill" data-quick-exp="crispr">🧬 Cure Typo (CRISPR)</button>
+        </div>
+
         <div class="lab-toolbar">
           <div class="preset-pills" role="group" aria-label="Gene presets">
             <button type="button" class="preset-btn is-active" data-preset="hemoglobin">HBB · β-Globin</button>
@@ -231,9 +242,10 @@
         </div>
 
         <p class="gene-note" id="gene-note"></p>
+        <p class="codon-legend" id="codon-legend">Top: DNA (tap to edit) · Mid: mRNA · Bottom: Amino Acid</p>
 
         <div class="codon-strip" id="codon-strip" aria-label="Interactive 12-codon sequence editor"></div>
-        <p class="strip-hint">Tap any A / T / G / C key to mutate · Try TATA · GC-Clamp at 72°C in Melt · Or Sickle-Cell A20T in Fold!</p>
+        <p class="strip-hint" id="strip-hint">Tap any A / T / G / C key above to cycle its base and watch the 3D molecule update live.</p>
       </div>
     </section>
 
@@ -241,8 +253,8 @@
     <details class="deep-dive-drawer" id="deep-dive-drawer">
       <summary class="deep-dive-summary">
         <div>
-          <span class="explore-kicker">UNDER THE HOOD</span>
-          <strong>How the Physics &amp; 3D Engine Work</strong>
+          <span class="explore-kicker" id="drawer-kicker">UNDER THE HOOD</span>
+          <strong id="drawer-summary-title">How the Physics &amp; 3D Engine Work</strong>
         </div>
         <span class="drawer-chevron" aria-hidden="true">▾</span>
       </summary>
@@ -252,30 +264,30 @@
         <section class="drawer-section" aria-labelledby="mech-heading">
           <div class="section-head">
             <div>
-              <p class="section-kicker">BIOPHYSICAL LAWS IN MOTION</p>
+              <p class="section-kicker" id="mech-kicker">BIOPHYSICAL LAWS IN MOTION</p>
               <h2 id="mech-heading">Real Physics Instead of Canned Keyframes</h2>
             </div>
-            <p class="section-note">Four foundational mechanisms solved live in every frame of the simulation.</p>
+            <p class="section-note" id="mech-note">Four foundational mechanisms solved live in every frame of the simulation.</p>
           </div>
 
           <div class="card-grid-2">
-            <article class="info-card">
+            <article class="info-card" data-drawer-card="0">
               <p class="card-kicker">CĂLUGĂREANU SUPERCOILING</p>
               <h3>Conservation of Linking Number (ΔLk = ΔTw + Wr)</h3>
               <p>
-                Over-winding right-handed B-DNA (σ &gt; 0) buckles into a left-handed plectoneme (Wr &gt; 0); under-winding (σ &lt; 0) forms a right-handed plectoneme (Wr &lt; 0) while easing duplex melting. A Bishop parallel-transport frame keeps base rungs orthogonal around every bend.
+                Over-winding right-handed B-DNA (σ &gt; 0) buckles into a left-handed plectoneme (Wr &gt; 0); under-winding (σ &lt; 0) forms a right-handed plectoneme (Wr &lt; 0) while easing duplex melting. Rapid over-plucking past ~1.5 nN snaps both backbones until DNA Ligase seals them.
               </p>
               <div class="metric-row">
                 <span class="metric-tag">σ ∈ [−0.14, +0.16]</span>
-                <span class="metric-tag">Topoisomerase II relax</span>
+                <span class="metric-tag">Topoisomerase II &amp; Ligase</span>
               </div>
             </article>
 
-            <article class="info-card">
+            <article class="info-card" data-drawer-card="1">
               <p class="card-kicker teal">POLAND-SCHERAGA MELTING</p>
               <h3>A=T Origin Bubbles vs. G≡C Thermal Clamps</h3>
               <p>
-                Each base pair runs a coupled neighbor-cooperative melting oscillator weighted by local hydrogen-bond count (2 for A=T, 3 for G≡C) and negative-supercoil torque shift. Cooling past 60°C triggers cyan re-annealing flashes as hydrogen bonds snap shut.
+                Each base pair runs a coupled neighbor-cooperative melting oscillator weighted by local hydrogen-bond count (2 for A=T, 3 for G≡C) and bending strain. Cooling past 60°C triggers cyan re-annealing flashes as hydrogen bonds snap shut.
               </p>
               <div class="metric-row">
                 <span class="metric-tag">A=T (2H · ~63°C)</span>
@@ -283,7 +295,7 @@
               </div>
             </article>
 
-            <article class="info-card">
+            <article class="info-card" data-drawer-card="2">
               <p class="card-kicker cobalt">α-HELICAL 3D FOLDING &amp; TWEEZERS</p>
               <h3>Continuous Ribbon &amp; Sickle-Cell Patch</h3>
               <p>
@@ -295,7 +307,7 @@
               </div>
             </article>
 
-            <article class="info-card">
+            <article class="info-card" data-drawer-card="3">
               <p class="card-kicker forest">CRISPR-CAS9 R-LOOP &amp; HDR SURGERY</p>
               <h3>PAM Lock, Dual Cleavage &amp; Live Repair</h3>
               <p>
@@ -313,14 +325,14 @@
         <section class="drawer-section" aria-labelledby="eng-heading">
           <div class="section-head">
             <div>
-              <p class="section-kicker">REAL-TIME GPU &amp; PHYSICS ARCHITECTURE</p>
+              <p class="section-kicker" id="eng-kicker">REAL-TIME GPU &amp; PHYSICS ARCHITECTURE</p>
               <h2 id="eng-heading">Built to Stay Smooth on Everyday Phones</h2>
             </div>
-            <p class="section-note">Zero third-party libraries, zero per-frame heap allocations, and pixel-exact WebGL2 depth.</p>
+            <p class="section-note" id="eng-note">Zero third-party libraries, zero per-frame heap allocations, and pixel-exact WebGL2 depth.</p>
           </div>
 
           <div class="card-grid-3">
-            <article class="info-card">
+            <article class="info-card" data-drawer-card="4">
               <p class="card-kicker">RAY-MARCHED SMOOTH-SDF</p>
               <h3>gl_FragDepth Cutaway Glass</h3>
               <p>
@@ -328,7 +340,7 @@
               </p>
             </article>
 
-            <article class="info-card">
+            <article class="info-card" data-drawer-card="5">
               <p class="card-kicker teal">ZERO-ALLOCATION SOLVERS</p>
               <h3>Sub-Stepped Float32Array Physics</h3>
               <p>
@@ -336,7 +348,7 @@
               </p>
             </article>
 
-            <article class="info-card">
+            <article class="info-card" data-drawer-card="6">
               <p class="card-kicker cobalt">CRYO-EM SUBSURFACE SHADING</p>
               <h3>Abyssal Optics in 5 Draw Calls</h3>
               <p>
@@ -350,11 +362,11 @@
   </main>
 
   <footer class="site-footer">
-    <span>DNA-SIM v7.1 · <span id="engine-readout">WEBGL2 · SDF</span> · <span id="fps-readout">60 FPS</span></span>
-    <span>Drag to orbit · Pinch to zoom · Space to play/pause</span>
+    <span>DNA-SIM v8 · <span id="engine-readout">WEBGL2 · SDF</span> · <span id="fps-readout">60 FPS</span></span>
+    <span id="footer-hints">Drag to orbit · Pinch to zoom · Space to play/pause</span>
     <a class="footer-link" href="https://magikerwin.github.io/" target="_blank" rel="noopener noreferrer">magikerwin.github.io ↗</a>
   </footer>
 
-  <script type="module" src="js/app.js?v=7.1"></script>
+  <script type="module" src="js/app.js?v=8"></script>
 </body>
 </html>
