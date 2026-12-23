@@ -9,7 +9,7 @@
  *     patch detection, and optical tweezer pulling.
  */
 
-import { BASE_META, translateCodingSequence } from './biology.js?v=2';
+import { BASE_META, translateCodingSequence } from './biology.js?v=3';
 
 export const DUPLEX_N = 36;
 export const PROTEIN_MAX = 12;
@@ -282,8 +282,8 @@ export class DuplexPhysics {
       if (nextOpen < 0.42) intact += this._hBondCounts[i];
       if (nextOpen > 0.45) openCount++;
 
-      if (i >= 11 && i <= 21) { cSum += nextOpen; cCnt++; }
-      if (i <= 5 || i >= N - 6) { eSum += nextOpen; eCnt++; }
+      if (i >= 11 && i <= 24) { cSum += nextOpen; cCnt++; }
+      if (i <= 8 || i >= N - 9) { eSum += nextOpen; eCnt++; }
     }
 
     this.intactHBonds = intact;
@@ -292,6 +292,8 @@ export class DuplexPhysics {
     this.endOpenAvg = eSum / Math.max(1, eCnt);
 
     // 5. Compute smooth 3D Centerline C(s) interpolating Straight -> Plectoneme Braid
+    // Right-handed B-DNA: positive supercoiling (σ > 0) forms a left-handed plectoneme,
+    // negative supercoiling (σ < 0) forms a right-handed plectoneme.
     const b = this.braidAmount;
     const archGain = 4.0 * b * (1.0 - b) * 1.85;
     const halfTwistSign = this.sigma >= 0 ? 1 : -1;
@@ -303,7 +305,7 @@ export class DuplexPhysics {
       const rSmooth = Math.sqrt(s * s + 0.026);
       const signSmooth = s / Math.sqrt(s * s + 0.018);
       const yBraid = 6.4 - 13.0 * rSmooth;
-      const phi = halfTwistSign * (0.95 + 1.35 * b) * Math.PI * rSmooth + time * 0.14 * b;
+      const phi = -halfTwistSign * (0.95 + 1.35 * b) * Math.PI * rSmooth + time * 0.14 * b;
       const radBraid = 2.48 * (0.42 + 0.58 * smoothstep(0.0, 0.28, Math.abs(s)));
       const xBraid = signSmooth * radBraid * Math.cos(phi);
       const zBraid = signSmooth * radBraid * Math.sin(phi);
@@ -518,6 +520,7 @@ export class ProteinFolder {
     this.codons = [];
     this._lastKey = '';
     this.activeCount = 0;
+    this._prevActiveCount = 0;
 
     // Optical tweezer interaction
     this.grabbedResidue = -1;
@@ -534,17 +537,21 @@ export class ProteinFolder {
 
   _resetPositions(codons) {
     this.codons = codons;
-    for (let i = 0; i < codons.length; i++) {
+    const total = codons.length;
+    for (let i = 0; i < total; i++) {
       const o = i * 3;
-      const ang = i * 1.15;
-      const rad = i < 2 ? 0.15 : 0.72;
+      // N-terminus (i=0) emerges highest; newest C-terminus (i=total-1) sits at 60S exit tunnel
+      const fromTunnel = total - 1 - i;
+      const ang = fromTunnel * 1.15;
+      const rad = fromTunnel < 2 ? 0.18 : 0.72;
       this.pos[o] = Math.cos(ang) * rad;
-      this.pos[o + 1] = 2.6 + i * 0.52;
+      this.pos[o + 1] = 2.65 + fromTunnel * 0.44;
       this.pos[o + 2] = Math.sin(ang) * rad;
       this.vel[o] = 0;
       this.vel[o + 1] = 0;
       this.vel[o + 2] = 0;
     }
+    this._prevActiveCount = 0;
   }
 
   setSequence(codingSeq) {
@@ -556,27 +563,24 @@ export class ProteinFolder {
     if (!prevKey || prevKey.length !== codingSeq.length) {
       this._resetPositions(data.codons);
     } else {
-      // Gentle energy kick when mutating live so the new fold visibly rearranges!
+      // Gentle energy kick when mutating live so the new fold visibly rearranges
       for (let i = 0; i < this.codons.length; i++) {
         if (prevKey.slice(i * 3, i * 3 + 3) !== codingSeq.slice(i * 3, i * 3 + 3)) {
           const o = i * 3;
-          this.vel[o] += (i % 2 === 0 ? 1 : -1) * 2.2;
-          this.vel[o + 1] += 1.6;
-          this.vel[o + 2] += 1.8;
+          this.vel[o] += (i % 2 === 0 ? 1 : -1) * 2.0;
+          this.vel[o + 1] += 1.4;
+          this.vel[o + 2] += 1.6;
         }
       }
     }
   }
 
-  /**
-   * Pulls all residues upward into an unfolded linear filament (optical tweezer pulse).
-   */
   unfoldPulse() {
     const n = this.activeCount || this.codons.length;
     for (let i = 0; i < n; i++) {
       const o = i * 3;
-      this.vel[o] += ((i % 2 === 0 ? 1 : -1) * 1.8);
-      this.vel[o + 1] += 3.8 + i * 0.35;
+      this.vel[o] += (i % 2 === 0 ? 1 : -1) * 1.8;
+      this.vel[o + 1] += 3.8 + (n - 1 - i) * 0.32;
       this.vel[o + 2] += Math.sin(i * 1.7) * 2.2;
     }
   }
@@ -595,15 +599,27 @@ export class ProteinFolder {
   }
 
   settleInstant(synthesizedCount, time = 1.0) {
-    for (let s = 0; s < 35; s++) {
+    this._resetPositions(this.codons);
+    this._prevActiveCount = synthesizedCount;
+    for (let i = 0; i < synthesizedCount; i++) {
+      const o = i * 3;
+      const fromTunnel = synthesizedCount - 1 - i;
+      const ang = fromTunnel * 1.15;
+      const rad = fromTunnel < 2 ? 0.16 : 0.72;
+      this.pos[o] = Math.cos(ang) * rad;
+      this.pos[o + 1] = 2.65 + fromTunnel * 0.44;
+      this.pos[o + 2] = Math.sin(ang) * rad;
+    }
+    for (let s = 0; s < 40; s++) {
       this.step(0.025, synthesizedCount, time + s * 0.025);
     }
   }
 
   step(dt, synthesizedCount, time) {
     const n = clamp(synthesizedCount, 0, this.codons.length);
-    this.activeCount = n;
     if (n === 0) {
+      this.activeCount = 0;
+      this._prevActiveCount = 0;
       this.deltaG = 0;
       this.rg = 0;
       this.hydroContacts.length = 0;
@@ -611,6 +627,36 @@ export class ProteinFolder {
       this.stickyPatch = false;
       return;
     }
+
+    // Smooth elongation: spawn each newly synthesized C-terminal residue right at the 60S tunnel exit
+    if (n > this._prevActiveCount) {
+      if (this._prevActiveCount === 0) {
+        for (let i = 0; i < n; i++) {
+          const o = i * 3;
+          const fromTunnel = n - 1 - i;
+          this.pos[o] = Math.cos(fromTunnel * 1.1) * (fromTunnel === 0 ? 0.05 : 0.45);
+          this.pos[o + 1] = 2.65 + fromTunnel * 0.50;
+          this.pos[o + 2] = Math.sin(fromTunnel * 1.1) * (fromTunnel === 0 ? 0.05 : 0.45);
+          this.vel[o] = 0; this.vel[o + 1] = 0; this.vel[o + 2] = 0;
+        }
+      } else {
+        for (let i = this._prevActiveCount; i < n; i++) {
+          const o = i * 3;
+          this.pos[o] = 0.0;
+          this.pos[o + 1] = 2.55;
+          this.pos[o + 2] = 0.0;
+          this.vel[o] = 0.0;
+          this.vel[o + 1] = 0.8;
+          this.vel[o + 2] = 0.0;
+        }
+        // Gently push previously extruded chain slightly upward to make room for incoming residue
+        for (let i = 0; i < this._prevActiveCount; i++) {
+          this.vel[i * 3 + 1] += 0.9;
+        }
+      }
+    }
+    this._prevActiveCount = n;
+    this.activeCount = n;
 
     const totalDt = clamp(dt, 0.004, 0.032);
     const subSteps = 12;
@@ -766,15 +812,17 @@ export class ProteinFolder {
     this.hydroContacts.length = 0;
     this.saltBridges.length = 0;
     let deltaG = -0.35 * n; // baseline conformational enthalpy estimate
-    let surfaceHydro = 0;
+    let strongHydroCount = 0;
+    let strongHydroPairs = 0;
     let sX = 0, sY = 0, sZ = 0;
 
     for (let i = 0; i < n; i++) {
       const aaI = this.codons[i];
       const oI = i * 3;
-      const distCom = Math.hypot(this.pos[oI] - comX, this.pos[oI + 1] - comY, this.pos[oI + 2] - comZ);
-      if (aaI.group === 'nonpolar' && aaI.hydrophobicity > 0.7 && distCom > 0.45) {
-        surfaceHydro++;
+      const extrudedI = this.pos[oI + 1] > 2.95;
+      const strongI = aaI.group === 'nonpolar' && aaI.hydrophobicity > 0.7 && extrudedI;
+      if (strongI) {
+        strongHydroCount++;
         sX += this.pos[oI]; sY += this.pos[oI + 1]; sZ += this.pos[oI + 2];
       }
       for (let j = i + 2; j < n; j++) {
@@ -789,6 +837,9 @@ export class ProteinFolder {
           this.hydroContacts.push([i, j]);
           deltaG -= 1.15;
         }
+        if (strongI && aaJ.group === 'nonpolar' && aaJ.hydrophobicity > 0.7 && this.pos[oJ + 1] > 2.95 && r < 2.35) {
+          strongHydroPairs++;
+        }
         if (aaI.charge * aaJ.charge < 0 && r < 2.35) {
           this.saltBridges.push([i, j]);
           deltaG -= 1.45;
@@ -796,15 +847,16 @@ export class ProteinFolder {
       }
     }
 
-    // Sickle-Cell Glu7 -> Val7 exposes excess surface hydrophobic Val/Leu patch!
-    this.stickyPatch = surfaceHydro >= 3;
-    if (surfaceHydro > 0) {
-      this.stickyCenter[0] = sX / surfaceHydro;
-      this.stickyCenter[1] = sY / surfaceHydro;
-      this.stickyCenter[2] = sZ / surfaceHydro;
+    // Sickle-Cell Glu7Val exposes excess surface hydrophobic Val/Leu patch to water,
+    // incurring a monomeric solvation free-energy penalty that drives HbS fiber aggregation.
+    this.stickyPatch = strongHydroCount >= 3 && strongHydroPairs >= 2;
+    if (strongHydroCount > 0) {
+      this.stickyCenter[0] = sX / strongHydroCount;
+      this.stickyCenter[1] = sY / strongHydroCount;
+      this.stickyCenter[2] = sZ / strongHydroCount;
     }
     if (this.stickyPatch) {
-      deltaG += 1.9; // destabilizing hydrophobic exposure penalty in aqueous solvent
+      deltaG += 1.55 * strongHydroCount;
     }
     this.deltaG = deltaG;
   }

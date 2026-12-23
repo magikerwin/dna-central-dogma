@@ -1,8 +1,8 @@
 /**
- * app.js — Interactive DNA-SIM v2 controller:
- *   - 5 biophysical modes with context-aware Instrument Deck
- *   - Direct 3D manipulation: pluck DNA strands / pull protein residues via Optical Tweezers
- *   - Smooth damped orbital camera + X-Ray Cryo-EM cutaway toggle
+ * app.js — Interactive DNA-SIM v3 controller:
+ *   - 5 biophysical modes with context-aware Instrument Deck & Full Tour choreography
+ *   - Smooth transitions: continuous Twist <-> Melt physics morph + Cryo-EM optical veil
+ *   - Native 2-finger pinch-in / pinch-out zooming + direct 3D strand pluck & Optical Tweezers
  *   - Live 36-bp (12-codon) mutation editor & deterministic window.__DNA_APP__ QA API
  */
 
@@ -13,12 +13,16 @@ import {
   SEQUENCE_PRESETS,
   analyzeMutations,
   translateCodingSequence,
-} from './biology.js?v=2';
-import { MolecularRenderer } from './gl-renderer.js?v=2';
-import { DnaSimulation } from './dna-sim.js?v=2';
+} from './biology.js?v=3';
+import { MolecularRenderer } from './gl-renderer.js?v=3';
+import { DnaSimulation } from './dna-sim.js?v=3';
+
+const MIN_CAM_DIST = 7.2;
+const MAX_CAM_DIST = 32.0;
 
 const canvas = document.getElementById('dna-canvas');
 const viewportWrap = document.getElementById('viewport-wrap');
+const stageVeil = document.getElementById('stage-veil');
 const fpsLabel = document.getElementById('fps-readout');
 const modeLabel = document.getElementById('engine-readout');
 
@@ -38,6 +42,7 @@ const resetCamBtn = document.getElementById('reset-cam-btn');
 
 // Mode selector
 const chapterBtns = Array.from(document.querySelectorAll('[data-chapter]'));
+const tourBtns = Array.from(document.querySelectorAll('[data-tour-toggle]'));
 
 // Context-aware deck panels
 const deckSupercoil = document.getElementById('deck-supercoil');
@@ -65,7 +70,6 @@ const nextBtn = document.getElementById('next-btn');
 const scrubber = document.getElementById('scrubber');
 const timeReadout = document.getElementById('time-readout');
 const speedBtns = Array.from(document.querySelectorAll('[data-speed]'));
-const autoTourBtn = document.getElementById('auto-tour-btn');
 const unfoldBtn = document.getElementById('unfold-btn');
 
 // Mutation Lab
@@ -84,17 +88,25 @@ if (modeLabel) {
   modeLabel.textContent = renderer.mode === 'webgl2' ? 'WEBGL2 · SDF' : '3D CANVAS';
 }
 
+function clamp(v, lo, hi) {
+  return v < lo ? lo : v > hi ? hi : v;
+}
+
 const state = {
   chapterIdx: 0,
   progress: 0.54,
+  tourPhase: 0.0,
+  tourTopoFired: false,
   playing: true,
   speed: 1.0,
-  autoTour: false, // keep user in selected biophysical instrument until they switch
+  autoTour: false,
   xRay: true,
+  xRayBlend: 1.0,
   simTime: 0.8,
   presetId: 'hemoglobin',
   codingSeq: SEQUENCE_PRESETS.hemoglobin.coding,
   selectedBp: -1,
+  transitionTimer: 0,
 
   // Smooth orbital camera
   camYaw: CHAPTERS[0].camera.yaw,
@@ -158,31 +170,92 @@ function syncDeckPanels() {
   unfoldBtn.style.display = id === 'translate' ? 'inline-flex' : 'none';
 }
 
-function setChapter(idx, resetProgress = false) {
+function syncTourButtons() {
+  tourBtns.forEach((btn) => {
+    btn.classList.toggle('is-on', state.autoTour);
+    btn.textContent = state.autoTour ? 'Tour: On' : 'Tour: Off';
+  });
+}
+
+/**
+ * Smoothly transitions between modes:
+ *  - Twist (0) <-> Melt (1): shares live DuplexPhysics molecule -> zero veil, continuous morph!
+ *  - All other transitions: smooth 210ms Cryo-EM optical veil crossfade + camera glide.
+ */
+function transitionToChapter(nextIdx, resetProgress = true, instant = false) {
+  const targetIdx = (nextIdx + CHAPTERS.length) % CHAPTERS.length;
+  const prevIdx = state.chapterIdx;
+  const isPhysicsMorph =
+    (prevIdx === 0 && targetIdx === 1) || (prevIdx === 1 && targetIdx === 0);
+
+  if (state.transitionTimer) {
+    clearTimeout(state.transitionTimer);
+    state.transitionTimer = 0;
+  }
+
+  if (instant || isPhysicsMorph || !stageVeil || prevIdx === targetIdx) {
+    if (stageVeil) stageVeil.classList.remove('is-fading');
+    applyChapterImmediate(targetIdx, resetProgress);
+    return;
+  }
+
+  // Smooth Cryo-EM optical crossfade
+  stageVeil.classList.add('is-fading');
+  state.transitionTimer = window.setTimeout(() => {
+    applyChapterImmediate(targetIdx, resetProgress);
+    state.transitionTimer = window.setTimeout(() => {
+      stageVeil.classList.remove('is-fading');
+      state.transitionTimer = 0;
+    }, 35);
+  }, 190);
+}
+
+function applyChapterImmediate(idx, resetProgress = true) {
   state.chapterIdx = (idx + CHAPTERS.length) % CHAPTERS.length;
   const ch = CHAPTERS[state.chapterIdx];
 
   if (resetProgress) {
-    state.progress = ch.id === 'translate' ? 0.88 : (ch.id === 'replicate' || ch.id === 'transcribe' ? 0.56 : 0.0);
+    if (ch.id === 'translate') {
+      state.progress = state.autoTour ? 0.08 : 0.88;
+      if (state.autoTour) sim.folder._prevActiveCount = 0;
+    } else if (ch.id === 'replicate' || ch.id === 'transcribe') {
+      state.progress = state.autoTour ? 0.08 : 0.54;
+      if (ch.id === 'transcribe') sim.mrnaTail.initialized = false;
+    } else {
+      state.progress = 0.0;
+    }
   }
+
+  state.tourPhase = 0.0;
+  state.tourTopoFired = false;
   state.selectedBp = -1;
   sim.folder.clearGrab();
   bpInspector.classList.remove('is-visible');
 
-  // Sensible biophysical defaults when jumping modes interactively
-  if (ch.id === 'melt' && sim.duplex.targetTempC < 40 && !sim.duplex.pcrCycling) {
-    sim.duplex.setTargetTemp(68);
-    tempSlider.value = '68';
-    tempReadout.textContent = '68°C';
-  }
-  if (ch.id !== 'melt') {
+  // Smooth biophysical handoffs between Twist <-> Melt -> Machinery
+  if (ch.id === 'melt') {
+    // Unwind any supercoiling smoothly when entering Melt so TATA bubbles open cleanly
+    sim.duplex.setTargetSigma(0.0);
+    sigmaSlider.value = '0';
+    sigmaReadout.textContent = '+0.000';
+    if (!state.autoTour && sim.duplex.targetTempC < 42 && !sim.duplex.pcrCycling) {
+      sim.duplex.setTargetTemp(72);
+      tempSlider.value = '72';
+      tempReadout.textContent = '72°C';
+    }
+  } else if (ch.id === 'supercoil') {
     sim.duplex.pcrCycling = false;
     pcrBtn.classList.remove('is-on');
     pcrBtn.setAttribute('aria-pressed', 'false');
-    if (ch.id === 'replicate') {
-      sim.duplex.setTargetSigma(0.0);
-      sim.duplex.setTargetTemp(37.0);
-    }
+    sim.duplex.setTargetTemp(37.0);
+    tempSlider.value = '37';
+    tempReadout.textContent = '37°C';
+  } else {
+    sim.duplex.pcrCycling = false;
+    pcrBtn.classList.remove('is-on');
+    pcrBtn.setAttribute('aria-pressed', 'false');
+    sim.duplex.setTargetSigma(0.0);
+    sim.duplex.setTargetTemp(37.0);
   }
 
   state.targetYaw = ch.camera.yaw;
@@ -322,17 +395,55 @@ function renderMutationLab() {
   state.lastActiveCodon = -1;
 }
 
-// ── Direct Manipulation: Pluck DNA Strands / Optical Tweezer Pull / Orbit ──
-let dragMode = 'none'; // 'orbit' | 'pluck' | 'tweezer'
+// ── Multi-Touch Pinch-to-Zoom + Direct 3D Pluck / Optical Tweezer / Orbit ──
+const activePointers = new Map();
+let dragMode = 'none'; // 'orbit' | 'pluck' | 'tweezer' | 'pinch'
 let dragMoved = false;
 let grabIndex = -1;
 let grabOrigin = [0, 0, 0];
 let grabScreenStart = [0, 0];
 let lastX = 0;
 let lastY = 0;
+let pinchStartSpan = 100;
+let pinchStartDist = 20;
 const projTmp = { x: 0, y: 0, depth: 0, visible: false };
 
+function getPinchSpan() {
+  const pts = Array.from(activePointers.values());
+  if (pts.length < 2) return 100;
+  return Math.max(20, Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y));
+}
+
+// Prevent iOS/Safari browser-level zoom when 2 fingers touch the 3D canvas
+canvas.addEventListener(
+  'touchmove',
+  (e) => {
+    if (e.touches.length >= 2) {
+      e.preventDefault();
+    }
+  },
+  { passive: false }
+);
+
 canvas.addEventListener('pointerdown', (e) => {
+  activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY, pointerType: e.pointerType });
+  try {
+    canvas.setPointerCapture(e.pointerId);
+  } catch (_) {}
+
+  // Two-finger pinch-in / pinch-out zoom!
+  if (activePointers.size === 2) {
+    sim.folder.clearGrab();
+    dragMode = 'pinch';
+    dragMoved = true;
+    grabIndex = -1;
+    pinchStartSpan = getPinchSpan();
+    pinchStartDist = state.targetDist;
+    return;
+  }
+
+  if (activePointers.size > 2) return;
+
   const rect = canvas.getBoundingClientRect();
   const lx = e.clientX - rect.left;
   const ly = e.clientY - rect.top;
@@ -342,7 +453,6 @@ canvas.addEventListener('pointerdown', (e) => {
   grabScreenStart[1] = ly;
   dragMoved = false;
 
-  // Hit-test nearest projected base pair or polypeptide residue
   let best = null;
   let bestDist = 32;
   for (let i = 0; i < sim.hitTargets.length; i++) {
@@ -372,11 +482,21 @@ canvas.addEventListener('pointerdown', (e) => {
     dragMode = 'orbit';
     grabIndex = -1;
   }
-  canvas.setPointerCapture(e.pointerId);
 });
 
 canvas.addEventListener('pointermove', (e) => {
-  if (dragMode === 'none') return;
+  if (!activePointers.has(e.pointerId)) return;
+  activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY, pointerType: e.pointerType });
+
+  if (activePointers.size >= 2 && dragMode === 'pinch') {
+    const currentSpan = getPinchSpan();
+    const ratio = pinchStartSpan / currentSpan;
+    state.targetDist = clamp(pinchStartDist * ratio, MIN_CAM_DIST, MAX_CAM_DIST);
+    if (!state.playing) renderOnce();
+    return;
+  }
+
+  if (dragMode === 'none' || activePointers.size !== 1) return;
   const dx = e.clientX - lastX;
   const dy = e.clientY - lastY;
   if (Math.abs(dx) > 2 || Math.abs(dy) > 2) dragMoved = true;
@@ -404,15 +524,26 @@ canvas.addEventListener('pointermove', (e) => {
   } else if (dragMode === 'orbit') {
     state.userOrbited = true;
     state.targetYaw -= dx * 0.0085;
-    if (e.pointerType !== 'touch') {
-      state.targetPitch = Math.max(-0.68, Math.min(0.75, state.targetPitch + dy * 0.0065));
-    }
+    state.targetPitch = clamp(state.targetPitch + dy * 0.0065, -0.72, 0.78);
   }
   if (!state.playing) renderOnce();
 });
 
-canvas.addEventListener('pointerup', (e) => {
-  if (!dragMoved) {
+function releasePointer(e) {
+  const wasSingle = activePointers.size === 1;
+  activePointers.delete(e.pointerId);
+
+  // Cleanly hand off from 2-finger pinch back to 1-finger orbit without camera jump
+  if (activePointers.size === 1) {
+    const rem = Array.from(activePointers.values())[0];
+    lastX = rem.x;
+    lastY = rem.y;
+    dragMode = 'orbit';
+    dragMoved = true;
+    return;
+  }
+
+  if (wasSingle && !dragMoved && dragMode !== 'pinch') {
     const rect = canvas.getBoundingClientRect();
     const lx = e.clientX - rect.left;
     const ly = e.clientY - rect.top;
@@ -443,23 +574,23 @@ canvas.addEventListener('pointerup', (e) => {
       bpInspector.classList.remove('is-visible');
     }
   }
-  if (dragMode === 'tweezer') sim.folder.clearGrab();
-  dragMode = 'none';
-  grabIndex = -1;
-});
 
-canvas.addEventListener('pointercancel', () => {
-  sim.folder.clearGrab();
-  dragMode = 'none';
-  grabIndex = -1;
-});
+  if (dragMode === 'tweezer') sim.folder.clearGrab();
+  if (activePointers.size === 0) {
+    dragMode = 'none';
+    grabIndex = -1;
+  }
+}
+
+canvas.addEventListener('pointerup', releasePointer);
+canvas.addEventListener('pointercancel', releasePointer);
 
 canvas.addEventListener(
   'wheel',
   (e) => {
     if (!e.ctrlKey && Math.abs(e.deltaY) < 4) return;
     e.preventDefault();
-    state.targetDist = Math.max(10.5, Math.min(30.0, state.targetDist + e.deltaY * 0.014));
+    state.targetDist = clamp(state.targetDist + e.deltaY * 0.015, MIN_CAM_DIST, MAX_CAM_DIST);
     if (!state.playing) renderOnce();
   },
   { passive: false }
@@ -467,7 +598,7 @@ canvas.addEventListener(
 
 // ── UI Button Bindings ──
 chapterBtns.forEach((btn, i) => {
-  btn.addEventListener('click', () => setChapter(i, true));
+  btn.addEventListener('click', () => transitionToChapter(i, true, false));
 });
 
 xRayBtn.addEventListener('click', () => {
@@ -478,12 +609,12 @@ xRayBtn.addEventListener('click', () => {
 });
 
 zoomInBtn.addEventListener('click', () => {
-  state.targetDist = Math.max(10.5, state.targetDist - 2.4);
+  state.targetDist = clamp(state.targetDist - 2.6, MIN_CAM_DIST, MAX_CAM_DIST);
   renderOnce();
 });
 
 zoomOutBtn.addEventListener('click', () => {
-  state.targetDist = Math.min(30.0, state.targetDist + 2.4);
+  state.targetDist = clamp(state.targetDist + 2.6, MIN_CAM_DIST, MAX_CAM_DIST);
   renderOnce();
 });
 
@@ -497,8 +628,9 @@ resetCamBtn.addEventListener('click', () => {
   renderOnce();
 });
 
-// Supercoil deck
 sigmaSlider.addEventListener('input', () => {
+  state.autoTour = false;
+  syncTourButtons();
   const s = Number(sigmaSlider.value) / 1000;
   sim.duplex.setTargetSigma(s);
   sigmaReadout.textContent = `${s >= 0 ? '+' : ''}${s.toFixed(3)}`;
@@ -515,8 +647,9 @@ topoBtn.addEventListener('click', () => {
 pluckCoilBtn.addEventListener('click', () => sim.duplex.pluckImpulse(17, 1.8));
 pluckMeltBtn.addEventListener('click', () => sim.duplex.pluckImpulse(17, 1.6));
 
-// Melt deck
 tempSlider.addEventListener('input', () => {
+  state.autoTour = false;
+  syncTourButtons();
   const t = Number(tempSlider.value);
   sim.duplex.pcrCycling = false;
   pcrBtn.classList.remove('is-on');
@@ -532,7 +665,6 @@ pcrBtn.addEventListener('click', () => {
   updateCaptionAndScrubber();
 });
 
-// Timeline deck
 function setPlaying(val) {
   state.playing = val;
   playBtn.textContent = val ? 'Pause' : 'Play';
@@ -541,8 +673,8 @@ function setPlaying(val) {
 }
 
 playBtn.addEventListener('click', () => setPlaying(!state.playing));
-prevBtn.addEventListener('click', () => setChapter(state.chapterIdx - 1, true));
-nextBtn.addEventListener('click', () => setChapter(state.chapterIdx + 1, true));
+prevBtn.addEventListener('click', () => transitionToChapter(state.chapterIdx - 1, true, false));
+nextBtn.addEventListener('click', () => transitionToChapter(state.chapterIdx + 1, true, false));
 
 scrubber.addEventListener('input', () => {
   state.progress = Number(scrubber.value) / 1000;
@@ -558,17 +690,20 @@ speedBtns.forEach((btn) => {
   });
 });
 
-autoTourBtn.addEventListener('click', () => {
-  state.autoTour = !state.autoTour;
-  autoTourBtn.classList.toggle('is-on', state.autoTour);
-  autoTourBtn.textContent = state.autoTour ? 'Tour: On' : 'Tour: Off';
+tourBtns.forEach((btn) => {
+  btn.addEventListener('click', () => {
+    state.autoTour = !state.autoTour;
+    state.tourPhase = 0.0;
+    state.tourTopoFired = false;
+    if (state.autoTour && !state.playing) setPlaying(true);
+    syncTourButtons();
+  });
 });
 
 unfoldBtn.addEventListener('click', () => {
   sim.folder.unfoldPulse();
 });
 
-// Sequence presets
 presetBtns.forEach((btn) => {
   btn.addEventListener('click', () => {
     state.presetId = btn.dataset.preset;
@@ -602,9 +737,51 @@ window.addEventListener('keydown', (e) => {
     e.preventDefault();
     setPlaying(!state.playing);
   } else if (e.key >= '1' && e.key <= '5') {
-    setChapter(Number(e.key) - 1, true);
+    transitionToChapter(Number(e.key) - 1, true, false);
   }
 });
+
+// ── Full-Tour Continuous Choreography across All 5 Modes ──
+function stepFullTour(dt) {
+  const ch = CHAPTERS[state.chapterIdx];
+  if (ch.id === 'supercoil') {
+    state.tourPhase += (dt * state.speed) / 9.5;
+    if (state.tourPhase < 0.56) {
+      const targetS = 0.14 * Math.sin((state.tourPhase / 0.56) * Math.PI * 0.5);
+      sim.duplex.setTargetSigma(targetS);
+      sigmaSlider.value = String(Math.round(targetS * 1000));
+      sigmaReadout.textContent = `${targetS >= 0 ? '+' : ''}${targetS.toFixed(3)}`;
+    } else if (!state.tourTopoFired) {
+      state.tourTopoFired = true;
+      sim.duplex.triggerTopoisomerase();
+      sigmaSlider.value = '0';
+      sigmaReadout.textContent = '+0.000';
+    }
+    if (state.tourPhase >= 1.0) {
+      // Morph directly into Melt (zero veil, same live 36-bp duplex!)
+      transitionToChapter(1, true, false);
+    }
+    updateCaptionAndScrubber();
+  } else if (ch.id === 'melt') {
+    state.tourPhase += (dt * state.speed) / 9.5;
+    let targetT = 37;
+    if (state.tourPhase < 0.42) {
+      targetT = 37 + (74 - 37) * (state.tourPhase / 0.42);
+    } else if (state.tourPhase < 0.68) {
+      targetT = 74 + (94 - 74) * ((state.tourPhase - 0.42) / 0.26);
+    } else {
+      targetT = 94 - (94 - 50) * ((state.tourPhase - 0.68) / 0.32);
+    }
+    sim.duplex.setTargetTemp(targetT);
+    const rT = Math.round(sim.duplex.tempC);
+    tempSlider.value = String(rT);
+    tempReadout.textContent = `${rT}°C`;
+    if (state.tourPhase >= 1.0) {
+      transitionToChapter(2, true, false);
+    }
+    updateCaptionAndScrubber();
+  }
+}
 
 // ── Render Loop ──
 const eyeVec = [0, 0, 21];
@@ -612,13 +789,17 @@ const targetVec = [0, 0, 0];
 
 function renderFrame(dt) {
   const ch = CHAPTERS[state.chapterIdx];
-  const damp = 1 - Math.exp(-8.0 * Math.max(dt, 0.016));
+  const damp = 1 - Math.exp(-8.5 * Math.max(dt, 0.016));
   const autoDrift = state.userOrbited ? 0 : Math.sin(state.simTime * 0.34) * 0.14;
 
   state.camYaw += (state.targetYaw + autoDrift - state.camYaw) * damp;
   state.camPitch += (state.targetPitch - state.camPitch) * damp;
   state.camDist += (state.targetDist - state.camDist) * damp;
   state.camTargetY += (state.targetY - state.camTargetY) * damp;
+
+  // Smoothly open/close Cryo-EM X-Ray active-site cutaway
+  const targetXRay = state.xRay ? 1.0 : 0.0;
+  state.xRayBlend += (targetXRay - state.xRayBlend) * (1 - Math.exp(-9.5 * Math.max(dt, 0.016)));
 
   const cp = Math.cos(state.camPitch);
   eyeVec[0] = Math.sin(state.camYaw) * cp * state.camDist;
@@ -637,11 +818,10 @@ function renderFrame(dt) {
     dt,
     state.codingSeq,
     state.selectedBp,
-    state.xRay
+    state.xRayBlend
   );
   renderer.endFrame();
 
-  // Lightweight text-only DOM updates
   const detailLine = `${tel.enzyme} · ${tel.detail}`;
   if (detailLine !== state.lastDetail) {
     hudDetail.textContent = detailLine;
@@ -682,14 +862,41 @@ function tick(ts) {
   if (state.playing) {
     const ch = CHAPTERS[state.chapterIdx];
     state.simTime += dt * state.speed;
-    if (ch.id !== 'supercoil' && ch.id !== 'melt') {
+    if (ch.id === 'supercoil' || ch.id === 'melt') {
+      if (state.autoTour) {
+        stepFullTour(dt);
+      } else if (sim.duplex.pcrCycling || sim.duplex.topoTimer > 0) {
+        updateCaptionAndScrubber();
+      }
+    } else {
       state.progress += (dt * state.speed) / ch.durationSec;
       if (state.progress >= 1.0) {
-        if (state.autoTour) setChapter(state.chapterIdx + 1, true);
-        else state.progress = ch.id === 'translate' ? 0.88 : 0.0;
+        if (state.autoTour) {
+          state.progress = 1.0;
+          if (!state.transitionTimer) {
+            transitionToChapter(state.chapterIdx + 1, true, false);
+          }
+        } else if (!state.transitionTimer) {
+          // Smooth veil loop reset instead of jarring jump
+          state.progress = 1.0;
+          if (stageVeil) {
+            stageVeil.classList.add('is-fading');
+            state.transitionTimer = window.setTimeout(() => {
+              state.progress = 0.06;
+              if (ch.id === 'transcribe') sim.mrnaTail.initialized = false;
+              if (ch.id === 'translate') sim.folder._prevActiveCount = 0;
+              state.lastPct = -1;
+              updateCaptionAndScrubber();
+              state.transitionTimer = window.setTimeout(() => {
+                stageVeil.classList.remove('is-fading');
+                state.transitionTimer = 0;
+              }, 35);
+            }, 190);
+          } else {
+            state.progress = 0.06;
+          }
+        }
       }
-      updateCaptionAndScrubber();
-    } else if (sim.duplex.pcrCycling || sim.duplex.topoTimer > 0) {
       updateCaptionAndScrubber();
     }
   }
@@ -720,7 +927,7 @@ function syncLoopState() {
   }
 }
 
-// Deterministic QA & physics verification handle
+// Deterministic QA & physics verification API
 window.__DNA_APP__ = {
   setPreset(presetId) {
     state.presetId = presetId;
@@ -734,7 +941,7 @@ window.__DNA_APP__ = {
   setSupercoil(sigma, time = 1.4, topoActive = false) {
     setPlaying(false);
     state.simTime = time;
-    setChapter(0, false);
+    applyChapterImmediate(0, false);
     sim.duplex.setTargetSigma(sigma);
     sim.duplex.topoTimer = topoActive ? 1.0 : 0.0;
     if (topoActive) {
@@ -752,7 +959,7 @@ window.__DNA_APP__ = {
     setPlaying(false);
     state.simTime = time;
     if (presetId) this.setPreset(presetId);
-    setChapter(1, false);
+    applyChapterImmediate(1, false);
     sim.duplex.pcrCycling = false;
     sim.duplex.setTargetTemp(tempC);
     sim.duplex.settleInstant(time);
@@ -765,8 +972,9 @@ window.__DNA_APP__ = {
     setPlaying(false);
     state.simTime = simTime;
     state.xRay = xRay;
+    state.xRayBlend = xRay ? 1.0 : 0.0;
     xRayBtn.classList.toggle('is-xray-on', xRay);
-    setChapter(chapterIdx, false);
+    applyChapterImmediate(chapterIdx, false);
     state.progress = progress;
     if (CHAPTERS[chapterIdx].id === 'transcribe') {
       sim.mrnaTail.initialized = false;
@@ -790,6 +998,58 @@ window.__DNA_APP__ = {
     state.camDist = state.cssW < 520 ? ch.camera.dist * 1.15 : ch.camera.dist;
     state.camTargetY = ch.camera.targetY;
   },
+  // Dispatches real two-finger PointerEvents onto #dna-canvas to verify pinch-to-zoom end-to-end
+  testPinch(startSpan, endSpan) {
+    const rect = canvas.getBoundingClientRect();
+    const cx = rect.left + rect.width * 0.5;
+    const cy = rect.top + rect.height * 0.5;
+    const distBefore = state.targetDist;
+    const mk = (type, id, x, y) =>
+      new PointerEvent(type, {
+        bubbles: true,
+        cancelable: true,
+        pointerId: id,
+        pointerType: 'touch',
+        clientX: x,
+        clientY: y,
+      });
+    canvas.dispatchEvent(mk('pointerdown', 101, cx - startSpan * 0.5, cy));
+    canvas.dispatchEvent(mk('pointerdown', 102, cx + startSpan * 0.5, cy));
+    canvas.dispatchEvent(mk('pointermove', 101, cx - endSpan * 0.5, cy));
+    canvas.dispatchEvent(mk('pointermove', 102, cx + endSpan * 0.5, cy));
+    const distAfter = state.targetDist;
+    canvas.dispatchEvent(mk('pointerup', 101, cx - endSpan * 0.5, cy));
+    canvas.dispatchEvent(mk('pointerup', 102, cx + endSpan * 0.5, cy));
+    return { distBefore, distAfter };
+  },
+  // Computes exact signed chirality of the straight B-DNA backbone & braided plectoneme
+  getChiralityCheck() {
+    // 1. Straight B-DNA chirality via angular velocity around +Y: right-handed has (x*dz - z*dx) < 0 as y increases
+    const dp = sim.duplex;
+    let dnaSignSum = 0;
+    for (let i = 4; i < 30; i++) {
+      const o0 = i * 3, o1 = (i + 1) * 3;
+      const x0 = dp.strandA[o0] - dp.center[o0];
+      const z0 = dp.strandA[o0 + 2] - dp.center[o0 + 2];
+      const dx = (dp.strandA[o1] - dp.center[o1]) - x0;
+      const dz = (dp.strandA[o1 + 2] - dp.center[o1 + 2]) - z0;
+      dnaSignSum += x0 * dz - z0 * dx;
+    }
+    // 2. Plectoneme centerline chirality on ascending arm (i = 2..15)
+    let braidSignSum = 0;
+    for (let i = 2; i < 15; i++) {
+      const o0 = i * 3, o1 = (i + 1) * 3;
+      const x0 = dp.center[o0], z0 = dp.center[o0 + 2];
+      const dx = dp.center[o1] - x0, dz = dp.center[o1 + 2] - z0;
+      braidSignSum += x0 * dz - z0 * dx;
+    }
+    return {
+      dnaCrossY: dnaSignSum,        // < 0 => right-handed B-DNA!
+      braidCrossY: braidSignSum,    // > 0 => left-handed (σ > 0); < 0 => right-handed (σ < 0)
+      sigma: dp.sigma,
+      writhe: dp.writhe,
+    };
+  },
   getInfo() {
     return {
       mode: renderer.mode,
@@ -809,15 +1069,15 @@ window.__DNA_APP__ = {
       deltaG: sim.folder.deltaG,
       rg: sim.folder.rg,
       stickyPatch: sim.folder.stickyPatch,
+      targetDist: state.targetDist,
     };
   },
 };
 
-// Boot directly with an iconic slightly-supercoiled double helix
+// Boot smoothly with gently supercoiled B-DNA
 renderMutationLab();
-autoTourBtn.textContent = 'Tour: Off';
-autoTourBtn.classList.remove('is-on');
-setChapter(0, false);
+syncTourButtons();
+applyChapterImmediate(0, false);
 sim.duplex.setTargetSigma(0.095);
 sim.duplex.settleInstant(1.0);
 sigmaSlider.value = '95';

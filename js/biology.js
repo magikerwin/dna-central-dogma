@@ -124,8 +124,8 @@ export const SEQUENCE_PRESETS = {
   hemoglobin: {
     id: 'hemoglobin',
     label: 'HBB · β-Globin',
-    gene: 'Human HBB (Exon 1, Codons 1–12)',
-    note: 'Mutating base #20 (A → T) swaps hydrophilic Glu7 (−) for hydrophobic Val7, creating an exposed sticky patch that drives sickle-cell polymerization in Chapter 05.',
+    gene: 'Human HBB (NCBI Exon 1, Codons 1–12)',
+    note: 'c.20A>T (p.Glu7Val / mature β-globin Glu6Val) swaps charged hydrophilic Glu (−) for hydrophobic Val, raising monomeric ΔG and exposing the sickle-cell polymerization patch in Fold.',
     coding: 'ATGGTGCATCTGACTCCTGAGGAGAAGTCTGCCGTT',
     mutationPreset: {
       label: 'Inject Sickle-Cell (A20T)',
@@ -136,20 +136,20 @@ export const SEQUENCE_PRESETS = {
   tata: {
     id: 'tata',
     label: 'TATA · GC-Clamp',
-    gene: 'Origin / Promoter TATA Box Flanked by GC Clamps',
-    note: 'A 13-bp A=T core (2 H-bonds) sandwiched between G≡C clamps (3 H-bonds). Heat to ~70°C or underwind in Chapters 01–02 to pop open an eye-shaped melting bubble while both ends stay locked.',
-    coding: 'GCGCGCCCTATAAAATTTATAGCGCGCGCCGGCGGC',
+    gene: 'Symmetric Origin TATA Box (11 bp GC · 14 bp AT · 11 bp GC)',
+    note: 'A centered 14-bp A=T core (2 H-bonds) pinned by twin 11-bp G≡C clamps (3 H-bonds). Heat to ~72°C or underwind in Twist/Melt to pop open a centered eye-shaped denaturation bubble.',
+    coding: 'GCGCGCGCGCCTATAAAATTTATATGCGCGCGCGCC',
     mutationPreset: {
-      label: 'GC-Lock Center (A15G)',
-      index: 14,
+      label: 'GC-Lock Core (A18G)',
+      index: 17,
       base: 'G',
     },
   },
   gfp: {
     id: 'gfp',
     label: 'GFP · Chromophore',
-    gene: 'Aequorea victoria GFP (Core 12-Codon Motif)',
-    note: 'Encodes the Ser-Tyr-Gly chromophore triad at the heart of Green Fluorescent Protein. Injecting C18A introduces a premature UAA STOP codon.',
+    gene: 'Aequorea victoria GFP (N-Term + S65–Y66–G67 Chromophore Motif)',
+    note: 'Pairs the N-terminal start with the autocatalytic Ser-Tyr-Gly chromophore triad. Mutating C18A converts Tyr (UAC) into an Ochre STOP (UAA), truncating translation in Fold.',
     coding: 'ATGAGCAAGGGCTCTTACGGCGTGCAGTGCTTCAGC',
     mutationPreset: {
       label: 'Early STOP (C18A)',
@@ -160,8 +160,8 @@ export const SEQUENCE_PRESETS = {
   insulin: {
     id: 'insulin',
     label: 'INS · Insulin B',
-    gene: 'Human INS (B-Chain N-Terminal 12 Codons)',
-    note: 'Mature hormone helix governing cellular glucose uptake. C6T tests wobble-base redundancy—identical amino-acid chain and 3D fold despite a DNA edit.',
+    gene: 'Human INS (ATG + Mature B-Chain Residues 1–11)',
+    note: 'N-terminus of the mature human insulin B-chain. C6T (UUC → UUU) tests third-base wobble redundancy—both encode Phe with an identical 3D fold.',
     coding: 'ATGTTCGTGAACCAGCACCTGTGCGGCTCACACCTG',
     mutationPreset: {
       label: 'Silent Wobble (C6T)',

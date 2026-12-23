@@ -7,8 +7,8 @@
  *   05 · translate  — Smooth-SDF 80S Ribosome + live 3D ProteinFolder MD + Tweezers
  */
 
-import { BASE_META, computeGcPercent, translateCodingSequence } from './biology.js?v=2';
-import { DUPLEX_N, DuplexPhysics, ProteinFolder, WormChainRibbon } from './biophysics.js?v=2';
+import { BASE_META, computeGcPercent, translateCodingSequence } from './biology.js?v=3';
+import { DUPLEX_N, DuplexPhysics, ProteinFolder, WormChainRibbon } from './biophysics.js?v=3';
 
 const HELIX_RISE = 0.44;
 const HELIX_TWIST = (34.3 * Math.PI) / 180;
@@ -241,7 +241,7 @@ export class DnaSimulation {
     };
   }
 
-  buildScene(renderer, chapterId, progress, time, dt, codingSeq, selectedBp = -1, xRayEnabled = true) {
+  buildScene(renderer, chapterId, progress, time, dt, codingSeq, selectedBp = -1, xRayBlend = 1.0) {
     this.hitTargets.length = 0;
     const translated = translateCodingSequence(codingSeq);
 
@@ -257,29 +257,29 @@ export class DnaSimulation {
 
     switch (chapterId) {
       case 'supercoil':
-        this._buildSupercoilOrMelt(renderer, progress, time, translated, selectedBp, xRayEnabled, 'supercoil');
+        this._buildSupercoilOrMelt(renderer, progress, time, translated, selectedBp, xRayBlend, 'supercoil');
         break;
       case 'melt':
-        this._buildSupercoilOrMelt(renderer, progress, time, translated, selectedBp, xRayEnabled, 'melt');
+        this._buildSupercoilOrMelt(renderer, progress, time, translated, selectedBp, xRayBlend, 'melt');
         break;
       case 'replicate':
-        this._buildReplicate(renderer, progress, time, translated, selectedBp, xRayEnabled);
+        this._buildReplicate(renderer, progress, time, translated, selectedBp, xRayBlend);
         break;
       case 'transcribe':
-        this._buildTranscribe(renderer, progress, time, dt, translated, selectedBp, xRayEnabled);
+        this._buildTranscribe(renderer, progress, time, dt, translated, selectedBp, xRayBlend);
         break;
       case 'translate':
-        this._buildTranslate(renderer, progress, time, dt, translated, xRayEnabled);
+        this._buildTranslate(renderer, progress, time, dt, translated, xRayBlend);
         break;
       default:
-        this._buildSupercoilOrMelt(renderer, progress, time, translated, selectedBp, xRayEnabled, 'supercoil');
+        this._buildSupercoilOrMelt(renderer, progress, time, translated, selectedBp, xRayBlend, 'supercoil');
     }
 
     return this.telemetry;
   }
 
   // ── 01 · SUPERCOIL & 02 · MELT (Live 36-bp DuplexPhysics) ──
-  _buildSupercoilOrMelt(r, _p, time, data, selectedBp, xRayEnabled, mode) {
+  _buildSupercoilOrMelt(r, _p, time, data, selectedBp, xRayBlend, mode) {
     const N = data.coding.length;
     const dp = this.duplex;
     const ptsA = [];
@@ -337,7 +337,7 @@ export class DnaSimulation {
     // Summon Smooth-SDF Cryo-EM Topoisomerase II clamp during relaxation pulse
     if (dp.topoTimer > 0.02) {
       addSdfTopoisomerase(r, 0, 0, 0, time);
-      r.setSdfCutaway(0, 0, 0, 2.05, xRayEnabled);
+      r.setSdfCutaway(0, 0, 0, 2.05 * xRayBlend, xRayBlend > 0.02);
     }
 
     const gcPct = computeGcPercent(data.coding);
@@ -369,7 +369,7 @@ export class DnaSimulation {
   }
 
   // ── 03 · REPLICATION FORK (Smooth-SDF Cryo-EM Replisome + X-Ray Cutaway) ──
-  _buildReplicate(r, p, time, data, selectedBp, xRayEnabled) {
+  _buildReplicate(r, p, time, data, selectedBp, xRayBlend) {
     const N = data.coding.length;
     const forkBp = lerp(6.0, N - 3.5, p);
     const forkY = (forkBp - (N - 1) * 0.5) * HELIX_RISE;
@@ -402,7 +402,6 @@ export class DnaSimulation {
       const distBelow = forkBp - i;
       const open = smoothstep(-0.5, 5.4, distBelow);
 
-      // Blend live pluck wave displacement into fork strands!
       const uO = i * 3;
       const wx = this.duplex.uWave[uO];
       const wy = this.duplex.uWave[uO + 1] * 0.4;
@@ -412,13 +411,15 @@ export class DnaSimulation {
       const localRad = lerp(HELIX_RADIUS, 1.12, open);
       const theta = i * HELIX_TWIST + spin;
 
-      const pL = [-branchCenter + Math.cos(theta) * localRad + wx, y + wy, Math.sin(theta) * localRad + wz];
-      const pR = [branchCenter + Math.cos(theta + MINOR_GROOVE_ANGLE) * localRad + wx, y + wy, Math.sin(theta + MINOR_GROOVE_ANGLE) * localRad + wz];
+      // True right-handed B-DNA: (cos(theta), y, -sin(theta)) slopes '/' across the front
+      const pL = [-branchCenter + Math.cos(theta) * localRad + wx, y + wy, -Math.sin(theta) * localRad + wz];
+      const pR = [branchCenter + Math.cos(theta + MINOR_GROOVE_ANGLE) * localRad + wx, y + wy, -Math.sin(theta + MINOR_GROOVE_ANGLE) * localRad + wz];
       ptsParentL.push(pL);
       ptsParentR.push(pR);
 
-      const baseL = data.coding[i];
-      const baseR = data.template[i];
+      // Left parental strand is 3'->5' template so continuous 5'->3' leading daughter matches coding sequence
+      const baseL = data.template[i];
+      const baseR = data.coding[i];
       const metaL = BASE_META[baseL];
       const metaR = BASE_META[baseR];
       const isSelected = i === selectedBp;
@@ -432,8 +433,8 @@ export class DnaSimulation {
         const tipR = [lerp(pR[0], pL[0], fracR), y + wy, lerp(pR[2], pL[2], fracR)];
         drawHydrogenBonds(r, tipL, tipR, metaL.hBonds, smoothstep(0.02, 0.14, open), 0);
       } else {
-        const nL = [-branchCenter + Math.cos(theta + MINOR_GROOVE_ANGLE) * localRad + wx, y + wy, Math.sin(theta + MINOR_GROOVE_ANGLE) * localRad + wz];
-        const nR = [branchCenter + Math.cos(theta) * localRad + wx, y + wy, Math.sin(theta) * localRad + wz];
+        const nL = [-branchCenter + Math.cos(theta + MINOR_GROOVE_ANGLE) * localRad + wx, y + wy, -Math.sin(theta + MINOR_GROOVE_ANGLE) * localRad + wz];
+        const nR = [branchCenter + Math.cos(theta) * localRad + wx, y + wy, -Math.sin(theta) * localRad + wz];
 
         const leadBuilt = i <= leadFrontier;
         const fracL = 0.44 * metaL.lengthScale;
@@ -476,15 +477,15 @@ export class DnaSimulation {
         x: pL[0],
         y: pL[1],
         z: pL[2],
-        baseA: baseL,
-        baseB: baseR,
+        baseA: baseR,
+        baseB: baseL,
         hBonds: metaL.hBonds,
         codonIndex: Math.floor(i / 3),
       });
     }
 
-    drawSmoothBackbone(r, ptsParentL, 0.128, COL_BACKBONE_A, 0.05);
-    drawSmoothBackbone(r, ptsParentR, 0.128, COL_BACKBONE_B, 0.04);
+    drawSmoothBackbone(r, ptsParentL, 0.128, COL_BACKBONE_B, 0.05);
+    drawSmoothBackbone(r, ptsParentR, 0.128, COL_BACKBONE_A, 0.05);
     if (ptsNewL.length > 0) drawSmoothBackbone(r, ptsNewL, 0.128, COL_NEW_STRAND, 0.20);
 
     for (const chunk of okChunks) {
@@ -499,13 +500,12 @@ export class DnaSimulation {
       }
     }
 
-    // Ray-marched smooth-SDF Cryo-EM Replisome
     addSdfHelicase(r, 0, forkY + 0.16, 0, time, 0.96);
     if (leadPolPos) {
       addSdfDnaPolymerase(r, leadPolPos[0], leadPolPos[1], leadPolPos[2], -1, time);
       for (let f = 0; f < 3; f++) {
         const u = (time * 0.9 + f * 0.33) % 1.0;
-        const ch = data.template[Math.min(N - 1, Math.floor(leadFrontier) + f) % N];
+        const ch = data.coding[Math.min(N - 1, Math.floor(leadFrontier) + f) % N];
         const c = BASE_META[ch].rgb;
         r.addSphere(
           leadPolPos[0] - (1 - u) * 3.0,
@@ -518,14 +518,14 @@ export class DnaSimulation {
     if (lagPolPos) {
       addSdfDnaPolymerase(r, lagPolPos[0], lagPolPos[1], lagPolPos[2], 1, time + 1.4);
     }
-    r.setSdfCutaway(0, forkY + 0.1, 0, 2.25, xRayEnabled);
+    r.setSdfCutaway(0, forkY + 0.1, 0, 2.25 * xRayBlend, xRayBlend > 0.02);
 
     const copied = Math.max(0, Math.min(N, Math.floor(leadFrontier)));
     this.telemetry = {
       activeBp: copied,
       activeCodon: Math.min(data.codons.length - 1, Math.floor(copied / 3)),
       enzyme: 'Cryo-EM Helicase + 2× Pol III',
-      detail: `${copied}/${N} bp copied · ${okChunks.length} Okazaki fragment${okChunks.length === 1 ? '' : 's'}`,
+      detail: `${copied}/${N} bp copied (5′→3′) · ${okChunks.length} Okazaki fragment${okChunks.length === 1 ? '' : 's'}`,
       stickyPatch: false,
       deltaG: 0,
       rg: 0,
@@ -533,7 +533,7 @@ export class DnaSimulation {
   }
 
   // ── 04 · TRANSCRIPTION (Smooth-SDF RNA Pol II + Verlet mRNA Ribbon) ──
-  _buildTranscribe(r, p, time, dt, data, selectedBp, xRayEnabled) {
+  _buildTranscribe(r, p, time, dt, data, selectedBp, xRayBlend) {
     const N = data.coding.length;
     const polBp = lerp(4.0, N - 4.0, p);
     const polY = (polBp - (N - 1) * 0.5) * HELIX_RISE;
@@ -551,15 +551,16 @@ export class DnaSimulation {
       const bubble = Math.exp(-d * d);
       const theta = i * HELIX_TWIST + spin;
 
+      // True right-handed B-DNA: (cos(theta), y, -sin(theta))
       const pA = [
         Math.cos(theta) * HELIX_RADIUS * (1 - bubble * 0.32) - bubble * 1.62,
         y,
-        Math.sin(theta) * HELIX_RADIUS * (1 - bubble * 0.25),
+        -Math.sin(theta) * HELIX_RADIUS * (1 - bubble * 0.25),
       ];
       const pB = [
         Math.cos(theta + MINOR_GROOVE_ANGLE) * HELIX_RADIUS * (1 - bubble * 0.32) + bubble * 1.52,
         y,
-        Math.sin(theta + MINOR_GROOVE_ANGLE) * HELIX_RADIUS * (1 - bubble * 0.25),
+        -Math.sin(theta + MINOR_GROOVE_ANGLE) * HELIX_RADIUS * (1 - bubble * 0.25),
       ];
       ptsCoding.push(pA);
       ptsTemplate.push(pB);
@@ -586,9 +587,9 @@ export class DnaSimulation {
       if (i <= polBp + 0.4) {
         const age = polBp - i;
         if (age < 3.6) {
-          const peel = smoothstep(2.0, 3.6, age);
-          const mx = lerp(pB[0] - 1.15, pB[0] + 1.45, peel);
-          const mz = lerp(pB[2] + 0.24, pB[2] + 0.90, peel);
+          const peel = smoothstep(1.8, 3.6, age);
+          const mx = lerp(pB[0] - 1.08, pB[0] + 1.35, peel);
+          const mz = lerp(pB[2] + 0.24, pB[2] + 0.78, peel);
           hybridPts.push([mx, y, mz]);
           hybridBases.push({ pos: [mx, y, mz], target: pB, ch: data.mRNA[i], age });
         } else {
@@ -620,20 +621,14 @@ export class DnaSimulation {
       }
     }
 
-    // Update live Verlet WormChainRibbon for the exiting single-stranded mRNA tail
-    const anchorX = 1.92;
-    const anchorY = polY - 1.35;
-    const anchorZ = 0.85;
+    // Anchor Verlet mRNA tail seamlessly to exact hybrid exit point (zero sharp kink!)
+    const exitPt = hybridPts.length > 0 ? hybridPts[0] : [1.92, polY - 1.35, 0.85];
     if (tailBaseCount > 0) {
-      this.mrnaTail.update(tailBaseCount, anchorX, anchorY, anchorZ, dt, time);
+      this.mrnaTail.update(tailBaseCount, exitPt[0], exitPt[1], exitPt[2], dt, time);
       const tailPts = [];
       for (let t = 0; t < tailBaseCount; t++) {
         const o = t * 3;
         tailPts.push([this.mrnaTail.pos[o], this.mrnaTail.pos[o + 1], this.mrnaTail.pos[o + 2]]);
-      }
-      if (hybridPts.length > 0) {
-        const h0 = hybridPts[0];
-        r.addCylinder(h0[0], h0[1], h0[2], tailPts[0][0], tailPts[0][1], tailPts[0][2], 0.12, COL_MRNA_BACK[0], COL_MRNA_BACK[1], COL_MRNA_BACK[2], 0.28);
       }
       drawSmoothBackbone(r, tailPts, 0.118, COL_MRNA_BACK, 0.28);
       for (let t = 0; t < tailBaseCount; t++) {
@@ -645,9 +640,8 @@ export class DnaSimulation {
       }
     }
 
-    // Ray-marched smooth-SDF Cryo-EM RNA Polymerase II with X-ray cutaway exposing DNA–RNA hybrid
     addSdfRnaPolymerase(r, 0.08, polY, 0.0, time);
-    r.setSdfCutaway(0.18, polY, 0.12, 2.38, xRayEnabled);
+    r.setSdfCutaway(0.18, polY, 0.12, 2.38 * xRayBlend, xRayBlend > 0.02);
 
     const transcribed = Math.max(0, Math.min(N, Math.floor(polBp + 0.5)));
     const activeCodon = Math.min(data.codons.length - 1, Math.floor(Math.max(0, transcribed - 1) / 3));
@@ -656,7 +650,7 @@ export class DnaSimulation {
       activeBp: Math.max(0, transcribed - 1),
       activeCodon,
       enzyme: 'Cryo-EM RNA Pol II',
-      detail: `${transcribed}/${N} nt mRNA · Active ${codonObj ? codonObj.codon : '---'} · Verlet tail`,
+      detail: `${transcribed}/${N} nt 5′→3′ mRNA · Codon ${codonObj ? codonObj.codon : '---'} · Verlet tail`,
       stickyPatch: false,
       deltaG: 0,
       rg: 0,
@@ -664,7 +658,7 @@ export class DnaSimulation {
   }
 
   // ── 05 · TRANSLATION & LIVE FORCE-DIRECTED 3D PROTEIN FOLDING ──
-  _buildTranslate(r, p, time, dt, data, xRayEnabled) {
+  _buildTranslate(r, p, time, dt, data, xRayBlend) {
     const N = data.mRNA.length;
     const codons = data.codons;
     const numCodons = codons.length;
@@ -683,7 +677,6 @@ export class DnaSimulation {
     const subPhase = activeStep - Math.floor(activeStep);
     const hitStop = rawStep >= stopIdx && stopIdx < numCodons;
 
-    // Horizontal gently waving mRNA sliding through ribosome
     const baseSpacing = 0.50;
     const centerBase = activeStep * 3 + 1.0;
     const mrnaPts = [];
@@ -703,7 +696,7 @@ export class DnaSimulation {
     }
     drawSmoothBackbone(r, mrnaPts, 0.128, COL_MRNA_BACK, 0.24);
 
-    // Docking P, A, and E-site tRNAs
+    // Docking P, A, and E-site tRNAs (5'—E | P | A—3')
     const curCodon = codons[activeCodonIdx];
     const prevCodon = activeCodonIdx > 0 ? codons[activeCodonIdx - 1] : null;
     const nextCodon = activeCodonIdx + 1 < numCodons ? codons[activeCodonIdx + 1] : null;
@@ -720,7 +713,6 @@ export class DnaSimulation {
       drawTrna(r, lerp(-1.64, -4.0, exit), lerp(0.62, 2.7, exit), lerp(0.1, 1.15, exit), prevCodon.anticodon, null, false, lerp(0.08, 0.5, exit), 1.0 - exit * 0.72);
     }
 
-    // Live 3D ProteinFolder off-lattice Molecular Dynamics!
     const synthesizedCount = hitStop
       ? stopIdx
       : Math.max(2, Math.min(stopIdx, Math.floor(activeStep) + (subPhase > 0.40 ? 1 : 0)));
@@ -729,7 +721,6 @@ export class DnaSimulation {
     this.folder.step(dt, synthesizedCount, time);
 
     const fp = this.folder.pos;
-    // Draw covalent peptide chain & residues
     for (let k = 0; k < synthesizedCount; k++) {
       const aa = codons[k];
       const o = k * 3;
@@ -753,27 +744,23 @@ export class DnaSimulation {
       });
     }
 
-    // Bioluminescent hydrophobic-core contact filaments (amber-gold)
     for (let c = 0; c < this.folder.hydroContacts.length; c++) {
       const [i, j] = this.folder.hydroContacts[c];
       const oI = i * 3, oJ = j * 3;
       r.addCylinder(fp[oI], fp[oI + 1], fp[oI + 2], fp[oJ], fp[oJ + 1], fp[oJ + 2], 0.036, 0.98, 0.78, 0.16, 0.95);
     }
-    // Electrostatic salt-bridge arcs (sky-cyan)
     for (let c = 0; c < this.folder.saltBridges.length; c++) {
       const [i, j] = this.folder.saltBridges[c];
       const oI = i * 3, oJ = j * 3;
       r.addCylinder(fp[oI], fp[oI + 1], fp[oI + 2], fp[oJ], fp[oJ + 1], fp[oJ + 2], 0.042, 0.26, 0.82, 1.0, 1.15);
     }
 
-    // Pulsing Sickle-Cell Hydrophobic Sticky Patch warning halo!
     if (this.folder.stickyPatch) {
       const sc = this.folder.stickyCenter;
       const pulse = 0.5 + 0.5 * Math.sin(time * 5.2);
       r.addSphere(sc[0], sc[1], sc[2], 1.15 + pulse * 0.34, 0.98, 0.30, 0.14, 0.2, 0.85, 0.28 + pulse * 0.14);
     }
 
-    // Optical tweezer laser cone when dragging a residue
     if (this.folder.grabbedResidue >= 0 && this.folder.grabbedResidue < synthesizedCount) {
       const gO = this.folder.grabbedResidue * 3;
       const gt = this.folder.grabTarget;
@@ -781,9 +768,8 @@ export class DnaSimulation {
       r.addSphere(gt[0], gt[1], gt[2], 0.20, 0.42, 0.98, 1.0, 0.1, 1.2, 0.65);
     }
 
-    // Ray-marched smooth-SDF Cryo-EM 80S Ribosome with X-ray catalytic tunnel cutaway
     addSdfRibosome(r, 0.0, 0.12, 0.0, time);
-    r.setSdfCutaway(0.0, 0.52, 0.20, 2.32, xRayEnabled);
+    r.setSdfCutaway(0.0, 0.52, 0.20, 2.32 * xRayBlend, xRayBlend > 0.02);
 
     const activeAa = codons[activeCodonIdx];
     const patchNote = this.folder.stickyPatch ? ' · ⚠ Sticky Patch' : '';

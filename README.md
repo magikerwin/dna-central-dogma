@@ -1,8 +1,8 @@
-# <img src="assets/logo.svg" width="28" height="28" align="absmiddle" alt="DNA-SIM" /> DNA-SIM v2 — Biophysical DNA & Cryo-EM 3D Engine
+# <img src="assets/logo.svg" width="28" height="28" align="absmiddle" alt="DNA-SIM" /> DNA-SIM v3 — Biophysical DNA & Cryo-EM 3D Engine
 
-> A real-time, zero-dependency WebGL2 biophysical DNA instrument and Cryo-EM molecular renderer built for 60 FPS on everyday phones and laptops. Twist B-DNA into 3D plectonemic supercoils, heat-melt A=T bubbles between G≡C clamps, slice open ray-marched enzyme shells with X-Ray active-site cutaways, and pull live 3D folding proteins right in your browser!
+> A real-time, zero-dependency WebGL2 biophysical DNA instrument and Cryo-EM molecular renderer built for 60 FPS on everyday phones and laptops. Twist right-handed B-DNA into 3D plectonemic supercoils, heat-melt symmetric A=T bubbles between G≡C clamps, slice open ray-marched enzyme shells with X-Ray active-site cutaways, pinch-to-zoom into individual H-bonds, and pull live 3D folding proteins right in your browser!
 >
-> 🚀 **[Try the Live WebGL2 Demo!](https://magikerwin.github.io/dna-central-dogma/?v=2)**
+> 🚀 **[Try the Live WebGL2 Demo!](https://magikerwin.github.io/dna-central-dogma/?v=3)**
 
 ![WebGL2 Biophysical DNA Demo](assets/web_demo.webp)
 
@@ -21,10 +21,11 @@
 
 ## ✨ Features
 
-- **Live 3D Supercoiling & Torsion (`01 · Twist`)** — Drive superhelical density `σ ∈ [−0.14, +0.16]` under Călugăreanu linking conservation (`ΔLk = ΔTw + Wr`) to buckle a 36-bp Bishop parallel-transport B-DNA helix into a 3D plectoneme, pluck transverse elastic waves along either strand, and summon **Topoisomerase II** to relax torsional stress.
-- **Thermal Breathing & PCR Denaturation (`02 · Melt`)** — Neighbor-cooperative Poland-Scheraga melting oscillator (`20°C → 98°C`) where `A=T` runs (2 H-bonds, ~63°C) jitter and open into denaturation bubbles before `G≡C` clamps (3 H-bonds, ~87°C). Includes automatic **PCR Cycling** with cyan re-annealing flashes.
-- **Ray-Marched Smooth-SDF Cryo-EM Enzymes with X-Ray Cutaways (`03 · Copy`, `04 · mRNA`, `05 · Fold`)** — Sphere-traced organic glass shells (`smin` smooth union, `smax` camera-biased active-site cutaway) with exact clip-space `gl_FragDepth` so interior DNA, mRNA hybrids, and tRNA atoms occlude the back inner enzyme wall pixel-accurately.
-- **Live Verlet mRNA Ribbon & Off-Lattice 3D Protein Folding (`05 · Fold`)** — Twelve translated residues fold in real time under covalent peptide springs, Proline turn kinks, hydrophobic attraction, and electrostatic salt bridges. Grab any residue with **Optical Tweezers**, trigger an **Unfold Pulse**, or inject **Sickle-Cell (`A20T`)** to expose a pulsing hydrophobic sticky patch that shifts `ΔG` and `Rg`.
+- **Verified Right-Handed B-DNA & Supercoiling (`01 · Twist`)** — True right-handed B-DNA across all 5 modes with Călugăreanu linking conservation (`ΔLk = ΔTw + Wr`) and physically exact plectoneme chirality (`σ > 0` overwinding → left-handed plectoneme `Wr > 0`; `σ < 0` underwinding → right-handed plectoneme `Wr < 0`). Drive torque `σ ∈ [−0.14, +0.16]`, pluck transverse elastic waves, and summon **Topoisomerase II** to relax stress.
+- **Thermal Breathing & PCR Denaturation (`02 · Melt`)** — Neighbor-cooperative Poland-Scheraga melting oscillator (`20°C → 98°C`) where the symmetric `11–14–11` `TATA · GC-Clamp` pops open a centered `A=T` bubble (2 H-bonds, ~63°C) while twin `G≡C` clamps (3 H-bonds, ~87°C) stay locked shut. Includes automatic **PCR Cycling** with cyan re-annealing flashes.
+- **Ray-Marched Smooth-SDF Cryo-EM Enzymes with X-Ray Cutaways (`03 · Copy`, `04 · mRNA`, `05 · Fold`)** — Sphere-traced organic glass shells (`smin` smooth union, `smax` animated camera-biased active-site cutaway) with exact clip-space `gl_FragDepth` so interior DNA, mRNA hybrids, and tRNA atoms occlude the back inner enzyme wall pixel-accurately.
+- **Live Verlet mRNA Ribbon & Off-Lattice 3D Protein Folding (`05 · Fold`)** — Twelve translated residues elongate N-terminus first from the 60S exit tunnel and fold in real time under covalent peptide springs, Proline turn kinks, hydrophobic attraction, and electrostatic salt bridges. Grab any residue with **Optical Tweezers**, trigger an **Unfold Pulse**, or inject **Sickle-Cell (`A20T`)** to expose a pulsing hydrophobic sticky patch that destabilizes monomeric `ΔG`.
+- **Smooth Full-Animation Tour & Native Pinch-to-Zoom** — Toggle **`Tour: On`** from any deck for seamless 5-mode choreography (including a zero-cut physical morph between `Twist` and `Melt` and optical veil transitions across machinery stages). Use native **2-finger pinch-in / pinch-out** on mobile (`7.2 → 32.0` camera distance) to zoom smoothly right into individual hydrogen bonds with seamless handoff back to 1-finger orbit.
 - **Live 36-bp Sequence & Mutation Lab** — Edit any of the 36 bases across four curated loci (`HBB · β-Globin`, `TATA · GC-Clamp`, `GFP · Chromophore`, `INS · Insulin B`) to immediately watch **Wild-Type**, **Silent**, **Missense**, or **Nonsense (Early STOP)** effects across melting stability, RNA, and 3D folding.
 - **Zero-Build & Mobile-First 60 FPS** — Pure ES modules and pre-allocated `Float32Array` physics/rendering buffers with zero third-party bundles, automatic `IntersectionObserver` off-screen pausing, and single-line responsive mobile controls.
 
@@ -107,7 +108,7 @@ dna-central-dogma/
 
 - **No External Bundles:** Written in pure ES modules and raw GLSL ES 3.00 so GitHub Pages deploys directly with zero build step and tiny page weight.
 - **Depth-Exact Translucent Glass:** Rendering back-faces of a tight enzyme AABB and writing clip-space `gl_FragDepth = clamp((clip.z / clip.w) × 0.5 + 0.5, 0, 1)` guarantees the X-Ray active-site cavity never clips or washes out interior DNA/RNA atoms.
-- **Cache-Busting Static Assets:** All stylesheet and ES module links carry `?v=2` query strings for immediate mobile browser refreshes after deployment.
+- **Cache-Busting Static Assets:** All stylesheet and ES module links carry `?v=3` query strings for immediate mobile browser refreshes after deployment.
 
 ---
 

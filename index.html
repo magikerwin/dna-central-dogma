@@ -6,8 +6,8 @@
   <title>DNA-SIM v2 — Live Biophysical DNA &amp; Cryo-EM 3D Engine · Kerwin Studio</title>
   <meta name="description" content="Real-time 60 FPS WebGL2 biophysical DNA engine: torsion & 3D plectonemic supercoiling, thermal PCR melting (A=T vs G≡C), ray-marched smooth-SDF Cryo-EM enzymes with X-ray active-site cutaways, and live 3D force-directed protein folding." />
   <link rel="icon" type="image/svg+xml" href="assets/logo.svg" />
-  <link rel="stylesheet" href="css/tokens.css?v=2" />
-  <link rel="stylesheet" href="css/style.css?v=2" />
+  <link rel="stylesheet" href="css/tokens.css?v=3" />
+  <link rel="stylesheet" href="css/style.css?v=3" />
 </head>
 <body>
   <header class="topbar">
@@ -35,7 +35,7 @@
           <p class="section-kicker">01 · INTERACTIVE BIOPHYSICAL INSTRUMENT</p>
           <h1 id="hero-heading">A Living Biophysical DNA Engine</h1>
           <p class="hero-sub">
-            Twist B-DNA into 3D plectonemic supercoils, heat-melt A=T bubbles against G≡C clamps,
+            Twist right-handed B-DNA into 3D plectonemic supercoils, heat-melt A=T bubbles against G≡C clamps,
             cut open smooth-SDF Cryo-EM enzyme shells with X-Ray optics, and pull live 3D folding proteins—at 60 FPS in your browser.
           </p>
         </div>
@@ -74,6 +74,7 @@
       <div class="stage-module">
         <div class="viewport-wrap" id="viewport-wrap">
           <canvas id="dna-canvas" aria-label="Interactive 3D biophysical DNA simulation"></canvas>
+          <div class="stage-veil" id="stage-veil" aria-hidden="true"></div>
 
           <div class="hud-top">
             <div class="hud-badge">
@@ -94,7 +95,7 @@
 
           <div class="hud-caption">
             <p class="caption-text" id="caption-text">
-              Drag torque σ past ±0.035 to buckle B-DNA into a live 3D plectonemic supercoil—or grab any strand to pluck an elastic wave.
+              Drag torque σ past ±0.035 to buckle B-DNA into a live 3D plectonemic supercoil—or pinch to zoom right into the hydrogen bonds.
             </p>
             <span class="caption-step" id="caption-step">01 / 05</span>
           </div>
@@ -110,6 +111,7 @@
             </div>
             <button type="button" class="deck-btn is-teal" id="topo-btn" title="Summon Topoisomerase II to relax supercoils">Topo II Relax</button>
             <button type="button" class="deck-btn" id="pluck-coil-btn" title="Send elastic wave along duplex">Pluck Wave</button>
+            <button type="button" class="deck-btn" data-tour-toggle title="Play full seamless 5-mode animation tour">Tour: Off</button>
             <span class="deck-readout-pill" id="topo-telemetry">ΔTw 0.00 · Wr 0.00</span>
           </div>
 
@@ -122,6 +124,7 @@
             </div>
             <button type="button" class="deck-btn" id="pcr-btn" aria-pressed="false" title="Cycle 94°C denature → 54°C anneal → 72°C extend">PCR Cycle</button>
             <button type="button" class="deck-btn" id="pluck-melt-btn" title="Pluck strands">Pluck Wave</button>
+            <button type="button" class="deck-btn" data-tour-toggle title="Play full seamless 5-mode animation tour">Tour: Off</button>
             <span class="deck-readout-pill" id="melt-telemetry">0% melted</span>
           </div>
 
@@ -145,7 +148,7 @@
             </div>
 
             <button type="button" class="deck-btn is-teal" id="unfold-btn" style="display:none" title="Send virtual optical tweezer unfolding impulse">Unfold Pulse</button>
-            <button type="button" class="hud-btn is-on" id="auto-tour-btn" title="Toggle automatic mode tour">Tour: On</button>
+            <button type="button" class="hud-btn" id="auto-tour-btn" data-tour-toggle title="Play full seamless 5-mode animation tour">Tour: Off</button>
           </div>
         </div>
       </div>
@@ -205,7 +208,7 @@
           <p class="card-kicker">CĂLUGĂREANU SUPERCOILING</p>
           <h3>Conservation of Linking Number (ΔLk = ΔTw + Wr)</h3>
           <p>
-            Over- or under-winding DNA stores torsional twist (ΔTw) until crossing the critical buckling threshold (~|σ| &gt; 0.035), where excess stress converts into 3D plectonemic writhe (Wr). A Bishop parallel-transport frame keeps base rungs orthogonal around every bend.
+            Over-winding right-handed B-DNA (σ &gt; 0) buckles into a left-handed plectoneme (Wr &gt; 0); under-winding (σ &lt; 0) forms a right-handed plectoneme (Wr &lt; 0) while easing duplex melting. A Bishop parallel-transport frame keeps base rungs orthogonal around every bend.
           </p>
           <div class="metric-row">
             <span class="metric-tag">σ ∈ [−0.14, +0.16]</span>
@@ -229,7 +232,7 @@
           <p class="card-kicker cobalt">CRYO-EM REPLISOME &amp; TRANSCRIPTION</p>
           <h3>X-Ray Active-Site Cutaways &amp; Verlet mRNA</h3>
           <p>
-            Hexameric Helicase, DNA Pol III, and RNA Pol II are sculpted dynamically with ray-marched smooth-SDF glassy envelopes. Toggle X-Ray to carve open their catalytic pockets, revealing the Leading/Okazaki fork and a live Verlet mRNA biopolymer tail.
+            Hexameric Helicase, DNA Pol III, and RNA Pol II are sculpted dynamically with ray-marched smooth-SDF glassy envelopes. Toggle X-Ray to smoothly carve open their catalytic pockets, revealing the Leading/Okazaki fork and a live Verlet mRNA biopolymer tail.
           </p>
           <div class="metric-row">
             <span class="metric-tag">Smooth-SDF smin</span>
@@ -241,7 +244,7 @@
           <p class="card-kicker forest">HYDROPHOBIC COLLAPSE &amp; TWEEZERS</p>
           <h3>Live 3D Folding &amp; Sickle-Cell Sticky Patch</h3>
           <p>
-            Twelve translated residues interact under covalent peptide springs, Proline turn kinks, hydrophobic attraction, and electrostatic salt bridges. Mutating HBB Glu7 (−) → Val7 exposes a pulsing hydrophobic sticky patch that destabilizes ΔG.
+            Twelve translated residues elongate N-terminus first from the 60S tunnel and fold under covalent springs, Proline turn kinks, hydrophobic collapse, and electrostatic salt bridges. Mutating HBB p.Glu7Val exposes a pulsing hydrophobic sticky patch that destabilizes monomeric ΔG.
           </p>
           <div class="metric-row">
             <span class="metric-tag">12 sub-steps / frame</span>
@@ -290,11 +293,11 @@
   </main>
 
   <footer class="site-footer">
-    <span>DNA-SIM v2 · Biophysical Cryo-EM Engine</span>
-    <span>Grab strands or residues to pull · Drag background to orbit · Space to play/pause</span>
+    <span>DNA-SIM v3 · Biophysical Cryo-EM Engine</span>
+    <span>Pinch to zoom · Drag to orbit or pull residues · Space to play/pause</span>
     <a class="footer-link" href="https://magikerwin.github.io/" target="_blank" rel="noopener noreferrer">magikerwin.github.io ↗</a>
   </footer>
 
-  <script type="module" src="js/app.js?v=2"></script>
+  <script type="module" src="js/app.js?v=3"></script>
 </body>
 </html>

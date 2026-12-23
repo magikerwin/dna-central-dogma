@@ -249,10 +249,26 @@ h1 {
   width: 100%;
   height: 100%;
   cursor: grab;
-  touch-action: pan-y;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 #dna-canvas:active { cursor: grabbing; }
+
+.stage-veil {
+  position: absolute;
+  inset: 0;
+  background: #070b14;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 210ms cubic-bezier(0.4, 0, 0.2, 1);
+  z-index: 2;
+}
+
+.stage-veil.is-fading {
+  opacity: 0.82;
+}
 
 /* Zero backdrop-filter over animating 3D canvas */
 .hud-top {
@@ -265,6 +281,7 @@ h1 {
   align-items: flex-start;
   gap: 10px;
   pointer-events: none;
+  z-index: 4;
 }
 
 .hud-badge {
@@ -356,6 +373,7 @@ h1 {
   display: none;
   pointer-events: none;
   font-variant-numeric: tabular-nums;
+  z-index: 4;
 }
 
 .bp-inspector.is-visible { display: inline-flex; align-items: center; gap: 8px; }
@@ -374,6 +392,7 @@ h1 {
   justify-content: space-between;
   gap: 12px;
   pointer-events: none;
+  z-index: 4;
 }
 
 .caption-text {
