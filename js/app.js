@@ -1,8 +1,8 @@
 /**
- * app.js — Interactive DNA-SIM v3 controller:
- *   - 5 biophysical modes with context-aware Instrument Deck & Full Tour choreography
+ * app.js — Interactive DNA-SIM v4 controller:
+ *   - 6 biophysical modes with unobstructed bezel stage, context-aware deck & Full Tour
  *   - Smooth transitions: continuous Twist <-> Melt physics morph + Cryo-EM optical veil
- *   - Native 2-finger pinch-in / pinch-out zooming + direct 3D strand pluck & Optical Tweezers
+ *   - Native 2-finger pinch-in / pinch-out zooming + Optical Tweezers + HDR CRISPR Repair
  *   - Live 36-bp (12-codon) mutation editor & deterministic window.__DNA_APP__ QA API
  */
 
@@ -13,9 +13,9 @@ import {
   SEQUENCE_PRESETS,
   analyzeMutations,
   translateCodingSequence,
-} from './biology.js?v=3';
-import { MolecularRenderer } from './gl-renderer.js?v=3';
-import { DnaSimulation } from './dna-sim.js?v=3';
+} from './biology.js?v=4';
+import { MolecularRenderer } from './gl-renderer.js?v=4';
+import { DnaSimulation } from './dna-sim.js?v=4';
 
 const MIN_CAM_DIST = 7.2;
 const MAX_CAM_DIST = 32.0;
@@ -63,7 +63,7 @@ const pcrBtn = document.getElementById('pcr-btn');
 const pluckMeltBtn = document.getElementById('pluck-melt-btn');
 const meltTelemetry = document.getElementById('melt-telemetry');
 
-// Timeline / Folding controls
+// Timeline / Folding / CRISPR controls
 const playBtn = document.getElementById('play-btn');
 const prevBtn = document.getElementById('prev-btn');
 const nextBtn = document.getElementById('next-btn');
@@ -71,6 +71,7 @@ const scrubber = document.getElementById('scrubber');
 const timeReadout = document.getElementById('time-readout');
 const speedBtns = Array.from(document.querySelectorAll('[data-speed]'));
 const unfoldBtn = document.getElementById('unfold-btn');
+const crisprRepairBtn = document.getElementById('crispr-repair-btn');
 
 // Mutation Lab
 const presetBtns = Array.from(document.querySelectorAll('[data-preset]'));
@@ -162,12 +163,23 @@ document.addEventListener('visibilitychange', () => {
   syncLoopState();
 });
 
+function syncCrisprButton() {
+  if (!crisprRepairBtn) return;
+  const preset = SEQUENCE_PRESETS[state.presetId];
+  const isMutated = state.codingSeq !== preset.coding;
+  crisprRepairBtn.textContent = isMutated ? 'HDR Repair WT' : 'Inject Target Edit';
+}
+
 function syncDeckPanels() {
   const id = CHAPTERS[state.chapterIdx].id;
   deckSupercoil.classList.toggle('is-visible', id === 'supercoil');
   deckMelt.classList.toggle('is-visible', id === 'melt');
   deckTimeline.classList.toggle('is-visible', id !== 'supercoil' && id !== 'melt');
   unfoldBtn.style.display = id === 'translate' ? 'inline-flex' : 'none';
+  if (crisprRepairBtn) {
+    crisprRepairBtn.style.display = id === 'crispr' ? 'inline-flex' : 'none';
+    syncCrisprButton();
+  }
 }
 
 function syncTourButtons() {
@@ -216,11 +228,13 @@ function applyChapterImmediate(idx, resetProgress = true) {
 
   if (resetProgress) {
     if (ch.id === 'translate') {
-      state.progress = state.autoTour ? 0.08 : 0.88;
+      state.progress = state.autoTour ? 0.06 : 0.88;
       if (state.autoTour) sim.folder._prevActiveCount = 0;
+    } else if (ch.id === 'crispr') {
+      state.progress = state.autoTour ? 0.04 : 0.68;
     } else if (ch.id === 'replicate' || ch.id === 'transcribe') {
-      state.progress = state.autoTour ? 0.08 : 0.54;
-      if (ch.id === 'transcribe') sim.mrnaTail.initialized = false;
+      state.progress = state.autoTour ? 0.08 : 0.56;
+      if (ch.id === 'transcribe') sim.mrnaTail.reset();
     } else {
       state.progress = 0.0;
     }
@@ -393,6 +407,7 @@ function renderMutationLab() {
     codonCells.push(cell);
   }
   state.lastActiveCodon = -1;
+  syncCrisprButton();
 }
 
 // ── Multi-Touch Pinch-to-Zoom + Direct 3D Pluck / Optical Tweezer / Orbit ──
@@ -704,6 +719,29 @@ unfoldBtn.addEventListener('click', () => {
   sim.folder.unfoldPulse();
 });
 
+if (crisprRepairBtn) {
+  crisprRepairBtn.addEventListener('click', () => {
+    const preset = SEQUENCE_PRESETS[state.presetId];
+    const isMutated = state.codingSeq !== preset.coding;
+    if (isMutated) {
+      // Splice wild-type HDR donor template into live 36-bp sequence and showcase ligation
+      state.codingSeq = preset.coding;
+      state.selectedBp = preset.mutationPreset.index;
+      state.progress = 0.92;
+      state.lastPct = -1;
+      renderMutationLab();
+      updateCaptionAndScrubber();
+      renderOnce();
+    } else {
+      mutatePresetBtn.click();
+      state.progress = 0.68;
+      state.lastPct = -1;
+      updateCaptionAndScrubber();
+      renderOnce();
+    }
+  });
+}
+
 presetBtns.forEach((btn) => {
   btn.addEventListener('click', () => {
     state.presetId = btn.dataset.preset;
@@ -736,7 +774,7 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'Space') {
     e.preventDefault();
     setPlaying(!state.playing);
-  } else if (e.key >= '1' && e.key <= '5') {
+  } else if (e.key >= '1' && e.key <= '6') {
     transitionToChapter(Number(e.key) - 1, true, false);
   }
 });
@@ -883,7 +921,7 @@ function tick(ts) {
             stageVeil.classList.add('is-fading');
             state.transitionTimer = window.setTimeout(() => {
               state.progress = 0.06;
-              if (ch.id === 'transcribe') sim.mrnaTail.initialized = false;
+              if (ch.id === 'transcribe') sim.mrnaTail.reset();
               if (ch.id === 'translate') sim.folder._prevActiveCount = 0;
               state.lastPct = -1;
               updateCaptionAndScrubber();
@@ -977,19 +1015,48 @@ window.__DNA_APP__ = {
     applyChapterImmediate(chapterIdx, false);
     state.progress = progress;
     if (CHAPTERS[chapterIdx].id === 'transcribe') {
-      sim.mrnaTail.initialized = false;
-      for (let s = 0; s < 35; s++) {
-        sim.mrnaTail.update(18, 1.92, -1.0, 0.85, 0.025, simTime + s * 0.025);
+      sim.mrnaTail.reset();
+      for (let s = 0; s < 32; s++) {
+        renderFrame(0.02);
       }
     }
     if (CHAPTERS[chapterIdx].id === 'translate') {
+      const tr = translateCodingSequence(state.codingSeq);
+      let stopIdx = tr.codons.length;
+      for (let c = 0; c < tr.codons.length; c++) {
+        if (tr.codons[c].code === 'STOP') { stopIdx = c; break; }
+      }
+      const rawStep = progress * (tr.codons.length - 0.12);
+      const activeStep = Math.min(rawStep, stopIdx + 0.45);
+      const hitStop = rawStep >= stopIdx && stopIdx < tr.codons.length;
+      const extrudedFloat = hitStop ? stopIdx : Math.max(2.0, Math.min(stopIdx, activeStep + 1.45));
       sim.folder.setSequence(state.codingSeq);
-      sim.folder.settleInstant(11, simTime);
+      sim.folder.settleInstant(extrudedFloat, simTime);
     }
     this.snapCamera();
     state.lastPct = -1;
     updateCaptionAndScrubber();
     renderFrame(0.016);
+  },
+  stepContinuityFrame(progress, dt = 0.016) {
+    setPlaying(false);
+    state.progress = progress;
+    state.simTime += dt;
+    this.snapCamera();
+    renderFrame(dt);
+    return this.getContinuityCheck();
+  },
+  getContinuityCheck() {
+    return {
+      mrnaPts: sim.lastMrnaPts.map((p) => [p[0], p[1], p[2]]),
+      fold: {
+        trnaX: sim.lastFoldSnapshot.trnaX.map((t) => ({ codon: t.codon, x: t.x, rel: t.rel })),
+        resPos: sim.lastFoldSnapshot.resPos.map((p) => [p[0], p[1], p[2]]),
+      },
+      crispr: sim.lastCrisprTarget,
+      codingSeq: state.codingSeq,
+      mutStatus: mutBadge.textContent,
+    };
   },
   snapCamera() {
     const ch = CHAPTERS[state.chapterIdx];

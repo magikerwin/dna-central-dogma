@@ -3,11 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>DNA-SIM v2 — Live Biophysical DNA &amp; Cryo-EM 3D Engine · Kerwin Studio</title>
-  <meta name="description" content="Real-time 60 FPS WebGL2 biophysical DNA engine: torsion & 3D plectonemic supercoiling, thermal PCR melting (A=T vs G≡C), ray-marched smooth-SDF Cryo-EM enzymes with X-ray active-site cutaways, and live 3D force-directed protein folding." />
+  <title>DNA-SIM v4 — Live Biophysical DNA &amp; CRISPR 3D Engine · Kerwin Studio</title>
+  <meta name="description" content="Real-time 60 FPS WebGL2 biophysical DNA engine: torsion & 3D plectonemic supercoiling, thermal PCR melting (A=T vs G≡C), ray-marched smooth-SDF Cryo-EM enzymes, α-helical 3D protein folding, and CRISPR-Cas9 R-loop gene surgery." />
   <link rel="icon" type="image/svg+xml" href="assets/logo.svg" />
-  <link rel="stylesheet" href="css/tokens.css?v=3" />
-  <link rel="stylesheet" href="css/style.css?v=3" />
+  <link rel="stylesheet" href="css/tokens.css?v=4" />
+  <link rel="stylesheet" href="css/style.css?v=4" />
 </head>
 <body>
   <header class="topbar">
@@ -36,7 +36,7 @@
           <h1 id="hero-heading">A Living Biophysical DNA Engine</h1>
           <p class="hero-sub">
             Twist right-handed B-DNA into 3D plectonemic supercoils, heat-melt A=T bubbles against G≡C clamps,
-            cut open smooth-SDF Cryo-EM enzyme shells with X-Ray optics, and pull live 3D folding proteins—at 60 FPS in your browser.
+            explore α-helical protein folding, and run live CRISPR-Cas9 R-loop surgery—at 60 FPS in your browser.
           </p>
         </div>
 
@@ -49,7 +49,7 @@
         </div>
       </div>
 
-      <!-- Molded Putty Single-Line Mode Selector -->
+      <!-- Molded Putty Single-Line 6-Mode Selector -->
       <div class="chapter-bar-wrap">
         <div class="selector-container" role="tablist" aria-label="Biophysical Simulation Modes">
           <button type="button" class="tab-btn is-active" role="tab" aria-selected="true" data-chapter="0">
@@ -62,43 +62,45 @@
             <span class="tab-num">03</span><span>Copy</span>
           </button>
           <button type="button" class="tab-btn" role="tab" aria-selected="false" data-chapter="3">
-            <span class="tab-num">04</span><span>mRNA</span>
+            <span class="tab-num">04</span><span class="keep-case">mRNA</span>
           </button>
           <button type="button" class="tab-btn" role="tab" aria-selected="false" data-chapter="4">
             <span class="tab-num">05</span><span>Fold</span>
           </button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-chapter="5">
+            <span class="tab-num">06</span><span>CRISPR</span>
+          </button>
         </div>
       </div>
 
-      <!-- Cryo-EM Ray-Marched 3D Viewport + Context-Aware Instrument Deck -->
+      <!-- Unobstructed Obsidian Bezel Cryo-EM Viewport + Context-Aware Instrument Deck -->
       <div class="stage-module">
+        <div class="stage-bezel-top">
+          <div class="hud-badge">
+            <p class="hud-kicker" id="hud-kicker">TOPOLOGY · ΔLk = ΔTw + Wr</p>
+            <p class="hud-title" id="hud-title">01 · Torsion &amp; 3D Plectonemic Supercoiling</p>
+            <div class="hud-detail" id="hud-detail">Topological B-DNA · σ +0.000 · ΔLk +0.00</div>
+          </div>
+
+          <div class="hud-tools">
+            <button type="button" class="hud-btn is-xray-on" id="xray-btn" aria-pressed="true" title="Toggle X-Ray active-site cutaway">X-Ray</button>
+            <button type="button" class="hud-btn" id="zoom-in-btn" title="Zoom in">+</button>
+            <button type="button" class="hud-btn" id="zoom-out-btn" title="Zoom out">−</button>
+            <button type="button" class="hud-btn" id="reset-cam-btn" title="Reset camera">Reset</button>
+          </div>
+        </div>
+
         <div class="viewport-wrap" id="viewport-wrap">
           <canvas id="dna-canvas" aria-label="Interactive 3D biophysical DNA simulation"></canvas>
           <div class="stage-veil" id="stage-veil" aria-hidden="true"></div>
-
-          <div class="hud-top">
-            <div class="hud-badge">
-              <p class="hud-kicker" id="hud-kicker">TOPOLOGY · ΔLk = ΔTw + Wr</p>
-              <p class="hud-title" id="hud-title">01 · Torsion &amp; 3D Plectonemic Supercoiling</p>
-              <div class="hud-detail" id="hud-detail">Topological B-DNA · σ +0.000 · ΔLk +0.00</div>
-            </div>
-
-            <div class="hud-tools">
-              <button type="button" class="hud-btn is-xray-on" id="xray-btn" aria-pressed="true" title="Toggle X-Ray active-site cutaway">X-Ray</button>
-              <button type="button" class="hud-btn" id="zoom-in-btn" title="Zoom in">+</button>
-              <button type="button" class="hud-btn" id="zoom-out-btn" title="Zoom out">−</button>
-              <button type="button" class="hud-btn" id="reset-cam-btn" title="Reset camera">Reset</button>
-            </div>
-          </div>
-
           <div class="bp-inspector" id="bp-inspector" role="status"></div>
+        </div>
 
-          <div class="hud-caption">
-            <p class="caption-text" id="caption-text">
-              Drag torque σ past ±0.035 to buckle B-DNA into a live 3D plectonemic supercoil—or pinch to zoom right into the hydrogen bonds.
-            </p>
-            <span class="caption-step" id="caption-step">01 / 05</span>
-          </div>
+        <div class="stage-caption">
+          <p class="caption-text" id="caption-text">
+            Drag torque σ past ±0.035 to buckle B-DNA into a live 3D plectonemic supercoil—or pinch to zoom right into the hydrogen bonds.
+          </p>
+          <span class="caption-step" id="caption-step">01 / 06</span>
         </div>
 
         <div class="instrument-deck">
@@ -111,7 +113,7 @@
             </div>
             <button type="button" class="deck-btn is-teal" id="topo-btn" title="Summon Topoisomerase II to relax supercoils">Topo II Relax</button>
             <button type="button" class="deck-btn" id="pluck-coil-btn" title="Send elastic wave along duplex">Pluck Wave</button>
-            <button type="button" class="deck-btn" data-tour-toggle title="Play full seamless 5-mode animation tour">Tour: Off</button>
+            <button type="button" class="deck-btn" data-tour-toggle title="Play full seamless 6-mode animation tour">Tour: Off</button>
             <span class="deck-readout-pill" id="topo-telemetry">ΔTw 0.00 · Wr 0.00</span>
           </div>
 
@@ -124,11 +126,11 @@
             </div>
             <button type="button" class="deck-btn" id="pcr-btn" aria-pressed="false" title="Cycle 94°C denature → 54°C anneal → 72°C extend">PCR Cycle</button>
             <button type="button" class="deck-btn" id="pluck-melt-btn" title="Pluck strands">Pluck Wave</button>
-            <button type="button" class="deck-btn" data-tour-toggle title="Play full seamless 5-mode animation tour">Tour: Off</button>
+            <button type="button" class="deck-btn" data-tour-toggle title="Play full seamless 6-mode animation tour">Tour: Off</button>
             <span class="deck-readout-pill" id="melt-telemetry">0% melted</span>
           </div>
 
-          <!-- Modes 03, 04, 05: Molecular Machinery & Folding Transport Deck -->
+          <!-- Modes 03, 04, 05, 06: Molecular Machinery, Folding & CRISPR Transport Deck -->
           <div class="deck-panel" id="deck-timeline">
             <div class="transport-primary">
               <button type="button" class="deck-btn" id="prev-btn" title="Previous mode">Prev</button>
@@ -148,7 +150,8 @@
             </div>
 
             <button type="button" class="deck-btn is-teal" id="unfold-btn" style="display:none" title="Send virtual optical tweezer unfolding impulse">Unfold Pulse</button>
-            <button type="button" class="hud-btn" id="auto-tour-btn" data-tour-toggle title="Play full seamless 5-mode animation tour">Tour: Off</button>
+            <button type="button" class="deck-btn is-teal" id="crispr-repair-btn" style="display:none" title="Apply HDR Donor repair or inject target edit">HDR Repair WT</button>
+            <button type="button" class="hud-btn" id="auto-tour-btn" data-tour-toggle title="Play full seamless 6-mode animation tour">Tour: Off</button>
           </div>
         </div>
       </div>
@@ -229,26 +232,26 @@
         </article>
 
         <article class="info-card">
-          <p class="card-kicker cobalt">CRYO-EM REPLISOME &amp; TRANSCRIPTION</p>
-          <h3>X-Ray Active-Site Cutaways &amp; Verlet mRNA</h3>
+          <p class="card-kicker cobalt">α-HELICAL 3D FOLDING &amp; TWEEZERS</p>
+          <h3>Continuous Ribbon &amp; Sickle-Cell Patch</h3>
           <p>
-            Hexameric Helicase, DNA Pol III, and RNA Pol II are sculpted dynamically with ray-marched smooth-SDF glassy envelopes. Toggle X-Ray to smoothly carve open their catalytic pockets, revealing the Leading/Okazaki fork and a live Verlet mRNA biopolymer tail.
+            Curved L-shaped tRNAs glide continuously A → P → E while a smooth Catmull-Rom polypeptide ribbon emerges into a right-handed α-helix with outward Cα–Cβ sidechains. Inject HBB p.Glu7Val to pulse the localized hydrophobic sticky residue that shifts monomeric ΔG.
           </p>
           <div class="metric-row">
-            <span class="metric-tag">Smooth-SDF smin</span>
-            <span class="metric-tag">Verlet biopolymer tail</span>
+            <span class="metric-tag">i..i+3 / i..i+4 H-bonds</span>
+            <span class="metric-tag">Optical Tweezer pull</span>
           </div>
         </article>
 
         <article class="info-card">
-          <p class="card-kicker forest">HYDROPHOBIC COLLAPSE &amp; TWEEZERS</p>
-          <h3>Live 3D Folding &amp; Sickle-Cell Sticky Patch</h3>
+          <p class="card-kicker forest">CRISPR-CAS9 R-LOOP &amp; HDR SURGERY</p>
+          <h3>PAM Lock, Dual Cleavage &amp; Live Repair</h3>
           <p>
-            Twelve translated residues elongate N-terminus first from the 60S tunnel and fold under covalent springs, Proline turn kinks, hydrophobic collapse, and electrostatic salt bridges. Mutating HBB p.Glu7Val exposes a pulsing hydrophobic sticky patch that destabilizes monomeric ΔG.
+            SpCas9 locates a canonical 5′-NGG-3′ PAM inside the live 36-bp gene, unzips a 14-nt sgRNA R-loop from the seed, ignites twin Mg²⁺ ions in HNH and RuvC to sever both DNA backbones 3 bp upstream of PAM, and bridges the break with an HDR donor template.
           </p>
           <div class="metric-row">
-            <span class="metric-tag">12 sub-steps / frame</span>
-            <span class="metric-tag">Optical Tweezer pull</span>
+            <span class="metric-tag">5′-NGG-3′ PAM lock</span>
+            <span class="metric-tag">One-tap HDR repair</span>
           </div>
         </article>
       </div>
@@ -277,7 +280,7 @@
           <p class="card-kicker teal">ZERO-ALLOCATION SOLVERS</p>
           <h3>Sub-Stepped Float32Array Physics</h3>
           <p>
-            Transverse elastic pluck waves, coupled Poland-Scheraga melting, Bishop frame transport, Verlet mRNA, and 3D polypeptide dynamics all write into pre-allocated typed arrays—keeping garbage collection pauses at zero.
+            Transverse elastic pluck waves, coupled Poland-Scheraga melting, Bishop frame transport, nucleotide-indexed Verlet mRNA, and α-helical polypeptide dynamics all write into pre-allocated typed arrays—keeping garbage collection pauses at zero.
           </p>
         </article>
 
@@ -293,11 +296,11 @@
   </main>
 
   <footer class="site-footer">
-    <span>DNA-SIM v3 · Biophysical Cryo-EM Engine</span>
+    <span>DNA-SIM v4 · Biophysical Cryo-EM Engine</span>
     <span>Pinch to zoom · Drag to orbit or pull residues · Space to play/pause</span>
     <a class="footer-link" href="https://magikerwin.github.io/" target="_blank" rel="noopener noreferrer">magikerwin.github.io ↗</a>
   </footer>
 
-  <script type="module" src="js/app.js?v=3"></script>
+  <script type="module" src="js/app.js?v=4"></script>
 </body>
 </html>

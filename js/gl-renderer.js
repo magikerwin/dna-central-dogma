@@ -324,7 +324,7 @@ void main() {
 
   vec3 lit = vColor * (ambient + diffKey * vec3(1.04, 1.01, 0.96) + diffFill * vec3(0.24, 0.48, 0.68) + sssBack * 0.42)
            + vec3(0.95, 0.98, 1.0) * (specTight + specSoft)
-           + mix(vec3(0.22, 0.68, 0.90), vColor * 1.45, 0.52) * (fresnel * (vAlpha < 0.95 ? 0.90 : 0.36) + diffRim * 0.18)
+           + mix(vColor * 1.35, vec3(0.82, 0.94, 1.0), 0.24) * (fresnel * (vAlpha < 0.95 ? 0.90 : 0.36) + diffRim * 0.18)
            + vColor * vEmissive;
 
   // Atmospheric Cryo-EM depth fog
@@ -494,8 +494,8 @@ void main() {
   float spec = pow(max(dot(N, H), 0.0), 48.0) * 0.55;
 
   // Bioluminescent Cryo-EM glass + crisp glowing X-ray cutaway lip
-  vec3 rimTint = mix(baseCol * 1.95, vec3(0.32, 0.88, 1.0), 0.32);
-  vec3 cutGlow = vec3(1.0, 0.46, 0.14) * (cutEdge * 1.48);
+  vec3 rimTint = mix(baseCol * 2.05, vec3(0.86, 0.95, 1.0), 0.22);
+  vec3 cutGlow = mix(vec3(0.38, 0.90, 1.0), baseCol * 1.8 + vec3(0.35, 0.22, 0.08), 0.45) * (cutEdge * 1.35);
 
   vec3 col = baseCol * (0.28 + 0.78 * diff)
            + rimTint * (fresnel * 1.45)

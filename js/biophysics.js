@@ -9,7 +9,7 @@
  *     patch detection, and optical tweezer pulling.
  */
 
-import { BASE_META, translateCodingSequence } from './biology.js?v=3';
+import { BASE_META, translateCodingSequence } from './biology.js?v=4';
 
 export const DUPLEX_N = 36;
 export const PROTEIN_MAX = 12;
@@ -421,85 +421,115 @@ export class DuplexPhysics {
 }
 
 /**
- * WormChainRibbon — Flexible Verlet polymer chain for the emerging single-stranded mRNA tail.
+ * WormChainRibbon — Nucleotide-indexed Verlet polymer chain for the emerging
+ * single-stranded mRNA ribbon. Indexing directly by nucleotide i ∈ [0, N-1]
+ * eliminates 1-bp index shifting and snapping as RNA Pol II advances.
  */
 export class WormChainRibbon {
   constructor(maxNodes = DUPLEX_N) {
     this.maxNodes = maxNodes;
     this.pos = new Float32Array(maxNodes * 3);
     this.prev = new Float32Array(maxNodes * 3);
+    this.alive = new Uint8Array(maxNodes);
     this.initialized = false;
   }
 
-  reset(anchorX, anchorY, anchorZ) {
-    for (let i = 0; i < this.maxNodes; i++) {
-      const o = i * 3;
-      this.pos[o] = anchorX + i * 0.36;
-      this.pos[o + 1] = anchorY - i * 0.14;
-      this.pos[o + 2] = anchorZ;
-      this.prev[o] = this.pos[o];
-      this.prev[o + 1] = this.pos[o + 1];
-      this.prev[o + 2] = this.pos[o + 2];
-    }
-    this.initialized = true;
+  reset() {
+    this.alive.fill(0);
+    this.initialized = false;
   }
 
-  update(count, anchorX, anchorY, anchorZ, dt, time) {
-    const n = clamp(count, 0, this.maxNodes);
-    if (n === 0) return;
-    if (!this.initialized) this.reset(anchorX, anchorY, anchorZ);
-
+  updateTranscript(polBp, targetCurvePts, dt, time) {
+    const maxLen = Math.min(this.maxNodes, targetCurvePts.length);
+    if (maxLen === 0) return;
+    const lastIdx = clamp(Math.floor(polBp), 0, maxLen - 1);
     const cDt = clamp(dt, 0.001, 0.032);
-    const segLen = 0.44;
-    const damp = 0.94;
+    const dt2 = cDt * cDt;
+    const damp = 0.86;
+    const pinAge = 5.5;
+    const segLen = 0.42;
 
-    // Pin node 0 at RNA Polymerase exit channel
-    this.pos[0] = anchorX;
-    this.pos[1] = anchorY;
-    this.pos[2] = anchorZ;
-
-    for (let i = 1; i < n; i++) {
-      const o = i * 3;
-      const vx = (this.pos[o] - this.prev[o]) * damp;
-      const vy = (this.pos[o + 1] - this.prev[o + 1]) * damp;
-      const vz = (this.pos[o + 2] - this.prev[o + 2]) * damp;
-      this.prev[o] = this.pos[o];
-      this.prev[o + 1] = this.pos[o + 1];
-      this.prev[o + 2] = this.pos[o + 2];
-
-      // Gentle cytoplasmic drift + sinuous fluid motion
-      const fx = 2.6 + Math.sin(time * 2.1 - i * 0.48) * 1.4;
-      const fy = -1.1 + Math.cos(time * 1.7 - i * 0.42) * 1.6;
-      const fz = Math.sin(time * 1.5 - i * 0.55) * 2.2;
-      this.pos[o] += vx + fx * cDt * cDt;
-      this.pos[o + 1] += vy + fy * cDt * cDt;
-      this.pos[o + 2] += vz + fz * cDt * cDt;
+    if (!this.initialized) {
+      this.alive.fill(0);
+      this.initialized = true;
     }
 
-    // Distance constraints (4 relaxation iterations)
+    // 1. Seed new nucleotides smoothly onto the analytical guide spline and integrate free tail
+    for (let i = 0; i <= lastIdx; i++) {
+      const o = i * 3;
+      const tp = targetCurvePts[i];
+      const age = polBp - i;
+
+      if (!this.alive[i] || age <= pinAge) {
+        this.pos[o] = tp[0];
+        this.pos[o + 1] = tp[1];
+        this.pos[o + 2] = tp[2];
+        this.prev[o] = tp[0];
+        this.prev[o + 1] = tp[1];
+        this.prev[o + 2] = tp[2];
+        this.alive[i] = 1;
+      } else {
+        const freeAge = age - pinAge;
+        const freeBlend = smoothstep(0.0, 2.2, freeAge);
+        const vx = (this.pos[o] - this.prev[o]) * damp;
+        const vy = (this.pos[o + 1] - this.prev[o + 1]) * damp;
+        const vz = (this.pos[o + 2] - this.prev[o + 2]) * damp;
+        this.prev[o] = this.pos[o];
+        this.prev[o + 1] = this.pos[o + 1];
+        this.prev[o + 2] = this.pos[o + 2];
+
+        // Gentle spring tether keeps the sweeping ribbon legible while Verlet adds live fluid sway
+        const tetherK = lerp(26.0, 7.5, smoothstep(0.0, 14.0, freeAge));
+        const swayX = Math.sin(time * 1.9 - i * 0.42) * 1.6 * freeBlend;
+        const swayY = Math.cos(time * 1.5 - i * 0.36) * 2.1 * freeBlend;
+        const swayZ = Math.sin(time * 1.35 - i * 0.50) * 2.4 * freeBlend;
+
+        const fx = (tp[0] - this.pos[o]) * tetherK + swayX;
+        const fy = (tp[1] - this.pos[o + 1]) * tetherK + swayY;
+        const fz = (tp[2] - this.pos[o + 2]) * tetherK + swayZ;
+
+        this.pos[o] += vx + fx * dt2;
+        this.pos[o + 1] += vy + fy * dt2;
+        this.pos[o + 2] += vz + fz * dt2;
+      }
+    }
+
+    // Deactivate un-synthesized future slots when scrubbing backwards
+    for (let i = lastIdx + 1; i < this.maxNodes; i++) {
+      this.alive[i] = 0;
+    }
+
+    // 2. Distance constraint relaxation outward from pinned exit channel (lastIdx -> 0)
     for (let iter = 0; iter < 4; iter++) {
-      this.pos[0] = anchorX;
-      this.pos[1] = anchorY;
-      this.pos[2] = anchorZ;
-      for (let i = 1; i < n; i++) {
-        const oA = (i - 1) * 3;
-        const oB = i * 3;
+      for (let i = lastIdx - 1; i >= 0; i--) {
+        const ageI = polBp - i;
+        if (ageI <= pinAge) {
+          const tp = targetCurvePts[i];
+          const o = i * 3;
+          this.pos[o] = tp[0];
+          this.pos[o + 1] = tp[1];
+          this.pos[o + 2] = tp[2];
+          continue;
+        }
+        const oA = (i + 1) * 3; // closer to Pol II exit
+        const oB = i * 3;       // further toward 5' tip
         const dx = this.pos[oB] - this.pos[oA];
         const dy = this.pos[oB + 1] - this.pos[oA + 1];
         const dz = this.pos[oB + 2] - this.pos[oA + 2];
         const dist = Math.hypot(dx, dy, dz) || 1e-4;
-        const diff = (dist - segLen) / dist;
-        if (i === 1) {
+        const relaxW = smoothstep(0.0, 2.2, ageI - pinAge);
+        const diff = ((dist - segLen) / dist) * relaxW;
+        if (polBp - (i + 1) <= pinAge) {
           this.pos[oB] -= dx * diff;
           this.pos[oB + 1] -= dy * diff;
           this.pos[oB + 2] -= dz * diff;
         } else {
-          this.pos[oA] += dx * diff * 0.42;
-          this.pos[oA + 1] += dy * diff * 0.42;
-          this.pos[oA + 2] += dz * diff * 0.42;
-          this.pos[oB] -= dx * diff * 0.58;
-          this.pos[oB + 1] -= dy * diff * 0.58;
-          this.pos[oB + 2] -= dz * diff * 0.58;
+          this.pos[oA] += dx * diff * 0.35;
+          this.pos[oA + 1] += dy * diff * 0.35;
+          this.pos[oA + 2] += dz * diff * 0.35;
+          this.pos[oB] -= dx * diff * 0.65;
+          this.pos[oB + 1] -= dy * diff * 0.65;
+          this.pos[oB + 2] -= dz * diff * 0.65;
         }
       }
     }
@@ -507,8 +537,10 @@ export class WormChainRibbon {
 }
 
 /**
- * ProteinFolder — Live off-lattice 3D force-directed molecular dynamics for the
- * translated polypeptide emerging above the 80S Ribosome exit tunnel.
+ * ProteinFolder — Live off-lattice 3D molecular dynamics with right-handed
+ * α-helical hydrogen-bonding springs, chiral dihedral preference, continuous
+ * fractional extrusion from the 60S tunnel, hydrophobic collapse, salt bridges,
+ * Sickle-Cell sticky-residue tracking, and optical tweezer pulling.
  */
 export class ProteinFolder {
   constructor(maxRes = PROTEIN_MAX) {
@@ -532,21 +564,23 @@ export class ProteinFolder {
     this.hydroContacts = [];
     this.saltBridges = [];
     this.stickyPatch = false;
+    this.stickyResidues = [];
     this.stickyCenter = [0, 4.2, 0];
   }
 
-  _resetPositions(codons) {
+  _resetHelixPositions(codons, count = codons.length) {
     this.codons = codons;
     const total = codons.length;
+    const n = clamp(count, 1, total);
+    const helixTwist = (100 * Math.PI) / 180; // true right-handed α-helix: 3.6 res/turn
     for (let i = 0; i < total; i++) {
       const o = i * 3;
-      // N-terminus (i=0) emerges highest; newest C-terminus (i=total-1) sits at 60S exit tunnel
-      const fromTunnel = total - 1 - i;
-      const ang = fromTunnel * 1.15;
-      const rad = fromTunnel < 2 ? 0.18 : 0.72;
+      const fromTunnel = Math.max(0, n - 1 - i);
+      const ang = fromTunnel * helixTwist;
+      const rad = fromTunnel === 0 ? 0.08 : fromTunnel === 1 ? 0.42 : 0.78;
       this.pos[o] = Math.cos(ang) * rad;
-      this.pos[o + 1] = 2.65 + fromTunnel * 0.44;
-      this.pos[o + 2] = Math.sin(ang) * rad;
+      this.pos[o + 1] = 2.30 + fromTunnel * 0.44;
+      this.pos[o + 2] = -Math.sin(ang) * rad;
       this.vel[o] = 0;
       this.vel[o + 1] = 0;
       this.vel[o + 2] = 0;
@@ -561,15 +595,15 @@ export class ProteinFolder {
     const data = translateCodingSequence(codingSeq);
     this.codons = data.codons;
     if (!prevKey || prevKey.length !== codingSeq.length) {
-      this._resetPositions(data.codons);
+      this._resetHelixPositions(data.codons, this.activeCount || data.codons.length);
     } else {
       // Gentle energy kick when mutating live so the new fold visibly rearranges
       for (let i = 0; i < this.codons.length; i++) {
         if (prevKey.slice(i * 3, i * 3 + 3) !== codingSeq.slice(i * 3, i * 3 + 3)) {
           const o = i * 3;
-          this.vel[o] += (i % 2 === 0 ? 1 : -1) * 2.0;
-          this.vel[o + 1] += 1.4;
-          this.vel[o + 2] += 1.6;
+          this.vel[o] += (i % 2 === 0 ? 1 : -1) * 1.4;
+          this.vel[o + 1] += 1.0;
+          this.vel[o + 2] += 1.2;
         }
       }
     }
@@ -579,9 +613,9 @@ export class ProteinFolder {
     const n = this.activeCount || this.codons.length;
     for (let i = 0; i < n; i++) {
       const o = i * 3;
-      this.vel[o] += (i % 2 === 0 ? 1 : -1) * 1.8;
-      this.vel[o + 1] += 3.8 + (n - 1 - i) * 0.32;
-      this.vel[o + 2] += Math.sin(i * 1.7) * 2.2;
+      this.vel[o] += (i % 2 === 0 ? 1 : -1) * 1.6;
+      this.vel[o + 1] += 3.6 + (n - 1 - i) * 0.30;
+      this.vel[o + 2] += Math.sin(i * 1.7) * 1.8;
     }
   }
 
@@ -598,60 +632,47 @@ export class ProteinFolder {
     this.grabbedResidue = -1;
   }
 
-  settleInstant(synthesizedCount, time = 1.0) {
-    this._resetPositions(this.codons);
-    this._prevActiveCount = synthesizedCount;
-    for (let i = 0; i < synthesizedCount; i++) {
-      const o = i * 3;
-      const fromTunnel = synthesizedCount - 1 - i;
-      const ang = fromTunnel * 1.15;
-      const rad = fromTunnel < 2 ? 0.16 : 0.72;
-      this.pos[o] = Math.cos(ang) * rad;
-      this.pos[o + 1] = 2.65 + fromTunnel * 0.44;
-      this.pos[o + 2] = Math.sin(ang) * rad;
-    }
-    for (let s = 0; s < 40; s++) {
-      this.step(0.025, synthesizedCount, time + s * 0.025);
+  settleInstant(extrudedFloat, time = 1.0) {
+    const n = clamp(Math.ceil(extrudedFloat), 2, this.codons.length);
+    this._resetHelixPositions(this.codons, n);
+    this._prevActiveCount = n;
+    for (let s = 0; s < 48; s++) {
+      this.step(0.025, extrudedFloat, time + s * 0.025);
     }
   }
 
-  step(dt, synthesizedCount, time) {
-    const n = clamp(synthesizedCount, 0, this.codons.length);
-    if (n === 0) {
+  step(dt, extrudedFloat, time) {
+    const maxLen = this.codons.length;
+    if (maxLen === 0 || extrudedFloat <= 0) {
       this.activeCount = 0;
       this._prevActiveCount = 0;
       this.deltaG = 0;
       this.rg = 0;
       this.hydroContacts.length = 0;
       this.saltBridges.length = 0;
+      this.stickyResidues.length = 0;
       this.stickyPatch = false;
       return;
     }
 
-    // Smooth elongation: spawn each newly synthesized C-terminal residue right at the 60S tunnel exit
+    const ef = clamp(extrudedFloat, 2.0, maxLen);
+    const n = clamp(Math.ceil(ef), 2, maxLen);
+    const fracRaw = ef - Math.floor(ef);
+    const frac = fracRaw < 1e-4 ? 1.0 : fracRaw;
+
+    // Continuous C1 elongation: new residue spawns inside the 60S tunnel and rises smoothly
     if (n > this._prevActiveCount) {
       if (this._prevActiveCount === 0) {
-        for (let i = 0; i < n; i++) {
-          const o = i * 3;
-          const fromTunnel = n - 1 - i;
-          this.pos[o] = Math.cos(fromTunnel * 1.1) * (fromTunnel === 0 ? 0.05 : 0.45);
-          this.pos[o + 1] = 2.65 + fromTunnel * 0.50;
-          this.pos[o + 2] = Math.sin(fromTunnel * 1.1) * (fromTunnel === 0 ? 0.05 : 0.45);
-          this.vel[o] = 0; this.vel[o + 1] = 0; this.vel[o + 2] = 0;
-        }
+        this._resetHelixPositions(this.codons, n);
       } else {
         for (let i = this._prevActiveCount; i < n; i++) {
           const o = i * 3;
           this.pos[o] = 0.0;
-          this.pos[o + 1] = 2.55;
+          this.pos[o + 1] = lerp(1.95, 2.35, frac);
           this.pos[o + 2] = 0.0;
           this.vel[o] = 0.0;
-          this.vel[o + 1] = 0.8;
+          this.vel[o + 1] = 0.45;
           this.vel[o + 2] = 0.0;
-        }
-        // Gently push previously extruded chain slightly upward to make room for incoming residue
-        for (let i = 0; i < this._prevActiveCount; i++) {
-          this.vel[i * 3 + 1] += 0.9;
         }
       }
     }
@@ -661,42 +682,55 @@ export class ProteinFolder {
     const totalDt = clamp(dt, 0.004, 0.032);
     const subSteps = 12;
     const dtSub = Math.min(0.004, totalDt / subSteps);
-    const anchorY = 2.65;
+    const anchorNewestY = lerp(1.95, 2.55, frac);
+    const anchorPrevY = lerp(2.55, 3.05, frac);
     const coreX = 0.0;
-    const coreY = 4.55;
+    const coreY = 4.65;
     const coreZ = 0.0;
 
     for (let st = 0; st < subSteps; st++) {
       this.force.fill(0);
 
-      // Pin newest residue (index n-1) emerging at 60S ribosomal exit tunnel
+      // Smoothly cross-faded tunnel exit anchors (zero spring snap when n increments!)
       const newestO = (n - 1) * 3;
-      this.force[newestO] += 120 * (0.0 - this.pos[newestO]);
-      this.force[newestO + 1] += 120 * (anchorY - this.pos[newestO + 1]);
-      this.force[newestO + 2] += 120 * (0.0 - this.pos[newestO + 2]);
+      const newestK = 80.0 + 45.0 * frac;
+      this.force[newestO] += newestK * (0.0 - this.pos[newestO]);
+      this.force[newestO + 1] += newestK * (anchorNewestY - this.pos[newestO + 1]);
+      this.force[newestO + 2] += newestK * (0.0 - this.pos[newestO + 2]);
 
-      // Gentle upward buoyancy keeping folded domain clear above Ribosome shell
+      if (n >= 2) {
+        const prevO = (n - 2) * 3;
+        const prevK = 36.0 * (1.0 - frac * 0.65);
+        this.force[prevO] += prevK * (0.18 - this.pos[prevO]);
+        this.force[prevO + 1] += prevK * (anchorPrevY - this.pos[prevO + 1]);
+        this.force[prevO + 2] += prevK * (0.12 - this.pos[prevO + 2]);
+      }
+
+      // Gentle upward clearance & radial solvent preference
       for (let i = 0; i < n - 1; i++) {
         const o = i * 3;
-        if (this.pos[o + 1] < 3.05) {
-          this.force[o + 1] += (3.05 - this.pos[o + 1]) * 45.0;
+        if (this.pos[o + 1] < 2.95) {
+          this.force[o + 1] += (2.95 - this.pos[o + 1]) * 48.0;
         }
-        // Subtle radial solvent preference: nonpolar inward toward core, charged/polar outward
+        // Subtle vertical alignment keeping the α-helical domain standing proud above 60S
+        const fromTunnel = n - 1 - i;
+        const targetY = 2.55 + fromTunnel * 0.42;
+        this.force[o + 1] += (targetY - this.pos[o + 1]) * 5.2;
+
         const aa = this.codons[i];
         const rx = this.pos[o] - coreX;
         const ry = this.pos[o + 1] - coreY;
         const rz = this.pos[o + 2] - coreZ;
         const rLen = Math.hypot(rx, ry, rz) || 1e-4;
-        const solK = aa.hydrophobicity > 0.2 ? -4.8 * aa.hydrophobicity : 3.4 * Math.abs(aa.hydrophobicity);
-        // Cap outward solvent drift so chain stays compact
-        const cap = rLen > 2.6 && solK > 0 ? -2.0 * (rLen - 2.6) : solK;
+        const solK = aa.hydrophobicity > 0.2 ? -3.6 * aa.hydrophobicity : 2.6 * Math.abs(aa.hydrophobicity);
+        const cap = rLen > 2.35 && solK > 0 ? -2.2 * (rLen - 2.35) : solK;
         this.force[o] += (rx / rLen) * cap;
-        this.force[o + 1] += (ry / rLen) * cap * 0.7;
+        this.force[o + 1] += (ry / rLen) * cap * 0.35;
         this.force[o + 2] += (rz / rLen) * cap;
 
-        // Mild thermal agitation
-        this.force[o] += Math.sin(time * 4.2 + i * 2.7 + st * 0.4) * 0.8;
-        this.force[o + 2] += Math.cos(time * 3.8 + i * 1.9 + st * 0.3) * 0.8;
+        // Subtle thermal breathing
+        this.force[o] += Math.sin(time * 3.4 + i * 2.5 + st * 0.3) * 0.48;
+        this.force[o + 2] += Math.cos(time * 3.1 + i * 1.9 + st * 0.3) * 0.48;
       }
 
       // 1. Covalent peptide bond springs (i .. i+1)
@@ -706,25 +740,87 @@ export class ProteinFolder {
         const dy = this.pos[oB + 1] - this.pos[oA + 1];
         const dz = this.pos[oB + 2] - this.pos[oA + 2];
         const d = Math.hypot(dx, dy, dz) || 1e-4;
-        const f = 140.0 * (d - 0.88) / d;
+        const f = 175.0 * (d - 0.86) / d;
         this.force[oA] += dx * f; this.force[oA + 1] += dy * f; this.force[oA + 2] += dz * f;
         this.force[oB] -= dx * f; this.force[oB + 1] -= dy * f; this.force[oB + 2] -= dz * f;
       }
 
-      // 2. Bend springs (i .. i+2) — Proline forces sharper β-turn kink!
+      // 2. Angle bend springs (i .. i+2) — Proline forces a crisp β-turn kink
       for (let i = 0; i < n - 2; i++) {
         const oA = i * 3, oB = (i + 2) * 3;
-        const r13 = this.codons[i + 1].code === 'Pro' ? 1.14 : 1.42;
+        const r13 = this.codons[i + 1].code === 'Pro' ? 1.16 : 1.34;
         const dx = this.pos[oB] - this.pos[oA];
         const dy = this.pos[oB + 1] - this.pos[oA + 1];
         const dz = this.pos[oB + 2] - this.pos[oA + 2];
         const d = Math.hypot(dx, dy, dz) || 1e-4;
-        const f = 34.0 * (d - r13) / d;
+        const f = 58.0 * (d - r13) / d;
         this.force[oA] += dx * f; this.force[oA + 1] += dy * f; this.force[oA + 2] += dz * f;
         this.force[oB] -= dx * f; this.force[oB + 1] -= dy * f; this.force[oB + 2] -= dz * f;
       }
 
-      // 3. Pairwise steric repulsion, hydrophobic collapse & electrostatics
+      // 3. α-Helical H-bond springs (i .. i+3 and i .. i+4), attenuated at Pro/Gly breakers
+      for (let i = 0; i < n - 3; i++) {
+        const hasBreaker =
+          this.codons[i + 1].code === 'Pro' || this.codons[i + 2].code === 'Pro' ||
+          this.codons[i + 1].code === 'Gly' || this.codons[i + 2].code === 'Gly';
+        const k14 = hasBreaker ? 9.0 : 36.0;
+        const oA = i * 3, oB = (i + 3) * 3;
+        const dx = this.pos[oB] - this.pos[oA];
+        const dy = this.pos[oB + 1] - this.pos[oA + 1];
+        const dz = this.pos[oB + 2] - this.pos[oA + 2];
+        const d = Math.hypot(dx, dy, dz) || 1e-4;
+        const f = k14 * (d - 1.54) / d;
+        this.force[oA] += dx * f; this.force[oA + 1] += dy * f; this.force[oA + 2] += dz * f;
+        this.force[oB] -= dx * f; this.force[oB + 1] -= dy * f; this.force[oB + 2] -= dz * f;
+      }
+      for (let i = 0; i < n - 4; i++) {
+        const hasBreaker =
+          this.codons[i + 1].code === 'Pro' || this.codons[i + 2].code === 'Pro' || this.codons[i + 3].code === 'Pro' ||
+          this.codons[i + 1].code === 'Gly' || this.codons[i + 2].code === 'Gly';
+        const k15 = hasBreaker ? 5.5 : 22.0;
+        const oA = i * 3, oB = (i + 4) * 3;
+        const dx = this.pos[oB] - this.pos[oA];
+        const dy = this.pos[oB + 1] - this.pos[oA + 1];
+        const dz = this.pos[oB + 2] - this.pos[oA + 2];
+        const d = Math.hypot(dx, dy, dz) || 1e-4;
+        const f = k15 * (d - 1.94) / d;
+        this.force[oA] += dx * f; this.force[oA + 1] += dy * f; this.force[oA + 2] += dz * f;
+        this.force[oB] -= dx * f; this.force[oB + 1] -= dy * f; this.force[oB + 2] -= dz * f;
+      }
+
+      // 4. Right-handed chiral dihedral preference (zero net momentum pair force)
+      for (let i = 0; i < n - 3; i++) {
+        if (this.codons[i + 1].code === 'Pro' || this.codons[i + 2].code === 'Pro') continue;
+        const o0 = i * 3, o1 = (i + 1) * 3, o2 = (i + 2) * 3, o3 = (i + 3) * 3;
+        const u1x = this.pos[o1] - this.pos[o0];
+        const u1y = this.pos[o1 + 1] - this.pos[o0 + 1];
+        const u1z = this.pos[o1 + 2] - this.pos[o0 + 2];
+        const u2x = this.pos[o2] - this.pos[o1];
+        const u2y = this.pos[o2 + 1] - this.pos[o1 + 1];
+        const u2z = this.pos[o2 + 2] - this.pos[o1 + 2];
+        const u3x = this.pos[o3] - this.pos[o2];
+        const u3y = this.pos[o3 + 1] - this.pos[o2 + 1];
+        const u3z = this.pos[o3 + 2] - this.pos[o2 + 2];
+
+        const bx = u1y * u2z - u1z * u2y;
+        const by = u1z * u2x - u1x * u2z;
+        const bz = u1x * u2y - u1y * u2x;
+        const bLen = Math.hypot(bx, by, bz);
+        const u3Len = Math.hypot(u3x, u3y, u3z);
+        if (bLen > 0.05 && u3Len > 0.05) {
+          const bnx = bx / bLen, bny = by / bLen, bnz = bz / bLen;
+          const proj = (u3x * bnx + u3y * bny + u3z * bnz) / u3Len;
+          const fChiral = 18.0 * (0.50 - proj);
+          this.force[o3] += bnx * fChiral;
+          this.force[o3 + 1] += bny * fChiral;
+          this.force[o3 + 2] += bnz * fChiral;
+          this.force[o2] -= bnx * fChiral;
+          this.force[o2 + 1] -= bny * fChiral;
+          this.force[o2 + 2] -= bnz * fChiral;
+        }
+      }
+
+      // 5. Pairwise steric repulsion (stronger r < 0.98 prevents self-crossing!), hydrophobic collapse & electrostatics
       for (let i = 0; i < n; i++) {
         const aaI = this.codons[i];
         const oI = i * 3;
@@ -738,21 +834,18 @@ export class ProteinFolder {
           const r = Math.sqrt(r2);
 
           let fScalar = 0.0;
-          // Soft steric clash exclusion
-          if (r < 0.80) {
-            fScalar -= 115.0 * (0.80 - r);
+          if (r < 0.98) {
+            fScalar -= 165.0 * (0.98 - r);
           }
-          // Hydrophobic attraction
-          if (aaI.group === 'nonpolar' && aaJ.group === 'nonpolar' && r > 0.82 && r < 4.0) {
+          if (aaI.group === 'nonpolar' && aaJ.group === 'nonpolar' && r > 1.0 && r < 4.0) {
             const strength = (aaI.hydrophobicity + aaJ.hydrophobicity) * 0.5;
             if (strength > 0) {
-              fScalar += 16.5 * strength * smoothstep(4.0, 1.4, r);
+              fScalar += 12.5 * strength * smoothstep(4.0, 1.5, r);
             }
           }
-          // Electrostatic salt bridge / like-charge repulsion
           if (aaI.charge !== 0 && aaJ.charge !== 0) {
             const qProd = aaI.charge * aaJ.charge; // +1 repel, -1 attract
-            fScalar -= (6.8 * qProd) / (r2 + 0.35);
+            fScalar -= (5.6 * qProd) / (r2 + 0.45);
           }
 
           const fx = (dx / r) * fScalar;
@@ -763,7 +856,7 @@ export class ProteinFolder {
         }
       }
 
-      // 4. Optical tweezer spring when user grabs a residue
+      // 6. Optical tweezer spring when user grabs a residue
       if (this.grabbedResidue >= 0 && this.grabbedResidue < n) {
         const gO = this.grabbedResidue * 3;
         this.force[gO] += 185.0 * (this.grabTarget[0] - this.pos[gO]);
@@ -772,15 +865,15 @@ export class ProteinFolder {
       }
 
       // Integrate (overdamped Verlet-Euler with speed clamp)
-      const damp = 0.89;
+      const damp = 0.87;
       for (let i = 0; i < n; i++) {
         const o = i * 3;
         this.vel[o] = (this.vel[o] + this.force[o] * dtSub) * damp;
         this.vel[o + 1] = (this.vel[o + 1] + this.force[o + 1] * dtSub) * damp;
         this.vel[o + 2] = (this.vel[o + 2] + this.force[o + 2] * dtSub) * damp;
         const sp = Math.hypot(this.vel[o], this.vel[o + 1], this.vel[o + 2]);
-        if (sp > 5.5) {
-          const s = 5.5 / sp;
+        if (sp > 5.0) {
+          const s = 5.0 / sp;
           this.vel[o] *= s; this.vel[o + 1] *= s; this.vel[o + 2] *= s;
         }
         this.pos[o] += this.vel[o] * dtSub;
@@ -789,7 +882,7 @@ export class ProteinFolder {
       }
     }
 
-    // Compute live biophysical fold telemetry (Rg, ΔG, contacts, Sickle-Cell sticky patch)
+    // Compute live biophysical fold telemetry (Rg, ΔG, contacts, Sickle-Cell sticky residues)
     let comX = 0, comY = 0, comZ = 0;
     for (let i = 0; i < n; i++) {
       const o = i * 3;
@@ -807,22 +900,25 @@ export class ProteinFolder {
       const dz = this.pos[o + 2] - comZ;
       rgSum += dx * dx + dy * dy + dz * dz;
     }
-    this.rg = Math.sqrt(rgSum / n) * 4.2; // scale to Å-equivalent readout
+    this.rg = Math.sqrt(rgSum / n) * 4.2;
 
     this.hydroContacts.length = 0;
     this.saltBridges.length = 0;
-    let deltaG = -0.35 * n; // baseline conformational enthalpy estimate
+    this.stickyResidues.length = 0;
+    let deltaG = -0.35 * n;
     let strongHydroCount = 0;
     let strongHydroPairs = 0;
     let sX = 0, sY = 0, sZ = 0;
+    const candidateSticky = [];
 
     for (let i = 0; i < n; i++) {
       const aaI = this.codons[i];
       const oI = i * 3;
-      const extrudedI = this.pos[oI + 1] > 2.95;
+      const extrudedI = this.pos[oI + 1] > 2.85;
       const strongI = aaI.group === 'nonpolar' && aaI.hydrophobicity > 0.7 && extrudedI;
       if (strongI) {
         strongHydroCount++;
+        candidateSticky.push(i);
         sX += this.pos[oI]; sY += this.pos[oI + 1]; sZ += this.pos[oI + 2];
       }
       for (let j = i + 2; j < n; j++) {
@@ -833,30 +929,31 @@ export class ProteinFolder {
           this.pos[oJ + 1] - this.pos[oI + 1],
           this.pos[oJ + 2] - this.pos[oI + 2]
         );
-        if (aaI.group === 'nonpolar' && aaJ.group === 'nonpolar' && r < 2.05) {
+        if (aaI.group === 'nonpolar' && aaJ.group === 'nonpolar' && r < 2.25) {
           this.hydroContacts.push([i, j]);
-          deltaG -= 1.15;
+          deltaG -= 1.10;
         }
-        if (strongI && aaJ.group === 'nonpolar' && aaJ.hydrophobicity > 0.7 && this.pos[oJ + 1] > 2.95 && r < 2.35) {
+        if (strongI && aaJ.group === 'nonpolar' && aaJ.hydrophobicity > 0.7 && this.pos[oJ + 1] > 2.85 && r < 2.85) {
           strongHydroPairs++;
         }
-        if (aaI.charge * aaJ.charge < 0 && r < 2.35) {
+        if (aaI.charge * aaJ.charge < 0 && r < 2.55) {
           this.saltBridges.push([i, j]);
-          deltaG -= 1.45;
+          deltaG -= 1.40;
         }
       }
     }
 
-    // Sickle-Cell Glu7Val exposes excess surface hydrophobic Val/Leu patch to water,
-    // incurring a monomeric solvation free-energy penalty that drives HbS fiber aggregation.
     this.stickyPatch = strongHydroCount >= 3 && strongHydroPairs >= 2;
+    if (this.stickyPatch) {
+      for (let k = 0; k < candidateSticky.length; k++) {
+        this.stickyResidues.push(candidateSticky[k]);
+      }
+      deltaG += 1.65 * strongHydroCount;
+    }
     if (strongHydroCount > 0) {
       this.stickyCenter[0] = sX / strongHydroCount;
       this.stickyCenter[1] = sY / strongHydroCount;
       this.stickyCenter[2] = sZ / strongHydroCount;
-    }
-    if (this.stickyPatch) {
-      deltaG += 1.55 * strongHydroCount;
     }
     this.deltaG = deltaG;
   }

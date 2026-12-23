@@ -312,7 +312,93 @@ export function analyzeMutations(wildCoding, currentCoding) {
 }
 
 /**
- * Five interactive biophysical instrument modes.
+ * Finds a canonical SpCas9 5'-NGG-3' PAM target inside the 36-bp duplex.
+ * Prefers the coding strand PAM right downstream of classic disease/feature loci
+ * (e.g., HBB index 19 'AGG' / Sickle-Cell 'TGG' -> cut at bp 16, Codon 6–7 junction!).
+ * Falls back to a template-strand 5'-NGG-3' ('CCN' on coding strand).
+ */
+export function findCrisprTarget(codingSeq) {
+  const N = codingSeq.length;
+  const preferredCoding = [22, 17, 23, 21, 20, 19, 18];
+  const codingPams = [];
+  for (let i = 14; i <= N - 3; i++) {
+    if (codingSeq[i + 1] === 'G' && codingSeq[i + 2] === 'G') {
+      codingPams.push(i);
+    }
+  }
+  let chosen = -1;
+  if (codingPams.length > 0) {
+    chosen = preferredCoding.find((p) => codingPams.includes(p));
+    if (chosen === undefined) chosen = codingPams[0];
+  }
+  if (chosen >= 0) {
+    const pamStart = chosen;
+    const pamSeq = codingSeq.slice(pamStart, pamStart + 3);
+    const protospacerEnd = pamStart - 1;
+    const protospacerStart = Math.max(3, pamStart - 14);
+    const cutBp = pamStart - 3;
+    const guideRna = codingToMrna(codingSeq.slice(protospacerStart, protospacerEnd + 1));
+    return {
+      pamFound: true,
+      strand: 'coding',
+      pamStart,
+      pamSeq,
+      protospacerStart,
+      protospacerEnd,
+      cutBp,
+      guideRna,
+    };
+  }
+
+  // Fallback: template strand 5'-NGG-3' appears as 5'-CCN-3' on the coding strand
+  const preferredTemplate = [9, 10, 8, 11, 7, 12];
+  const tplPams = [];
+  for (let i = 0; i <= N - 17; i++) {
+    if (codingSeq[i] === 'C' && codingSeq[i + 1] === 'C') {
+      tplPams.push(i);
+    }
+  }
+  if (tplPams.length > 0) {
+    let tplChosen = preferredTemplate.find((p) => tplPams.includes(p));
+    if (tplChosen === undefined) tplChosen = tplPams[0];
+    const pamStart = tplChosen;
+    const tplSeq = codingToTemplate(codingSeq);
+    // Template strand 5'->3' PAM reads backwards from pamStart+2..pamStart
+    const pamSeq = tplSeq[pamStart + 2] + tplSeq[pamStart + 1] + tplSeq[pamStart];
+    const protospacerStart = pamStart + 3;
+    const protospacerEnd = Math.min(N - 3, pamStart + 16);
+    const cutBp = Math.min(N - 4, pamStart + 6);
+    let guideRna = '';
+    for (let i = protospacerEnd; i >= protospacerStart; i--) {
+      guideRna += tplSeq[i] === 'T' ? 'U' : tplSeq[i];
+    }
+    return {
+      pamFound: true,
+      strand: 'template',
+      pamStart,
+      pamSeq,
+      protospacerStart,
+      protospacerEnd,
+      cutBp,
+      guideRna,
+    };
+  }
+
+  // No canonical NGG PAM remaining (e.g. user mutated all GG/CC sites)
+  return {
+    pamFound: false,
+    strand: 'coding',
+    pamStart: 22,
+    pamSeq: codingSeq.slice(22, 25),
+    protospacerStart: 2,
+    protospacerEnd: 21,
+    cutBp: 19,
+    guideRna: codingToMrna(codingSeq.slice(2, 22)),
+  };
+}
+
+/**
+ * Six interactive biophysical instrument modes.
  */
 export const CHAPTERS = [
   {
@@ -364,25 +450,39 @@ export const CHAPTERS = [
     title: 'RNA Polymerase & Fluid mRNA Ribbon',
     kicker: 'TRANSCRIPTION · CATALYTIC HYBRID CLEFT',
     durationSec: 14,
-    camera: { yaw: -0.44, pitch: 0.14, dist: 22.2, targetY: 0.0 },
+    camera: { yaw: -0.24, pitch: 0.12, dist: 22.4, targetY: -0.15 },
     captions: [
-      { at: 0.0, text: 'RNA Polymerase II slides over a self-closing ~10 bp bubble inside a smooth-SDF Cryo-EM glass envelope.' },
-      { at: 0.36, text: 'Inside the X-ray cleft, a transient DNA–RNA hybrid pairs Sky Cyan Uracil (U) against template Adenine (A).' },
-      { at: 0.72, text: 'The emerging mRNA tail moves under Verlet polymer physics—swaying gently as a live flexible biopolymer.' },
+      { at: 0.0, text: 'RNA Polymerase II glides over a self-closing bubble inside a sapphire-and-teal Cryo-EM glass envelope.' },
+      { at: 0.36, text: 'Inside the X-Ray cleft, a DNA–RNA hybrid pairs Sky Cyan Uracil (U) to template Adenine (A) before exiting smoothly right.' },
+      { at: 0.72, text: 'One continuous nucleotide-indexed Verlet ribbon sweeps out into the cytoplasm with zero popping or hairpin kinks.' },
     ],
   },
   {
     id: 'translate',
     num: '05',
     short: 'Fold',
-    title: 'Ribosome & Force-Directed 3D Folding',
-    kicker: 'FOLDING · HYDROPHOBIC CORE & TWEEZERS',
+    title: 'Ribosome & α-Helical 3D Folding',
+    kicker: 'FOLDING · α-HELIX & OPTICAL TWEEZERS',
     durationSec: 16,
-    camera: { yaw: 0.18, pitch: 0.15, dist: 19.6, targetY: 1.55 },
+    camera: { yaw: 0.16, pitch: 0.13, dist: 20.6, targetY: 1.35 },
     captions: [
-      { at: 0.0, text: 'The nascent polypeptide folds under live 3D physics: nonpolar residues pack inward while charged residues seek water.' },
-      { at: 0.38, text: 'Grab and drag any amino acid bead above the Ribosome with virtual Optical Tweezers to unfold it, then release to watch it refold.' },
-      { at: 0.70, text: 'Inject Sickle-Cell (A20T) to swap Glu7 (−) → Val7 and expose a pulsing hydrophobic sticky patch that shifts ΔG!' },
+      { at: 0.0, text: 'Curved L-shaped tRNAs glide continuously A → P → E while a smooth polypeptide ribbon emerges into a right-handed α-helix.' },
+      { at: 0.38, text: 'Grab and drag any amino acid sidechain above the 80S Ribosome with virtual Optical Tweezers, then release to watch it refold.' },
+      { at: 0.70, text: 'Inject Sickle-Cell (A20T) to swap Glu7 (−) → Val7 and pulse the localized hydrophobic surface patch that shifts ΔG.' },
+    ],
+  },
+  {
+    id: 'crispr',
+    num: '06',
+    short: 'CRISPR',
+    title: 'CRISPR-Cas9 R-Loop & HDR Surgery',
+    kicker: 'GENE EDITING · PAM LOCK & R-LOOP CLEAVAGE',
+    durationSec: 16,
+    camera: { yaw: -0.18, pitch: 0.12, dist: 21.6, targetY: 0.0 },
+    captions: [
+      { at: 0.0, text: 'SpCas9 scans for a 5′-NGG-3′ PAM motif, then directionally unzips a 14-nt sgRNA R-loop starting from the PAM seed.' },
+      { at: 0.34, text: 'Dual HNH and RuvC catalytic pockets ignite Mg²⁺ ions and cleave both DNA backbones cleanly 3 bp upstream of PAM.' },
+      { at: 0.72, text: 'An HDR donor template bridges the double-strand break—tap HDR Repair WT to splice the live 36-bp gene and cure Fold.' },
     ],
   },
 ];
