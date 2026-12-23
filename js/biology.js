@@ -488,105 +488,214 @@ export const CHAPTERS = [
 ];
 
 /**
- * 7-scene, 3-Act 3Blue1Brown causal story arc:
- *   Act I  — Physical Laws (Twist → Melt → Copy)
- *   Act II — The 1-Letter Bug (HBB A20T in mRNA → Val7 sticky patch in Fold)
- *   Act III— Molecular Surgery & Payoff (SpCas9 cleavage + HDR → Healed Fold)
+ * 7-scene, 3-Act guided visual story arc:
+ *   Act I  — Physical Laws (Pack → Zipper → Copy)
+ *   Act II — The 1-Letter Bug (Typo in mRNA → Sticky Patch in Fold)
+ *   Act III— Molecular Surgery & Payoff (CRISPR Fix → Cured Fold)
  */
 export const STORY_SCENES = [
   {
     act: 'ACT I',
+    shortLabel: 'Pack',
+    title: '1. Packing 2 Meters Into a Tiny Cell',
+    storyTokens: [
+      { cls: 'eq-cyan', text: 'Helix Twist' },
+      { cls: 'eq-sep', text: '→' },
+      { cls: 'eq-verm', text: '3D Loops' },
+      { cls: 'eq-sep', text: '·' },
+      { cls: 'eq-teal', text: 'Topo II Unwind' },
+    ],
     chapterIdx: 0,
     preset: 'hemoglobin',
     mutated: false,
-    durationSec: 9.5,
+    durationSec: 11.5,
     spot: { startBp: 13, endBp: 22, strength: 0.72 },
     beats: [
-      { at: 0.0, text: 'Act I · Puzzle — How do 2 meters of DNA pack into a cell? Over-twisting saturates Twist (ΔTw) and buckles into 3D Writhe (Wr) because ΔLk = ΔTw + Wr.' },
-      { at: 0.56, text: 'Aha — Before enzymes can read a gene, Topoisomerase II clamps the crossover, cuts, and relaxes torsion back to B-DNA.' },
+      {
+        at: 0.0,
+        tag: 'THE PUZZLE',
+        text: 'Each cell fits 2 meters of DNA into a microscopic core. Over-twist the strand and it buckles cleanly into tight 3D loops.',
+      },
+      {
+        at: 0.56,
+        tag: 'THE RELEASE',
+        text: 'Before a gene can be read, an enzyme (Topo II) briefly snips the loop, unwinds the tension, and seals it back smooth.',
+      },
     ],
   },
   {
     act: 'ACT I',
+    shortLabel: 'Zipper',
+    title: '2. Opening the Zipper at the Exact Spot',
+    storyTokens: [
+      { cls: 'eq-amber', text: 'A=T · 2 bonds' },
+      { cls: 'eq-sep', text: 'vs' },
+      { cls: 'eq-teal', text: 'G≡C · 3 bonds' },
+    ],
     chapterIdx: 1,
     preset: 'tata',
     mutated: false,
-    durationSec: 9.5,
+    durationSec: 11.5,
     spot: { startBp: 11, endBp: 24, strength: 0.85 },
     beats: [
-      { at: 0.0, text: 'Why do genes unzip at exact TATA promoters? Spotlight the center: A=T pairs hold by 2 H-bonds (~63°C), while flanking G≡C clamps lock with 3 (~87°C).' },
-      { at: 0.58, text: 'Heat past 90°C to separate every rung, then cool: watch cyan flashes as complementary hydrogen bonds snap back shut.' },
+      {
+        at: 0.0,
+        tag: 'WHY HERE?',
+        text: 'A=T rungs hold on with 2 bonds, while G≡C edges lock with 3. Warm the strand and the weaker A=T center pops open first.',
+      },
+      {
+        at: 0.58,
+        tag: 'SNAP SHUT',
+        text: 'Heat further to unzip every rung—then cool back down and watch matching letters flash cyan as they snap shut.',
+      },
     ],
   },
   {
     act: 'ACT I',
+    shortLabel: 'Copy',
+    title: '3. The One-Way Copying Problem',
+    storyTokens: [
+      { cls: 'eq-verm', text: 'Left · Smooth' },
+      { cls: 'eq-sep', text: 'vs' },
+      { cls: 'eq-teal', text: 'Right · Stitched Loops' },
+    ],
     chapterIdx: 2,
     preset: 'hemoglobin',
     mutated: false,
-    durationSec: 11.5,
+    durationSec: 13.0,
     startP: 0.12,
     endP: 0.92,
     spotMode: 'copy',
     beats: [
-      { at: 0.0, text: 'Why do the two fork branches copy differently? Strands are antiparallel, and Polymerase ONLY builds 5′→3′—so the left Leading branch glides non-stop.' },
-      { at: 0.48, text: 'Aha — Spotlight the right branch: it must stitch backwards in 6-bp Okazaki loops, replacing cyan RNA primers and sealing each nick with DNA Ligase.' },
+      {
+        at: 0.0,
+        tag: 'THE CATCH',
+        text: 'DNA strands run in opposite directions, yet the copying machine only builds one way—so the left branch copies non-stop.',
+      },
+      {
+        at: 0.48,
+        tag: 'WORKAROUND',
+        text: 'The right branch stitches backwards in short 6-letter Okazaki loops, swaps out cyan starter tags, and seals every seam.',
+      },
     ],
   },
   {
     act: 'ACT II',
+    shortLabel: 'Typo',
+    title: '4. One Wrong Letter Gets Copied',
+    storyTokens: [
+      { cls: 'eq-amber', text: 'DNA Typo #20 (A→T)' },
+      { cls: 'eq-sep', text: '→' },
+      { cls: 'eq-cyan', text: 'mRNA (GAG → GUG)' },
+    ],
     chapterIdx: 3,
     preset: 'hemoglobin',
     mutated: true,
-    durationSec: 11.5,
+    durationSec: 13.0,
     startP: 0.14,
     endP: 0.90,
     spot: { startBp: 18, endBp: 20, strength: 0.94 },
     beats: [
-      { at: 0.0, text: 'Act II · The 1-Letter Bug — Flip Base #20 (A → T) in Human β-Globin (Codon 7 spotlighted). Watch RNA Polymerase II reach that single DNA typo.' },
-      { at: 0.44, text: 'Inside the hybrid cleft, RNA Pol II faithfully copies the mutation onto the sky-cyan mRNA ribbon—turning wild-type GAG into mutant GUG.' },
+      {
+        at: 0.0,
+        tag: '1-LETTER BUG',
+        text: 'In human hemoglobin, one typo flips letter #20 from A to T (glowing orange). Watch the reader enzyme glide straight over it.',
+      },
+      {
+        at: 0.44,
+        tag: 'MESSAGE SENT',
+        text: 'The enzyme copies that typo onto a sky-blue mRNA messenger ribbon—turning healthy word GAG into mutant GUG.',
+      },
     ],
   },
   {
     act: 'ACT II',
+    shortLabel: 'Fold',
+    title: '5. One Word Changes a Protein’s Shape',
+    storyTokens: [
+      { cls: 'eq-cyan', text: 'Water-loving Glu' },
+      { cls: 'eq-sep', text: '→' },
+      { cls: 'eq-verm', text: '⚠ Oily Sticky Val' },
+    ],
     chapterIdx: 4,
     preset: 'hemoglobin',
     mutated: true,
-    durationSec: 11.5,
+    durationSec: 13.0,
     startP: 0.24,
     endP: 0.94,
     spot: { startBp: 18, endBp: 20, strength: 0.90 },
     beats: [
-      { at: 0.0, text: 'Why does 1 altered mRNA codon deform an entire red blood cell? Watch tRNAs decode mutant GUG (Codon 7) inside the 80S Ribosome.' },
-      { at: 0.48, text: 'Aha — Water-loving Glu7 (−) becomes oily Val7! Water repels exposed Val7 (ΔG worsens to −8.3 kcal/mol), forming the sticky patch that clumps hemoglobin.' },
+      {
+        at: 0.0,
+        tag: 'THE FACTORY',
+        text: 'Inside the Ribosome, carrier arms read every 3 mRNA letters and snap the next building block onto a folding 3D protein.',
+      },
+      {
+        at: 0.48,
+        tag: 'STICKY PATCH',
+        text: 'That 1-letter typo swaps water-loving Glu for oily Val. Water pushes oily Val outward—creating the sticky patch behind sickle-cell.',
+      },
     ],
   },
   {
     act: 'ACT III',
+    shortLabel: 'Fix',
+    title: '6. CRISPR Finds & Fixes That Exact Letter',
+    storyTokens: [
+      { cls: 'eq-amber', text: 'Address Tag' },
+      { cls: 'eq-sep', text: '→' },
+      { cls: 'eq-verm', text: 'Precise Cut' },
+      { cls: 'eq-sep', text: '→' },
+      { cls: 'eq-teal', text: 'Healthy Patch' },
+    ],
     chapterIdx: 5,
     preset: 'hemoglobin',
     mutated: true,
     repairAt: 0.82,
-    durationSec: 12.5,
+    durationSec: 14.0,
     startP: 0.06,
     endP: 0.98,
     spot: { startBp: 15, endBp: 22, strength: 0.88 },
     beats: [
-      { at: 0.0, text: 'Act III · Molecular Surgery — SpCas9 locks the golden 5′-TGG-3′ PAM (bp 20–22), then unzips a 14-nt guide-RNA R-loop across the mutated locus.' },
-      { at: 0.48, text: 'Twin HNH and RuvC catalytic pockets ignite Mg²⁺ ions and snip both DNA backbones cleanly 3 bp upstream of PAM (bp 17).' },
-      { at: 0.78, text: 'An emerald HDR donor template bridges the break—rewriting Base #20 (T → A) back to healthy wild-type GAG!' },
+      {
+        at: 0.0,
+        tag: 'ADDRESS TAG',
+        text: 'CRISPR scans DNA for a 3-letter address tag (TGG), then matches its built-in RNA guide right across the mutated spot.',
+      },
+      {
+        at: 0.48,
+        tag: 'CLEAN SNIP',
+        text: 'Once the guide locks on, twin molecular scissors cut both DNA strands cleanly right beside the typo.',
+      },
+      {
+        at: 0.78,
+        tag: 'LIVE REWRITE',
+        text: 'A healthy green repair template glides into the break—rewriting letter #20 from T back to healthy A!',
+      },
     ],
   },
   {
     act: 'ACT III',
+    shortLabel: 'Cured',
+    title: '7. Back to the Factory: Cured in 3D',
+    storyTokens: [
+      { cls: 'eq-cyan', text: 'Restored Glu7' },
+      { cls: 'eq-sep', text: '·' },
+      { cls: 'eq-teal', text: '✓ Sticky Patch Gone' },
+    ],
     chapterIdx: 4,
     preset: 'hemoglobin',
     mutated: false,
-    durationSec: 9.0,
+    durationSec: 10.5,
     startP: 0.68,
     endP: 0.96,
     spot: { startBp: 18, endBp: 20, strength: 0.82 },
     beats: [
-      { at: 0.0, text: 'Payoff — Return to the Ribosome after CRISPR HDR repair: Codon 7 is hydrophilic Glu7 (−) again, ΔG recovers to −11.7 kcal/mol, and the sticky patch is cured!' },
+      {
+        at: 0.0,
+        tag: 'THE PAYOFF',
+        text: 'Back at the Ribosome with the healed gene: the oily sticky patch is gone, the protein folds cleanly into a stable spiral, and the cure is complete.',
+      },
     ],
   },
 ];

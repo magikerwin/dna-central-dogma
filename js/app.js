@@ -1,7 +1,8 @@
 /**
- * app.js — Interactive DNA-SIM v6 controller:
- *   - 3-Act 3Blue1Brown Story Mode + Manim-style 3D spotlighting + color-locked live equations
- *   - 6 biophysical modes with unobstructed bezel stage & context-aware deck
+ * app.js — Interactive DNA-SIM v7 controller:
+ *   - Calm Story-first onboarding with Story | Lab progressive disclosure
+ *   - 7-scene 3-Act guided visual story, 7-beat stepper & 3D focus spotlighting
+ *   - Color-locked plain-English concept chips (Story) & live math equations (Lab)
  *   - Procedural Web Audio soundscape + haptics, depth parallax & active-site macro follow
  *   - Projected collision-free 3D landmark pins & Fullscreen Cinema Mode
  *   - Native 2-finger pinch-to-zoom + Optical Tweezers + live CRISPR HDR Repair
@@ -15,10 +16,10 @@ import {
   STORY_SCENES,
   analyzeMutations,
   translateCodingSequence,
-} from './biology.js?v=6';
-import { MolecularRenderer } from './gl-renderer.js?v=6';
-import { DnaSimulation } from './dna-sim.js?v=6';
-import { MolecularSoundscape } from './soundscape.js?v=6';
+} from './biology.js?v=7';
+import { MolecularRenderer } from './gl-renderer.js?v=7';
+import { DnaSimulation } from './dna-sim.js?v=7';
+import { MolecularSoundscape } from './soundscape.js?v=7';
 
 const MIN_CAM_DIST = 7.2;
 const MAX_CAM_DIST = 32.0;
@@ -28,13 +29,21 @@ const stageModule = document.getElementById('stage-module');
 const viewportWrap = document.getElementById('viewport-wrap');
 const stageVeil = document.getElementById('stage-veil');
 const pinLayer = document.getElementById('pin-layer');
+const gestureHint = document.getElementById('gesture-hint');
 const fpsLabel = document.getElementById('fps-readout');
 const modeLabel = document.getElementById('engine-readout');
+
+// Story | Lab progressive disclosure controls
+const modeStoryBtn = document.getElementById('mode-story-btn');
+const modeLabBtn = document.getElementById('mode-lab-btn');
+const openLabInlineBtn = document.getElementById('open-lab-inline-btn');
+const openLabCardBtn = document.getElementById('open-lab-card-btn');
 
 // HUD elements
 const hudKicker = document.getElementById('hud-kicker');
 const hudTitle = document.getElementById('hud-title');
 const hudDetail = document.getElementById('hud-detail');
+const captionTag = document.getElementById('caption-tag');
 const captionText = document.getElementById('caption-text');
 const captionStep = document.getElementById('caption-step');
 const bpInspector = document.getElementById('bp-inspector');
@@ -54,6 +63,11 @@ const tourBtns = Array.from(document.querySelectorAll('[data-tour-toggle]'));
 const storyHeroBtn = document.getElementById('story-hero-btn');
 const storyRail = document.getElementById('story-rail');
 const storyRailFill = document.getElementById('story-rail-fill');
+const storyPrevBtn = document.getElementById('story-prev-btn');
+const storyPlayBtn = document.getElementById('story-play-btn');
+const storyNextBtn = document.getElementById('story-next-btn');
+const stepDots = Array.from(document.querySelectorAll('.step-dot'));
+const stepDotFills = stepDots.map((d) => d.querySelector('.step-dot-fill'));
 
 // Context-aware deck panels
 const deckSupercoil = document.getElementById('deck-supercoil');
@@ -127,6 +141,7 @@ function clamp(v, lo, hi) {
 }
 
 const state = {
+  uiMode: 'story', // 'story' (calm guided default) | 'lab' (full biophysical cockpit)
   chapterIdx: 0,
   progress: 0.54,
   tourPhase: 0.0,
@@ -135,7 +150,7 @@ const state = {
   storyRepairFired: false,
   playing: true,
   speed: 1.0,
-  autoTour: false,
+  autoTour: true,
   xRay: true,
   xRayBlend: 1.0,
   showPins: true,
@@ -148,10 +163,10 @@ const state = {
   pendingChapterIdx: -1,
   pendingStoryCallback: null,
 
-  // Manim-style 3D spotlight state
-  spotStart: 18,
-  spotEnd: 20,
-  spotStrength: 0.0,
+  // Selective 3D focus spotlight state
+  spotStart: 13,
+  spotEnd: 22,
+  spotStrength: 0.72,
   spotBranch: 'none',
   spotHighlightBp: -1,
   lastSpotCodonKey: '',
@@ -172,6 +187,7 @@ const state = {
   userOrbited: false,
   macroBypass: false,
   lastFocusY: 0.0,
+  gestureHintHidden: false,
 
   cssW: 800,
   cssH: 450,
@@ -180,6 +196,7 @@ const state = {
   rafId: 0,
   lastTs: 0,
 
+  lastCaptionTag: '',
   lastCaption: '',
   lastStepLabel: '',
   lastDetail: '',
@@ -247,7 +264,7 @@ function syncTourButtons() {
     btn.classList.toggle('is-on', state.autoTour);
     btn.setAttribute('aria-pressed', state.autoTour ? 'true' : 'false');
     if (btn === storyHeroBtn) {
-      btn.textContent = state.autoTour ? '■ Story: On' : '▶ 3b1b Story';
+      btn.textContent = state.autoTour ? '■ Story: On' : '▶ Story';
     } else {
       btn.textContent = state.autoTour ? 'Story: On' : 'Story: Off';
     }
@@ -260,11 +277,85 @@ function syncTourButtons() {
   }
 }
 
+function hideGestureHint() {
+  if (state.gestureHintHidden || !gestureHint) return;
+  state.gestureHintHidden = true;
+  gestureHint.classList.add('is-hidden');
+}
+
+function syncStoryStepper() {
+  if (!stepDots.length) return;
+  const pct = Math.round(clamp(state.tourPhase, 0, 1) * 100);
+  for (let i = 0; i < stepDots.length; i++) {
+    const dot = stepDots[i];
+    const fill = stepDotFills[i];
+    const isDone = i < state.storySceneIdx;
+    const isActive = i === state.storySceneIdx;
+    dot.classList.toggle('is-done', isDone);
+    dot.classList.toggle('is-active', isActive);
+    dot.setAttribute('aria-selected', isActive ? 'true' : 'false');
+    if (fill) {
+      fill.style.width = isDone ? '100%' : isActive ? `${pct}%` : '0%';
+    }
+  }
+}
+
 function makeEqTok(cls, text) {
   const s = document.createElement('span');
-  s.className = `eq-tok ${cls}`;
+  s.className = cls === 'eq-sep' ? 'eq-sep' : `eq-tok ${cls}`;
   s.textContent = text;
   return s;
+}
+
+function renderStoryHeader(sc) {
+  if (!sc) return;
+  if (hudTitle) hudTitle.textContent = sc.title;
+  if (hudKicker && Array.isArray(sc.storyTokens)) {
+    hudKicker.textContent = '';
+    for (let i = 0; i < sc.storyTokens.length; i++) {
+      const tk = sc.storyTokens[i];
+      hudKicker.appendChild(makeEqTok(tk.cls, tk.text));
+    }
+  }
+  eqCache.chapterId = '';
+  eqCache.lastKey = '';
+}
+
+function setUiMode(mode, { keepScene = false, autoPlay = false } = {}) {
+  const next = mode === 'lab' ? 'lab' : 'story';
+  state.uiMode = next;
+  document.body.classList.toggle('is-story-view', next === 'story');
+  document.body.classList.toggle('is-lab-view', next === 'lab');
+
+  if (modeStoryBtn) {
+    modeStoryBtn.classList.toggle('is-active', next === 'story');
+    modeStoryBtn.setAttribute('aria-pressed', next === 'story' ? 'true' : 'false');
+  }
+  if (modeLabBtn) {
+    modeLabBtn.classList.toggle('is-active', next === 'lab');
+    modeLabBtn.setAttribute('aria-pressed', next === 'lab' ? 'true' : 'false');
+  }
+
+  if (next === 'story') {
+    state.autoTour = true;
+    syncTourButtons();
+    enterStoryScene(keepScene ? state.storySceneIdx : 0, true);
+    if (autoPlay && !state.playing) setPlaying(true);
+  } else {
+    state.autoTour = false;
+    state.spotStrength = 0.0;
+    syncTourButtons();
+    const ch = CHAPTERS[state.chapterIdx];
+    buildEquationKicker(ch.id);
+    if (hudTitle) hudTitle.textContent = `${ch.num} · ${ch.title}`;
+    syncDeckPanels();
+    state.lastCaptionTag = null;
+    state.lastCaption = '';
+    state.lastStepLabel = '';
+    updateCaptionAndScrubber();
+  }
+  window.setTimeout(() => measureViewport(), 20);
+  renderOnce();
 }
 
 function buildEquationKicker(chapterId) {
@@ -305,6 +396,7 @@ function buildEquationKicker(chapterId) {
 }
 
 function updateEquationKicker(tel) {
+  if (state.uiMode === 'story' && state.autoTour) return;
   const id = eqCache.chapterId;
   if (!id) return;
 
@@ -386,6 +478,49 @@ function setCinema(val) {
 const pinProj = { x: 0, y: 0, depth: 0, visible: false };
 const pinUsedYs = [];
 
+function resolvePinLabel(lm) {
+  if (state.uiMode !== 'story') return lm.label;
+  switch (lm.id) {
+    case 'coil-form':
+      return Math.abs(sim.duplex.writhe) > 0.12 ? '3D Compact Loop' : 'Double Helix';
+    case 'topo':
+      return 'Topo II Unwinding';
+    case 'groove':
+      return 'Twisting Strands';
+    case 'at-bubble':
+      return 'Weak A=T Zipper (2H)';
+    case 'gc-clamp':
+      return 'Strong G≡C Lock (3H)';
+    case 'helicase':
+      return 'Unzipping Motor';
+    case 'leading':
+      return 'Smooth Copy';
+    case 'okazaki':
+      return 'Stitched Loops';
+    case 'hybrid':
+      return state.storySceneIdx === 3 ? 'Copying Typo #20' : 'DNA → mRNA Copy';
+    case 'mrna':
+    case 'mrna-tail':
+      return 'mRNA Messenger';
+    case 'sticky':
+      return '⚠ Sticky Val7 Patch';
+    case 'helix':
+      return 'Healthy Spiral';
+    case 'decode':
+      return 'Ribosome Reader';
+    case 'pam':
+      return 'Address Tag (TGG)';
+    case 'rloop':
+      return 'RNA Guide Match';
+    case 'dsb':
+      return 'Molecular Scissors';
+    case 'hdr':
+      return 'Healthy Repair Patch';
+    default:
+      return lm.label;
+  }
+}
+
 function updatePins() {
   if (!pinPool.length) return;
   if (!state.showPins) {
@@ -429,9 +564,10 @@ function updatePins() {
     if (!placeLeft && sx > state.cssW - 148) placeLeft = true;
 
     const node = pinPool[slot];
-    if (node.lastText !== lm.label) {
-      node.pill.textContent = lm.label;
-      node.lastText = lm.label;
+    const displayLabel = resolvePinLabel(lm);
+    if (node.lastText !== displayLabel) {
+      node.pill.textContent = displayLabel;
+      node.lastText = displayLabel;
     }
     if (node.lastTone !== lm.tone) {
       node.el.dataset.tone = lm.tone;
@@ -575,10 +711,15 @@ function applyChapterImmediate(idx, resetProgress = true) {
     btn.setAttribute('aria-selected', active ? 'true' : 'false');
   });
 
-  buildEquationKicker(ch.id);
-  hudTitle.textContent = `${ch.num} · ${ch.title}`;
+  if (state.uiMode === 'story' && state.autoTour) {
+    renderStoryHeader(STORY_SCENES[state.storySceneIdx]);
+  } else {
+    buildEquationKicker(ch.id);
+    hudTitle.textContent = `${ch.num} · ${ch.title}`;
+  }
   state.lastStepLabel = '';
   syncDeckPanels();
+  state.lastCaptionTag = null;
   state.lastCaption = '';
   updateCaptionAndScrubber();
   renderOnce();
@@ -633,12 +774,21 @@ function applyStorySceneSetup(targetIdx) {
     sigmaReadout.textContent = '+0.000';
   }
 
+  if (state.uiMode === 'story') {
+    renderStoryHeader(sc);
+  } else {
+    buildEquationKicker(ch.id);
+    hudTitle.textContent = `${ch.num} · ${ch.title}`;
+  }
+
   state.lastPct = -1;
+  state.lastCaptionTag = null;
   state.lastCaption = '';
   state.lastStepLabel = '';
   if (storyRailFill) {
     storyRailFill.style.width = `${((targetIdx / STORY_SCENES.length) * 100).toFixed(1)}%`;
   }
+  syncStoryStepper();
   updateCaptionAndScrubber();
   renderOnce();
 }
@@ -653,16 +803,22 @@ function enterStoryScene(nextSceneIdx, instant = false) {
 
 function updateCaptionAndScrubber() {
   const ch = CHAPTERS[state.chapterIdx];
+  let activeTag = '';
   let activeCap = ch.captions[0].text;
   let stepLabel = `${ch.num} / 0${CHAPTERS.length}`;
 
   if (state.autoTour) {
     const sc = STORY_SCENES[state.storySceneIdx];
+    activeTag = sc.beats[0].tag || '';
     activeCap = sc.beats[0].text;
     for (let i = 0; i < sc.beats.length; i++) {
-      if (state.tourPhase >= sc.beats[i].at) activeCap = sc.beats[i].text;
+      if (state.tourPhase >= sc.beats[i].at) {
+        activeTag = sc.beats[i].tag || '';
+        activeCap = sc.beats[i].text;
+      }
     }
     stepLabel = `${sc.act} · ${state.storySceneIdx + 1}/${STORY_SCENES.length}`;
+    syncStoryStepper();
   } else if (ch.id === 'supercoil') {
     if (sim.duplex.topoTimer > 0.05) activeCap = ch.captions[2].text;
     else if (sim.duplex.sigma < -0.04) activeCap = ch.captions[1].text;
@@ -677,6 +833,10 @@ function updateCaptionAndScrubber() {
     }
   }
 
+  if (captionTag && activeTag !== state.lastCaptionTag) {
+    captionTag.textContent = activeTag;
+    state.lastCaptionTag = activeTag;
+  }
   if (activeCap !== state.lastCaption) {
     captionText.textContent = activeCap;
     state.lastCaption = activeCap;
@@ -879,6 +1039,7 @@ canvas.addEventListener('pointermove', (e) => {
   activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY, pointerType: e.pointerType });
 
   if (activePointers.size >= 2 && dragMode === 'pinch') {
+    hideGestureHint();
     const currentSpan = getPinchSpan();
     const ratio = pinchStartSpan / currentSpan;
     state.targetDist = clamp(pinchStartDist * ratio, MIN_CAM_DIST, MAX_CAM_DIST);
@@ -889,7 +1050,10 @@ canvas.addEventListener('pointermove', (e) => {
   if (dragMode === 'none' || activePointers.size !== 1) return;
   const dx = e.clientX - lastX;
   const dy = e.clientY - lastY;
-  if (Math.abs(dx) > 2 || Math.abs(dy) > 2) dragMoved = true;
+  if (Math.abs(dx) > 2 || Math.abs(dy) > 2) {
+    dragMoved = true;
+    hideGestureHint();
+  }
   lastX = e.clientX;
   lastY = e.clientY;
 
@@ -1141,10 +1305,57 @@ pcrBtn.addEventListener('click', () => {
 
 function setPlaying(val) {
   state.playing = val;
-  playBtn.textContent = val ? 'Pause' : 'Play';
-  playBtn.setAttribute('aria-pressed', val ? 'true' : 'false');
+  if (playBtn) {
+    playBtn.textContent = val ? 'Pause' : 'Play';
+    playBtn.setAttribute('aria-pressed', val ? 'true' : 'false');
+  }
+  if (storyPlayBtn) {
+    storyPlayBtn.textContent = val ? 'Pause' : 'Play';
+    storyPlayBtn.setAttribute('aria-pressed', val ? 'true' : 'false');
+  }
   syncLoopState();
 }
+
+if (modeStoryBtn) {
+  modeStoryBtn.addEventListener('click', () => {
+    setUiMode('story', { keepScene: true, autoPlay: true });
+  });
+}
+
+if (modeLabBtn) {
+  modeLabBtn.addEventListener('click', () => {
+    setUiMode('lab');
+  });
+}
+
+const openLabAndScroll = () => {
+  setUiMode('lab');
+  if (stageModule) {
+    stageModule.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+};
+if (openLabInlineBtn) openLabInlineBtn.addEventListener('click', openLabAndScroll);
+if (openLabCardBtn) openLabCardBtn.addEventListener('click', openLabAndScroll);
+
+if (storyPrevBtn) {
+  storyPrevBtn.addEventListener('click', () => {
+    enterStoryScene(state.storySceneIdx - 1, false);
+  });
+}
+if (storyNextBtn) {
+  storyNextBtn.addEventListener('click', () => {
+    enterStoryScene(state.storySceneIdx + 1, false);
+  });
+}
+if (storyPlayBtn) {
+  storyPlayBtn.addEventListener('click', () => setPlaying(!state.playing));
+}
+stepDots.forEach((dot) => {
+  dot.addEventListener('click', () => {
+    const idx = Number(dot.dataset.storyScene || 0);
+    enterStoryScene(idx, false);
+  });
+});
 
 playBtn.addEventListener('click', () => setPlaying(!state.playing));
 prevBtn.addEventListener('click', () => {
@@ -1177,6 +1388,10 @@ speedBtns.forEach((btn) => {
 
 tourBtns.forEach((btn) => {
   btn.addEventListener('click', () => {
+    if (btn === storyHeroBtn) {
+      setUiMode('story', { keepScene: false, autoPlay: true });
+      return;
+    }
     const turningOn = !state.autoTour;
     state.autoTour = turningOn;
     state.tourPhase = 0.0;
@@ -1190,6 +1405,7 @@ tourBtns.forEach((btn) => {
       if (!state.playing) setPlaying(true);
     } else {
       state.lastStepLabel = '';
+      state.lastCaptionTag = null;
       state.lastCaption = '';
       updateCaptionAndScrubber();
     }
@@ -1267,7 +1483,7 @@ window.addEventListener('keydown', (e) => {
   }
 });
 
-// ── 3-Act 3Blue1Brown Story Mode Choreography (7 Scenes) ──
+// ── 3-Act Guided Visual Story Choreography (7 Scenes) ──
 function stepStoryMode(dt) {
   if (state.transitionTimer) return;
   const sc = STORY_SCENES[state.storySceneIdx];
@@ -1369,7 +1585,7 @@ function renderFrame(dt) {
   const targetXRay = state.xRay ? 1.0 : 0.0;
   state.xRayBlend += (targetXRay - state.xRayBlend) * (1 - Math.exp(-9.5 * Math.max(dt, 0.016)));
 
-  // Manim-style 3D spotlighting (Story Mode scene focus or manual tapped codon)
+  // Selective 3D focus spotlighting (Story Mode scene focus or manual tapped codon)
   let tgtStart = state.spotStart;
   let tgtEnd = state.spotEnd;
   let tgtStrength = 0.0;
@@ -1600,6 +1816,9 @@ function syncLoopState() {
 
 // Deterministic QA & physics verification API
 window.__DNA_APP__ = {
+  setUiMode(mode) {
+    setUiMode(mode, { keepScene: true, autoPlay: false });
+  },
   setPreset(presetId) {
     state.presetId = presetId;
     state.codingSeq = SEQUENCE_PRESETS[presetId].coding;
@@ -1612,10 +1831,9 @@ window.__DNA_APP__ = {
   setSupercoil(sigma, time = 1.4, topoActive = false) {
     cancelTransitionVeil();
     setPlaying(false);
-    state.autoTour = false;
+    setUiMode('lab');
     state.selectedBp = -1;
     state.spotStrength = 0.0;
-    syncTourButtons();
     state.simTime = time;
     applyChapterImmediate(0, false);
     sim.duplex.setTargetSigma(sigma);
@@ -1629,6 +1847,7 @@ window.__DNA_APP__ = {
     sigmaSlider.value = String(Math.round(sigma * 1000));
     sigmaReadout.textContent = `${sigma >= 0 ? '+' : ''}${sigma.toFixed(3)}`;
     this.snapCamera();
+    state.lastCaptionTag = null;
     state.lastCaption = '';
     state.lastStepLabel = '';
     updateCaptionAndScrubber();
@@ -1637,10 +1856,9 @@ window.__DNA_APP__ = {
   setMelt(tempC, presetId = null, time = 1.8) {
     cancelTransitionVeil();
     setPlaying(false);
-    state.autoTour = false;
+    setUiMode('lab');
     state.selectedBp = -1;
     state.spotStrength = 0.0;
-    syncTourButtons();
     state.simTime = time;
     if (presetId) this.setPreset(presetId);
     applyChapterImmediate(1, false);
@@ -1650,6 +1868,7 @@ window.__DNA_APP__ = {
     tempSlider.value = String(Math.round(tempC));
     tempReadout.textContent = `${Math.round(tempC)}°C`;
     this.snapCamera();
+    state.lastCaptionTag = null;
     state.lastCaption = '';
     state.lastStepLabel = '';
     updateCaptionAndScrubber();
@@ -1658,10 +1877,9 @@ window.__DNA_APP__ = {
   setView(chapterIdx, progress, simTime = 1.8, xRay = true) {
     cancelTransitionVeil();
     setPlaying(false);
-    state.autoTour = false;
+    setUiMode('lab');
     state.selectedBp = -1;
     state.spotStrength = 0.0;
-    syncTourButtons();
     state.simTime = simTime;
     state.xRay = xRay;
     state.xRayBlend = xRay ? 1.0 : 0.0;
@@ -1689,6 +1907,7 @@ window.__DNA_APP__ = {
     }
     this.snapCamera();
     state.lastPct = -1;
+    state.lastCaptionTag = null;
     state.lastCaption = '';
     state.lastStepLabel = '';
     updateCaptionAndScrubber();
@@ -1697,6 +1916,11 @@ window.__DNA_APP__ = {
   startStory(sceneIdx = 0, phase = 0.0) {
     cancelTransitionVeil();
     setPlaying(false);
+    state.uiMode = 'story';
+    document.body.classList.add('is-story-view');
+    document.body.classList.remove('is-lab-view');
+    if (modeStoryBtn) { modeStoryBtn.classList.add('is-active'); modeStoryBtn.setAttribute('aria-pressed', 'true'); }
+    if (modeLabBtn) { modeLabBtn.classList.remove('is-active'); modeLabBtn.setAttribute('aria-pressed', 'false'); }
     const idx = (sceneIdx + STORY_SCENES.length) % STORY_SCENES.length;
     const sc = STORY_SCENES[idx];
     const ch = CHAPTERS[sc.chapterIdx];
@@ -1771,6 +1995,7 @@ window.__DNA_APP__ = {
     }
     this.snapCamera();
     state.lastPct = -1;
+    state.lastCaptionTag = null;
     state.lastCaption = '';
     state.lastStepLabel = '';
     updateCaptionAndScrubber();
@@ -1902,6 +2127,7 @@ window.__DNA_APP__ = {
   getInfo() {
     return {
       mode: renderer.mode,
+      uiMode: state.uiMode,
       chapter: CHAPTERS[state.chapterIdx].id,
       autoTour: state.autoTour,
       storySceneIdx: state.storySceneIdx,
@@ -1931,12 +2157,15 @@ window.__DNA_APP__ = {
   },
 };
 
-// Boot smoothly with gently supercoiled B-DNA
+// Boot calmly into Scene 1 of the guided 3-Act Visual Story
 renderMutationLab();
-syncTourButtons();
-applyChapterImmediate(0, false);
-sim.duplex.setTargetSigma(0.095);
+setUiMode('story', { keepScene: false, autoPlay: true });
+sim.duplex.setTargetSigma(0.085);
 sim.duplex.settleInstant(1.0);
-sigmaSlider.value = '95';
-sigmaReadout.textContent = '+0.095';
+sigmaSlider.value = '85';
+sigmaReadout.textContent = '+0.085';
+state.tourPhase = 0.22;
+syncStoryStepper();
+updateCaptionAndScrubber();
+renderOnce();
 syncLoopState();
