@@ -16,11 +16,11 @@ import {
   STORY_SCENES,
   analyzeMutations,
   translateCodingSequence,
-} from './biology.js?v=9';
-import { MolecularRenderer } from './gl-renderer.js?v=9';
-import { DnaSimulation } from './dna-sim.js?v=9';
-import { MolecularSoundscape } from './soundscape.js?v=9';
-import { detectInitialLang, getLangDict, persistLang } from './i18n.js?v=9';
+} from './biology.js?v=9.1';
+import { MolecularRenderer } from './gl-renderer.js?v=9.1';
+import { DnaSimulation } from './dna-sim.js?v=9.1';
+import { MolecularSoundscape } from './soundscape.js?v=9.1';
+import { detectInitialLang, getLangDict, persistLang } from './i18n.js?v=9.1';
 
 const MIN_CAM_DIST = 7.2;
 const MAX_CAM_DIST = 32.0;
@@ -252,7 +252,7 @@ function applyLanguage(nextLang, { persist = true } = {}) {
 
   if (xRayBtn) xRayBtn.textContent = d.tools.xray;
   if (pinsBtn) pinsBtn.textContent = d.tools.pins;
-  if (soundBtn) soundBtn.textContent = d.tools.sound;
+  syncSoundButton();
   if (resetCamBtn) resetCamBtn.textContent = d.tools.reset;
   if (gestureHint) gestureHint.textContent = d.gestureHint;
   if (d.crisprSteps) {
@@ -381,6 +381,22 @@ document.addEventListener('visibilitychange', () => {
   syncLoopState();
 });
 
+function syncSoundButton() {
+  if (!soundBtn) return;
+  const on = Boolean(sound.enabled);
+  const d = t().tools;
+  const label = on ? d.soundMute : d.soundUnmute;
+  soundBtn.classList.toggle('is-sound-on', on);
+  soundBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+  soundBtn.setAttribute('aria-label', label);
+  soundBtn.title = label;
+}
+
+function hasEarlyStopCodon() {
+  const tr = translateCodingSequence(state.codingSeq);
+  return tr.codons.some((c) => c.code === 'STOP');
+}
+
 function syncCrisprButton() {
   if (!crisprRepairBtn) return;
   const preset = SEQUENCE_PRESETS[state.presetId];
@@ -394,7 +410,8 @@ function syncDeckPanels() {
   deckSupercoil.classList.toggle('is-visible', id === 'supercoil');
   deckMelt.classList.toggle('is-visible', id === 'melt');
   deckTimeline.classList.toggle('is-visible', id !== 'supercoil' && id !== 'melt');
-  unfoldBtn.style.display = id === 'translate' ? 'inline-flex' : 'none';
+  const showPullFold = id === 'translate' && state.uiMode === 'lab' && !hasEarlyStopCodon();
+  unfoldBtn.style.display = showPullFold ? 'inline-flex' : 'none';
   if (crisprRepairBtn) {
     crisprRepairBtn.style.display = id === 'crispr' ? 'inline-flex' : 'none';
     syncCrisprButton();
@@ -1114,6 +1131,16 @@ function updateCaptionAndScrubber() {
     } else {
       activeCap = chCaps[0];
     }
+  } else if (ch.id === 'translate') {
+    if (hasEarlyStopCodon() && state.progress >= 0.42) {
+      activeCap = d.foldStopCaption;
+    } else if (sim.folder.stickyPatch && state.progress >= 0.65) {
+      activeCap = chCaps[2];
+    } else if (state.progress >= ch.captions[1].at) {
+      activeCap = chCaps[1];
+    } else {
+      activeCap = chCaps[0];
+    }
   } else {
     for (let i = 0; i < ch.captions.length; i++) {
       if (state.progress >= ch.captions[i].at) activeCap = chCaps[i];
@@ -1245,6 +1272,7 @@ function renderMutationLab() {
   state.lastActiveCodon = -1;
   state.lastSpotCodonKey = '';
   syncCrisprButton();
+  syncDeckPanels();
 }
 
 // ── Multi-Touch Pinch-to-Zoom + Direct 3D Pluck / Optical Tweezer / Orbit ──
@@ -1318,7 +1346,9 @@ canvas.addEventListener('pointerdown', (e) => {
     }
   }
 
-  if (best && best.kind === 'residue') {
+  const isLab = state.uiMode === 'lab';
+  const chIdDown = CHAPTERS[state.chapterIdx].id;
+  if (isLab && best && best.kind === 'residue') {
     dragMode = 'tweezer';
     grabIndex = best.resIndex;
     grabOrigin = [best.x, best.y, best.z];
@@ -1326,7 +1356,7 @@ canvas.addEventListener('pointerdown', (e) => {
     sound.playTweezerGrab();
     bpInspector.textContent = `OPTICAL TWEEZER · ${best.label}`;
     bpInspector.classList.add('is-visible');
-  } else if (best && best.kind === 'bp' && e.pointerType !== 'touch') {
+  } else if (isLab && best && best.kind === 'bp' && e.pointerType !== 'touch' && (chIdDown === 'supercoil' || chIdDown === 'melt')) {
     dragMode = 'pluck';
     grabIndex = best.bpIndex;
     state.selectedBp = best.bpIndex;
@@ -1416,15 +1446,19 @@ function releasePointer(e) {
         best = ht;
       }
     }
+    const chIdTap = CHAPTERS[state.chapterIdx].id;
+    const allowPluck = state.uiMode === 'lab' && (chIdTap === 'supercoil' || chIdTap === 'melt');
     if (best && best.kind === 'bp') {
       state.selectedBp = best.bpIndex;
       const pairChar = best.hBonds === 3 ? '≡' : '=';
       const openTxt = best.open > 0.45 ? ' · MELTED' : '';
       bpInspector.textContent = `BP #${best.bpIndex + 1} · ${best.baseA}${pairChar}${best.baseB} (${best.hBonds}H) · C${best.codonIndex + 1}${openTxt}`;
       bpInspector.classList.add('is-visible');
-      sim.duplex.pluckImpulse(best.bpIndex, 1.15);
       sound.playBase(best.baseA, true);
-      sound.playPluck(sim.duplex.sigma);
+      if (allowPluck) {
+        sim.duplex.pluckImpulse(best.bpIndex, 1.15);
+        sound.playPluck(sim.duplex.sigma);
+      }
     } else if (best && best.kind === 'residue') {
       bpInspector.textContent = `RESIDUE ${best.label}`;
       bpInspector.classList.add('is-visible');
@@ -1485,11 +1519,20 @@ if (pinsBtn) {
   });
 }
 
+// Seamless browser autoplay unlock on first user interaction (respects mute button)
+function unlockAudioOnFirstGesture(e) {
+  if (soundBtn && e.target && soundBtn.contains(e.target)) return;
+  sound.unlock();
+  window.removeEventListener('pointerdown', unlockAudioOnFirstGesture, true);
+  window.removeEventListener('keydown', unlockAudioOnFirstGesture, true);
+}
+window.addEventListener('pointerdown', unlockAudioOnFirstGesture, { capture: true, passive: true });
+window.addEventListener('keydown', unlockAudioOnFirstGesture, { capture: true, passive: true });
+
 if (soundBtn) {
   soundBtn.addEventListener('click', () => {
-    const on = sound.toggle();
-    soundBtn.classList.toggle('is-sound-on', on);
-    soundBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    sound.toggle();
+    syncSoundButton();
     requestGyroIfNeeded();
   });
 }
@@ -1849,6 +1892,7 @@ tourBtns.forEach((btn) => {
 
 unfoldBtn.addEventListener('click', () => {
   sim.folder.unfoldPulse();
+  sound.playTweezerGrab();
 });
 
 if (crisprRepairBtn) {

@@ -3,11 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>DNA-SIM v9 — Inside DNA: Interactive 3D Visual Story · Kerwin Studio</title>
+  <title>DNA-SIM v9.1 — Inside DNA: Interactive 3D Visual Story · Kerwin Studio</title>
   <meta name="description" content="A calm, interactive 3D visual story showing how DNA packs, unzips, copies, folds—and how CRISPR fixes a single-letter typo—plus a full 60 FPS WebGL2 biophysical lab." />
   <link rel="icon" type="image/svg+xml" href="assets/logo.svg" />
-  <link rel="stylesheet" href="css/tokens.css?v=9" />
-  <link rel="stylesheet" href="css/style.css?v=9" />
+  <link rel="stylesheet" href="css/tokens.css?v=9.1" />
+  <link rel="stylesheet" href="css/style.css?v=9.1" />
 </head>
 <body class="is-story-view">
   <header class="topbar">
@@ -85,7 +85,18 @@
           <div class="hud-tools">
             <button type="button" class="hud-btn is-xray-on lab-tool" id="xray-btn" aria-pressed="true" title="Toggle X-Ray active-site cutaway">X-Ray</button>
             <button type="button" class="hud-btn is-pins-on lab-tool" id="pins-btn" aria-pressed="true" title="Toggle 3D landmark callout pins">Pins</button>
-            <button type="button" class="hud-btn" id="sound-btn" aria-pressed="false" title="Toggle procedural molecular audio &amp; haptics">Sound</button>
+            <button type="button" class="hud-btn is-icon-btn is-sound-on" id="sound-btn" aria-pressed="true" aria-label="Mute sound" title="Mute sound">
+              <svg class="icon-sound-on" viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 8.2h3.1L10.5 4.5v11L6.1 11.8H3z" fill="currentColor" stroke="none"/>
+                <path d="M13.2 7.2a4 4 0 0 1 0 5.6"/>
+                <path d="M15.6 5.0a7 7 0 0 1 0 10.0"/>
+              </svg>
+              <svg class="icon-sound-off" viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 8.2h3.1L10.5 4.5v11L6.1 11.8H3z" fill="currentColor" stroke="none"/>
+                <path d="M13.3 7.7l4.2 4.6"/>
+                <path d="M17.5 7.7l-4.2 4.6"/>
+              </svg>
+            </button>
             <button type="button" class="hud-btn lab-tool" id="zoom-in-btn" title="Zoom in">+</button>
             <button type="button" class="hud-btn lab-tool" id="zoom-out-btn" title="Zoom out">−</button>
             <button type="button" class="hud-btn lab-tool" id="reset-cam-btn" title="Reset camera">Reset</button>
@@ -188,7 +199,7 @@
               <button type="button" class="speed-btn" data-speed="2">2×</button>
             </div>
 
-            <button type="button" class="deck-btn is-teal" id="unfold-btn" style="display:none" title="Send virtual optical tweezer unfolding impulse">Unfold Pulse</button>
+            <button type="button" class="deck-btn is-teal" id="unfold-btn" style="display:none" title="Pull the folded 3D protein with virtual optical tweezers">Pull Fold</button>
             <button type="button" class="deck-btn is-teal" id="crispr-repair-btn" style="display:none" title="Apply HDR Donor repair or inject target edit">HDR Repair WT</button>
             <button type="button" class="hud-btn" id="auto-tour-btn" data-tour-toggle title="Play 3-Act guided visual story">Story: Off</button>
           </div>
@@ -369,11 +380,11 @@
   </main>
 
   <footer class="site-footer">
-    <span>DNA-SIM v9 · <span id="engine-readout">WEBGL2 · SDF</span> · <span id="fps-readout">60 FPS</span></span>
+    <span>DNA-SIM v9.1 · <span id="engine-readout">WEBGL2 · SDF</span> · <span id="fps-readout">60 FPS</span></span>
     <span id="footer-hints">Drag to orbit · Pinch to zoom · Space to play/pause</span>
     <a class="footer-link" href="https://magikerwin.github.io/" target="_blank" rel="noopener noreferrer">magikerwin.github.io ↗</a>
   </footer>
 
-  <script type="module" src="js/app.js?v=9"></script>
+  <script type="module" src="js/app.js?v=9.1"></script>
 </body>
 </html>

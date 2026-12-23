@@ -13,7 +13,7 @@ const BASE_FREQS = {
 
 export class MolecularSoundscape {
   constructor() {
-    this.enabled = false;
+    this.enabled = true;
     this.ctx = null;
     this.master = null;
     this.droneFilter = null;
@@ -65,6 +65,16 @@ export class MolecularSoundscape {
     }
   }
 
+  // Called on first user gesture so browser autoplay policies unlock AudioContext seamlessly
+  unlock() {
+    if (!this.enabled) return false;
+    if (!this._ensureContext()) return false;
+    if (this.ctx.state === 'suspended') {
+      this.ctx.resume().catch(() => {});
+    }
+    return true;
+  }
+
   _vibrate(pattern) {
     if (!this.enabled) return;
     try {
@@ -74,6 +84,7 @@ export class MolecularSoundscape {
 
   _tone(freq, { type = 'sine', gain = 0.055, attack = 0.006, decay = 0.18, delay = 0, endFreq = null } = {}) {
     if (!this.enabled || !this.ctx || !this.master) return;
+    if (this.ctx.state === 'suspended') return;
     try {
       const now = this.ctx.currentTime + delay;
       const osc = this.ctx.createOscillator();
@@ -93,7 +104,7 @@ export class MolecularSoundscape {
     } catch (_) {}
   }
 
-  setEnabled(val) {
+  setEnabled(val, { chime = true } = {}) {
     const next = Boolean(val);
     this.enabled = next;
     if (next) {
@@ -104,10 +115,12 @@ export class MolecularSoundscape {
       if (this.ctx.state === 'suspended') {
         this.ctx.resume().catch(() => {});
       }
-      this._tone(329.63, { gain: 0.04, decay: 0.28, delay: 0.0 });
-      this._tone(440.0, { gain: 0.04, decay: 0.34, delay: 0.06 });
-      this._tone(659.25, { gain: 0.035, decay: 0.42, delay: 0.12 });
-      this._vibrate(10);
+      if (chime) {
+        this._tone(329.63, { gain: 0.04, decay: 0.28, delay: 0.0 });
+        this._tone(440.0, { gain: 0.04, decay: 0.34, delay: 0.06 });
+        this._tone(659.25, { gain: 0.035, decay: 0.42, delay: 0.12 });
+        this._vibrate(10);
+      }
     } else if (this.ctx && this.droneGain) {
       const now = this.ctx.currentTime;
       this.droneGain.gain.cancelScheduledValues(now);
@@ -117,7 +130,7 @@ export class MolecularSoundscape {
   }
 
   toggle() {
-    return this.setEnabled(!this.enabled);
+    return this.setEnabled(!this.enabled, { chime: true });
   }
 
   updateContinuous({ playing = true, sigma = 0, tempNorm = 0.2, mode = 'supercoil' } = {}) {

@@ -450,6 +450,16 @@ h1 {
   background: rgba(20, 184, 166, 0.18);
 }
 
+.hud-btn.is-icon-btn {
+  padding: 0 8px;
+  min-width: 28px;
+}
+
+.hud-btn.is-icon-btn .icon-sound-on { display: none; }
+.hud-btn.is-icon-btn .icon-sound-off { display: block; opacity: 0.72; }
+.hud-btn.is-icon-btn.is-sound-on .icon-sound-on { display: block; }
+.hud-btn.is-icon-btn.is-sound-on .icon-sound-off { display: none; }
+
 .stage-module.is-cinema,
 .stage-module:fullscreen {
   position: fixed;

@@ -37,7 +37,7 @@ export function persistLang(lang) {
 
 export const TRANSLATIONS = {
   en: {
-    docTitle: 'DNA-SIM v9 — Inside DNA: Interactive 3D Visual Story · Kerwin Studio',
+    docTitle: 'DNA-SIM v9.1 — Inside DNA: Interactive 3D Visual Story · Kerwin Studio',
     langToggleLabel: '繁中',
     langToggleTitle: '切換為繁體中文',
     modeStory: 'Story',
@@ -54,6 +54,8 @@ export const TRANSLATIONS = {
       xray: 'X-Ray',
       pins: 'Pins',
       sound: 'Sound',
+      soundMute: 'Mute sound',
+      soundUnmute: 'Unmute sound',
       reset: 'Reset',
     },
     gestureHint: 'Drag to rotate · Pinch to zoom',
@@ -70,11 +72,13 @@ export const TRANSLATIONS = {
       repairBreak: 'Repair Break',
       tempLabel: 'Temp',
       pcrCycle: 'PCR Cycle',
-      unfoldPulse: 'Unfold Pulse',
+      unfoldPulse: 'Pull Fold',
       hdrRepair: 'HDR Repair WT',
       hdrInject: 'Inject Target Edit',
       meltedSuffix: '% melted',
     },
+    foldStopCaption:
+      'Early STOP codon hit! Release Factor halts the Ribosome immediately, cutting the 3D protein chain short.',
     exploreCard: {
       kicker: 'HANDS-ON SANDBOX',
       title: 'Open Interactive Lab & Edit Live DNA',
@@ -443,7 +447,7 @@ export const TRANSLATIONS = {
   },
 
   'zh-TW': {
-    docTitle: 'DNA-SIM v9 — 走進 DNA：互動 3D 分子視覺故事 · Kerwin Studio',
+    docTitle: 'DNA-SIM v9.1 — 走進 DNA：互動 3D 分子視覺故事 · Kerwin Studio',
     langToggleLabel: 'EN',
     langToggleTitle: 'Switch to English',
     modeStory: '故事',
@@ -459,6 +463,8 @@ export const TRANSLATIONS = {
       xray: '透視',
       pins: '標記',
       sound: '音效',
+      soundMute: '關閉音效',
+      soundUnmute: '開啟音效',
       reset: '重置',
     },
     gestureHint: '拖曳旋轉 · 雙指縮放',
@@ -475,11 +481,12 @@ export const TRANSLATIONS = {
       repairBreak: '修復斷裂',
       tempLabel: '溫度',
       pcrCycle: 'PCR 循環',
-      unfoldPulse: '拉展脈衝',
+      unfoldPulse: '拉扯蛋白',
       hdrRepair: 'HDR 修復正常型',
       hdrInject: '注入目標突變',
       meltedSuffix: '% 已解鏈',
     },
+    foldStopCaption: '提早遇見終止密碼子！釋放因子立刻中止轉譯，3D 蛋白鏈被截斷。',
     exploreCard: {
       kicker: '互動實驗沙盒',
       title: '開啟互動實驗室 · 即時改寫 DNA',

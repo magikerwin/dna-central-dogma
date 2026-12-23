@@ -3,7 +3,7 @@
 > Zero-dependency WebGL2 visual story & biophysical DNA sandbox running at 60 FPS on phones and laptops.  
 > **English & 繁體中文** · **Story | Lab** toggle · **1-Tap Gene Experiments** · **Zero build step**
 >
-> 🚀 **[Open Live 3D Demo](https://magikerwin.github.io/dna-central-dogma/?v=9)** · **[繁體中文版](https://magikerwin.github.io/dna-central-dogma/?v=9&lang=zh-TW)**
+> 🚀 **[Open Live 3D Demo](https://magikerwin.github.io/dna-central-dogma/?v=9.1)** · **[繁體中文版](https://magikerwin.github.io/dna-central-dogma/?v=9.1&lang=zh-TW)**
 
 ![DNA-SIM Guided 3D Visual Story](assets/web_demo.webp)
 
