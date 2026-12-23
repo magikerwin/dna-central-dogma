@@ -8,8 +8,8 @@
  *   06 · crispr     — SpCas9 PAM lock, 14-nt sgRNA R-loop, dual cleavage & HDR repair
  */
 
-import { BASE_META, computeGcPercent, findCrisprTarget, translateCodingSequence } from './biology.js?v=5.2';
-import { DUPLEX_N, DuplexPhysics, ProteinFolder, WormChainRibbon } from './biophysics.js?v=5.2';
+import { BASE_META, computeGcPercent, findCrisprTarget, translateCodingSequence } from './biology.js?v=6';
+import { DUPLEX_N, DuplexPhysics, ProteinFolder, WormChainRibbon } from './biophysics.js?v=6';
 
 const HELIX_RISE = 0.44;
 const HELIX_TWIST = (34.3 * Math.PI) / 180;
@@ -117,9 +117,28 @@ function drawDottedInteraction(r, a, b, col, emissive = 0.92, pearls = 3) {
   }
 }
 
-function drawBaseHalf(r, p0, p1, baseChar, frac, emissiveBoost = 0) {
+function spotMul(bp, spot, minDim = 0.30) {
+  if (!spot || spot.strength <= 0.01) return 1.0;
+  if (spot.branch === 'lead' || spot.branch === 'lag') return 1.0;
+  const d = bp < spot.startBp ? spot.startBp - bp : bp > spot.endBp ? bp - spot.endBp : 0;
+  const focus = 1.0 - smoothstep(0.35, 3.1, d);
+  return lerp(1.0, lerp(minDim, 1.08, focus), spot.strength);
+}
+
+function spotGlow(bp, spot) {
+  if (!spot || spot.strength <= 0.01 || spot.branch === 'lead' || spot.branch === 'lag') return 0.0;
+  const d = bp < spot.startBp ? spot.startBp - bp : bp > spot.endBp ? bp - spot.endBp : 0;
+  return (1.0 - smoothstep(0.35, 2.2, d)) * spot.strength;
+}
+
+function drawBaseHalf(r, p0, p1, baseChar, frac, emissiveBoost = 0, dimScale = 1.0) {
   const meta = BASE_META[baseChar] || BASE_META.A;
   const col = meta.rgb;
+  const cr = Math.min(1.0, col[0] * dimScale);
+  const cg = Math.min(1.0, col[1] * dimScale);
+  const cb = Math.min(1.0, col[2] * dimScale);
+  const emScale = dimScale >= 0.99 ? 1.0 : Math.max(0.15, dimScale * dimScale);
+  const em = emissiveBoost * emScale;
   const dx = p1[0] - p0[0];
   const dy = p1[1] - p0[1];
   const dz = p1[2] - p0[2];
@@ -127,20 +146,20 @@ function drawBaseHalf(r, p0, p1, baseChar, frac, emissiveBoost = 0) {
   const ey = p0[1] + dy * frac;
   const ez = p0[2] + dz * frac;
 
-  r.addCylinder(p0[0], p0[1], p0[2], ex, ey, ez, 0.080, col[0], col[1], col[2], emissiveBoost);
+  r.addCylinder(p0[0], p0[1], p0[2], ex, ey, ez, 0.080, cr, cg, cb, em);
 
   if (meta.type === 'Purine') {
     const mx = p0[0] + dx * (frac * 0.62);
     const my = p0[1] + dy * (frac * 0.62);
     const mz = p0[2] + dz * (frac * 0.62);
-    r.addSphere(mx, my, mz, 0.140, col[0], col[1], col[2], 0.24, emissiveBoost * 0.85);
-    r.addSphere(ex, ey, ez, 0.132, col[0], col[1], col[2], 0.20, emissiveBoost);
+    r.addSphere(mx, my, mz, 0.140, cr, cg, cb, 0.24, em * 0.85);
+    r.addSphere(ex, ey, ez, 0.132, cr, cg, cb, 0.20, em);
   } else {
-    r.addSphere(ex, ey, ez, 0.135, col[0], col[1], col[2], 0.20, emissiveBoost);
+    r.addSphere(ex, ey, ez, 0.135, cr, cg, cb, 0.20, em);
   }
 }
 
-function drawHydrogenBonds(r, tipA, tipB, count, strain = 0, pulse = 0, anneal = 0) {
+function drawHydrogenBonds(r, tipA, tipB, count, strain = 0, pulse = 0, anneal = 0, dimScale = 1.0) {
   const mx = (tipA[0] + tipB[0]) * 0.5;
   const my = (tipA[1] + tipB[1]) * 0.5;
   const mz = (tipA[2] + tipB[2]) * 0.5;
@@ -153,7 +172,11 @@ function drawHydrogenBonds(r, tipA, tipB, count, strain = 0, pulse = 0, anneal =
     cg = lerp(cg, COL_ANNEAL[1], anneal);
     cb = lerp(cb, COL_ANNEAL[2], anneal);
   }
-  const em = 0.34 + pulse * 0.55 + strain * 0.72 + anneal * 1.45;
+  const emScale = dimScale >= 0.99 ? 1.0 : Math.max(0.15, dimScale * dimScale);
+  cr = Math.min(1.0, cr * dimScale);
+  cg = Math.min(1.0, cg * dimScale);
+  cb = Math.min(1.0, cb * dimScale);
+  const em = (0.34 + pulse * 0.55 + strain * 0.72 + anneal * 1.45) * emScale;
   const spread = 0.088;
 
   for (let k = 0; k < count; k++) {
@@ -171,10 +194,16 @@ function drawHydrogenBonds(r, tipA, tipB, count, strain = 0, pulse = 0, anneal =
   }
 }
 
-function drawSmoothBackbone(r, pts, radius, col, emissive = 0.05) {
+function drawSmoothBackbone(r, pts, radius, col, emissive = 0.05, spotFn = null) {
   for (let i = 0; i < pts.length; i++) {
     const p = pts[i];
-    r.addSphere(p[0], p[1], p[2], radius * 1.44, col[0], col[1], col[2], 0.24, emissive);
+    const dm = spotFn ? spotFn(i) : 1.0;
+    const emScale = dm >= 0.99 ? 1.0 : Math.max(0.15, dm * dm);
+    const cr = Math.min(1.0, col[0] * dm);
+    const cg = Math.min(1.0, col[1] * dm);
+    const cb = Math.min(1.0, col[2] * dm);
+    const em = emissive * emScale;
+    r.addSphere(p[0], p[1], p[2], radius * 1.44, cr, cg, cb, 0.24, em);
     if (i < pts.length - 1) {
       const q = pts[i + 1];
       const pPrev = pts[Math.max(0, i - 1)];
@@ -182,8 +211,8 @@ function drawSmoothBackbone(r, pts, radius, col, emissive = 0.05) {
       const midX = 0.5 * (p[0] + q[0]) + 0.0625 * ((p[0] - pPrev[0]) + (q[0] - pNext[0]));
       const midY = 0.5 * (p[1] + q[1]) + 0.0625 * ((p[1] - pPrev[1]) + (q[1] - pNext[1]));
       const midZ = 0.5 * (p[2] + q[2]) + 0.0625 * ((p[2] - pPrev[2]) + (q[2] - pNext[2]));
-      r.addCylinder(p[0], p[1], p[2], midX, midY, midZ, radius, col[0], col[1], col[2], emissive);
-      r.addCylinder(midX, midY, midZ, q[0], q[1], q[2], radius, col[0], col[1], col[2], emissive);
+      r.addCylinder(p[0], p[1], p[2], midX, midY, midZ, radius, cr, cg, cb, em);
+      r.addCylinder(midX, midY, midZ, q[0], q[1], q[2], radius, cr, cg, cb, em);
     }
   }
 }
@@ -379,7 +408,7 @@ export class DnaSimulation {
     };
   }
 
-  buildScene(renderer, chapterId, progress, time, dt, codingSeq, selectedBp = -1, xRayBlend = 1.0, parallaxYaw = 0.0, parallaxPitch = 0.0) {
+  buildScene(renderer, chapterId, progress, time, dt, codingSeq, selectedBp = -1, xRayBlend = 1.0, parallaxYaw = 0.0, parallaxPitch = 0.0, spotlight = null) {
     this.hitTargets.length = 0;
     this.landmarks.length = 0;
     const translated = translateCodingSequence(codingSeq);
@@ -395,32 +424,32 @@ export class DnaSimulation {
 
     switch (chapterId) {
       case 'supercoil':
-        this._buildSupercoilOrMelt(renderer, progress, time, translated, selectedBp, xRayBlend, 'supercoil');
+        this._buildSupercoilOrMelt(renderer, progress, time, translated, selectedBp, xRayBlend, 'supercoil', spotlight);
         break;
       case 'melt':
-        this._buildSupercoilOrMelt(renderer, progress, time, translated, selectedBp, xRayBlend, 'melt');
+        this._buildSupercoilOrMelt(renderer, progress, time, translated, selectedBp, xRayBlend, 'melt', spotlight);
         break;
       case 'replicate':
-        this._buildReplicate(renderer, progress, time, translated, selectedBp, xRayBlend);
+        this._buildReplicate(renderer, progress, time, translated, selectedBp, xRayBlend, spotlight);
         break;
       case 'transcribe':
-        this._buildTranscribe(renderer, progress, time, dt, translated, selectedBp, xRayBlend);
+        this._buildTranscribe(renderer, progress, time, dt, translated, selectedBp, xRayBlend, spotlight);
         break;
       case 'translate':
-        this._buildTranslate(renderer, progress, time, dt, translated, xRayBlend);
+        this._buildTranslate(renderer, progress, time, dt, translated, xRayBlend, spotlight);
         break;
       case 'crispr':
-        this._buildCrispr(renderer, progress, time, translated, selectedBp, xRayBlend);
+        this._buildCrispr(renderer, progress, time, translated, selectedBp, xRayBlend, spotlight);
         break;
       default:
-        this._buildSupercoilOrMelt(renderer, progress, time, translated, selectedBp, xRayBlend, 'supercoil');
+        this._buildSupercoilOrMelt(renderer, progress, time, translated, selectedBp, xRayBlend, 'supercoil', spotlight);
     }
 
     return this.telemetry;
   }
 
   // ── 01 · SUPERCOIL & 02 · MELT (Live 36-bp DuplexPhysics) ──
-  _buildSupercoilOrMelt(r, _p, time, data, selectedBp, xRayBlend, mode) {
+  _buildSupercoilOrMelt(r, _p, time, data, selectedBp, xRayBlend, mode, spotlight = null) {
     const N = data.coding.length;
     const dp = this.duplex;
     const ptsA = [];
@@ -440,21 +469,23 @@ export class DnaSimulation {
       const op = dp.open[i];
       const flash = dp.annealFlash[i];
       const isSelected = i === selectedBp;
+      const sf = spotMul(i, spotlight, 0.30);
+      const sg = spotGlow(i, spotlight);
 
       const dist = Math.hypot(pB[0] - pA[0], pB[1] - pA[1], pB[2] - pA[2]) || 1;
       const fracA = Math.min(0.45 * metaA.lengthScale, (1.30 * metaA.lengthScale) / dist);
       const fracB = Math.min(0.45 * metaB.lengthScale, (1.30 * metaB.lengthScale) / dist);
 
       const thermalGlow = op > 0.25 ? Math.min(0.75, op * 0.42) : 0;
-      const glow = isSelected ? 0.95 : Math.max(thermalGlow, flash * 0.95);
-      drawBaseHalf(r, pA, pB, baseA, fracA, glow);
-      drawBaseHalf(r, pB, pA, baseB, fracB, glow);
+      const glow = (isSelected ? 0.95 : Math.max(thermalGlow, flash * 0.95)) + sg * 0.42;
+      drawBaseHalf(r, pA, pB, baseA, fracA, glow, sf);
+      drawBaseHalf(r, pB, pA, baseB, fracB, glow, sf);
 
       if (op < 0.48 || flash > 0.1) {
         const tipA = [lerp(pA[0], pB[0], fracA), lerp(pA[1], pB[1], fracA), lerp(pA[2], pB[2], fracA)];
         const tipB = [lerp(pB[0], pA[0], fracB), lerp(pB[1], pA[1], fracB), lerp(pB[2], pA[2], fracB)];
         const strain = Math.min(1, op / 0.45);
-        drawHydrogenBonds(r, tipA, tipB, metaA.hBonds, strain, isSelected ? 0.7 : 0, flash);
+        drawHydrogenBonds(r, tipA, tipB, metaA.hBonds, strain, isSelected ? 0.7 : sg * 0.35, flash, sf);
       }
 
       this.hitTargets.push({
@@ -472,8 +503,9 @@ export class DnaSimulation {
     }
 
     const backEmA = mode === 'melt' && dp.tempC > 68 ? 0.14 : 0.06;
-    drawSmoothBackbone(r, ptsA, 0.132, COL_BACKBONE_A, backEmA);
-    drawSmoothBackbone(r, ptsB, 0.132, COL_BACKBONE_B, backEmA * 0.85);
+    const bbSpot = spotlight && spotlight.strength > 0.01 ? (idx) => spotMul(idx, spotlight, 0.38) : null;
+    drawSmoothBackbone(r, ptsA, 0.132, COL_BACKBONE_A, backEmA, bbSpot);
+    drawSmoothBackbone(r, ptsB, 0.132, COL_BACKBONE_B, backEmA * 0.85, bbSpot);
 
     // Summon Smooth-SDF Cryo-EM Topoisomerase II clamp during relaxation pulse
     if (dp.topoTimer > 0.02) {
@@ -561,12 +593,21 @@ export class DnaSimulation {
   }
 
   // ── 03 · REPLICATION FORK (Continuous 60 FPS Dual-Branch Replisome + X-Ray Cutaway) ──
-  _buildReplicate(r, p, time, data, selectedBp, xRayBlend) {
+  _buildReplicate(r, p, time, data, selectedBp, xRayBlend, spotlight = null) {
     const N = data.coding.length;
     const forkBp = lerp(6.0, N - 3.5, p);
     const forkY = (forkBp - (N - 1) * 0.5) * HELIX_RISE;
     const spin = time * 0.14;
     const uWave = this.duplex.uWave;
+    const hasBranchSpot = Boolean(
+      spotlight && spotlight.strength > 0.01 && (spotlight.branch === 'lead' || spotlight.branch === 'lag')
+    );
+    const leftBranchScale = hasBranchSpot
+      ? lerp(1.0, spotlight.branch === 'lead' ? 1.06 : 0.34, spotlight.strength)
+      : 1.0;
+    const rightBranchScale = hasBranchSpot
+      ? lerp(1.0, spotlight.branch === 'lag' ? 1.06 : 0.34, spotlight.strength)
+      : 1.0;
 
     // Continuous fractional fork evaluator (zero allocations via scalar out write)
     const evalBranchPoint = (s, branchKind, out) => {
@@ -619,22 +660,26 @@ export class DnaSimulation {
       primerFromS,
       primerMix = 1.0,
       capScale = 1.0,
-      sealedStart = false
+      sealedStart = false,
+      branchScale = 1.0
     ) => {
-      const pR = lerp(COL_NEW_STRAND[0], COL_PRIMER[0], primerMix);
-      const pG = lerp(COL_NEW_STRAND[1], COL_PRIMER[1], primerMix);
-      const pB = lerp(COL_NEW_STRAND[2], COL_PRIMER[2], primerMix);
-      const pEm = lerp(0.20, 0.38, primerMix);
-      const pJointEm = lerp(0.18, 0.42, primerMix);
+      const dm = branchScale;
+      const emMul = dm >= 0.99 ? 1.0 : Math.max(0.16, dm * dm);
+      const nR0 = Math.min(1.0, COL_NEW_STRAND[0] * dm);
+      const nG0 = Math.min(1.0, COL_NEW_STRAND[1] * dm);
+      const nB0 = Math.min(1.0, COL_NEW_STRAND[2] * dm);
+      const pR = Math.min(1.0, lerp(COL_NEW_STRAND[0], COL_PRIMER[0], primerMix) * dm);
+      const pG = Math.min(1.0, lerp(COL_NEW_STRAND[1], COL_PRIMER[1], primerMix) * dm);
+      const pB = Math.min(1.0, lerp(COL_NEW_STRAND[2], COL_PRIMER[2], primerMix) * dm);
+      const nEm = 0.20 * emMul;
+      const nJointEm = 0.18 * emMul;
+      const pEm = lerp(0.20, 0.38, primerMix) * emMul;
+      const pJointEm = lerp(0.18, 0.42, primerMix) * emMul;
 
       if (sEnd <= sStart + 0.005) {
         evalBranchPoint(sEnd, isRight ? 3 : 1, tmpA);
         const isP = sEnd >= primerFromS;
-        const cr = isP ? pR : COL_NEW_STRAND[0];
-        const cg = isP ? pG : COL_NEW_STRAND[1];
-        const cb = isP ? pB : COL_NEW_STRAND[2];
-        const em = isP ? pEm : 0.20;
-        r.addSphere(tmpA[0], tmpA[1], tmpA[2], 0.145 * capScale, cr, cg, cb, 0.22, em);
+        r.addSphere(tmpA[0], tmpA[1], tmpA[2], 0.145 * capScale, isP ? pR : nR0, isP ? pG : nG0, isP ? pB : nB0, 0.22, isP ? pEm : nEm);
         return;
       }
       const kind = isRight ? 3 : 1;
@@ -643,11 +688,7 @@ export class DnaSimulation {
       evalBranchPoint(sCur, kind, tmpA);
       if (!sealedStart) {
         const isSP = sCur >= primerFromS;
-        const sr = isSP ? pR : COL_NEW_STRAND[0];
-        const sg = isSP ? pG : COL_NEW_STRAND[1];
-        const sb = isSP ? pB : COL_NEW_STRAND[2];
-        const sem = isSP ? pEm : 0.20;
-        r.addSphere(tmpA[0], tmpA[1], tmpA[2], 0.132 * capScale, sr, sg, sb, 0.22, sem);
+        r.addSphere(tmpA[0], tmpA[1], tmpA[2], 0.132 * capScale, isSP ? pR : nR0, isSP ? pG : nG0, isSP ? pB : nB0, 0.22, isSP ? pEm : nEm);
       }
 
       while (sCur < sEnd) {
@@ -655,11 +696,7 @@ export class DnaSimulation {
         const sMid = (sCur + sNext) * 0.5;
         evalBranchPoint(sNext, kind, tmpB);
         const isPrimer = sMid >= primerFromS;
-        const cr = isPrimer ? pR : COL_NEW_STRAND[0];
-        const cg = isPrimer ? pG : COL_NEW_STRAND[1];
-        const cb = isPrimer ? pB : COL_NEW_STRAND[2];
-        const em = isPrimer ? pEm : 0.20;
-        r.addCylinder(tmpA[0], tmpA[1], tmpA[2], tmpB[0], tmpB[1], tmpB[2], 0.124, cr, cg, cb, em);
+        r.addCylinder(tmpA[0], tmpA[1], tmpA[2], tmpB[0], tmpB[1], tmpB[2], 0.124, isPrimer ? pR : nR0, isPrimer ? pG : nG0, isPrimer ? pB : nB0, isPrimer ? pEm : nEm);
         tmpA[0] = tmpB[0];
         tmpA[1] = tmpB[1];
         tmpA[2] = tmpB[2];
@@ -667,11 +704,7 @@ export class DnaSimulation {
       }
 
       const isEP = sEnd >= primerFromS;
-      const er = isEP ? pR : COL_NEW_STRAND[0];
-      const eg = isEP ? pG : COL_NEW_STRAND[1];
-      const eb = isEP ? pB : COL_NEW_STRAND[2];
-      const eem = isEP ? pEm : 0.20;
-      r.addSphere(tmpA[0], tmpA[1], tmpA[2], 0.132 * capScale, er, eg, eb, 0.22, eem);
+      r.addSphere(tmpA[0], tmpA[1], tmpA[2], 0.132 * capScale, isEP ? pR : nR0, isEP ? pG : nG0, isEP ? pB : nB0, 0.22, isEP ? pEm : nEm);
 
       // Crisp phosphate joint spheres at integer base positions (skip duplicate at sealedStart)
       const iMin = sealedStart ? Math.floor(sStart) + 1 : Math.ceil(sStart);
@@ -679,11 +712,7 @@ export class DnaSimulation {
       for (let idx = iMin; idx <= iMax; idx++) {
         evalBranchPoint(idx, kind, tmpA);
         const isPrimer = idx >= primerFromS;
-        const jr = isPrimer ? pR : COL_NEW_STRAND[0];
-        const jg = isPrimer ? pG : COL_NEW_STRAND[1];
-        const jb = isPrimer ? pB : COL_NEW_STRAND[2];
-        const jem = isPrimer ? pJointEm : 0.18;
-        r.addSphere(tmpA[0], tmpA[1], tmpA[2], 0.175, jr, jg, jb, 0.22, jem);
+        r.addSphere(tmpA[0], tmpA[1], tmpA[2], 0.175, isPrimer ? pR : nR0, isPrimer ? pG : nG0, isPrimer ? pB : nB0, 0.22, isPrimer ? pJointEm : nJointEm);
       }
     };
 
@@ -714,7 +743,7 @@ export class DnaSimulation {
     const leadFrontier = Math.max(0.35, Math.min(N - 2.0, forkBp - 1.85));
 
     // Leading branch continuous daughter helix (left, 5'->3' upward)
-    drawDaughterSegment(0, leadFrontier, false, 1e9, 1.0, 1.0, false);
+    drawDaughterSegment(0, leadFrontier, false, 1e9, 1.0, 1.0, false, leftBranchScale);
     const leadPolPos = [0, 0, 0];
     evalBranchPoint(leadFrontier, 1, leadPolPos);
 
@@ -731,7 +760,7 @@ export class DnaSimulation {
       const sDrawStart = u < 1.0 ? sPolTip : lerp(fr.sStop, fr.prevEnd, fr.sealP);
       const capScale = smoothstep(0.0, 0.30, forkBp - fr.forkInit);
       const sealedStart = m > 0 && fr.sealP > 0.98;
-      drawDaughterSegment(sDrawStart, fr.bEnd, true, fr.bEnd - 1.05, fr.primerMix, capScale, sealedStart);
+      drawDaughterSegment(sDrawStart, fr.bEnd, true, fr.bEnd - 1.05, fr.primerMix, capScale, sealedStart, rightBranchScale);
 
       if (m > 0 && fr.sealP > 0.02 && fr.sealP < 0.98) {
         evalBranchPoint(fr.prevEnd, 3, tmpA);
@@ -800,15 +829,19 @@ export class DnaSimulation {
       const metaL = BASE_META[baseL];
       const metaR = BASE_META[baseR];
       const isSelected = i === selectedBp;
+      const baseSpot = spotMul(i, spotlight, 0.34);
+      const lDim = hasBranchSpot ? (open < 0.15 ? 0.65 : leftBranchScale) : baseSpot;
+      const rDim = hasBranchSpot ? (open < 0.15 ? 0.65 : rightBranchScale) : baseSpot;
 
       if (open < 0.15) {
         const fracL = 0.44 * metaL.lengthScale;
         const fracR = 0.44 * metaR.lengthScale;
-        drawBaseHalf(r, pL, pR, baseL, fracL, isSelected ? 0.8 : 0);
-        drawBaseHalf(r, pR, pL, baseR, fracR, isSelected ? 0.8 : 0);
+        const dDim = hasBranchSpot ? 0.65 : baseSpot;
+        drawBaseHalf(r, pL, pR, baseL, fracL, isSelected ? 0.8 : 0, dDim);
+        drawBaseHalf(r, pR, pL, baseR, fracR, isSelected ? 0.8 : 0, dDim);
         const tipL = [lerp(pL[0], pR[0], fracL), lerp(pL[1], pR[1], fracL), lerp(pL[2], pR[2], fracL)];
         const tipR = [lerp(pR[0], pL[0], fracR), lerp(pR[1], pL[1], fracR), lerp(pR[2], pL[2], fracR)];
-        drawHydrogenBonds(r, tipL, tipR, metaL.hBonds, smoothstep(0.02, 0.14, open), 0);
+        drawHydrogenBonds(r, tipL, tipR, metaL.hBonds, smoothstep(0.02, 0.14, open), 0, 0, dDim);
       } else {
         const nL = [0, 0, 0];
         const nR = [0, 0, 0];
@@ -817,22 +850,22 @@ export class DnaSimulation {
 
         const fracL = 0.44 * metaL.lengthScale;
         const fracCompL = 0.44 * metaR.lengthScale;
-        drawBaseHalf(r, pL, nL, baseL, fracL, isSelected ? 0.8 : 0);
+        drawBaseHalf(r, pL, nL, baseL, fracL, isSelected ? 0.8 : 0, lDim);
         const leadGrow = smoothstep(-0.15, 0.65, leadFrontier - i);
         if (leadGrow > 0.02) {
           const curFracL = fracCompL * leadGrow;
           const fresh = Math.max(0, 1 - Math.max(0, leadFrontier - i) / 2.2) * 0.72;
-          drawBaseHalf(r, nL, pL, baseR, curFracL, fresh);
+          drawBaseHalf(r, nL, pL, baseR, curFracL, fresh, lDim);
           if (leadGrow > 0.58) {
             const tip1 = [lerp(pL[0], nL[0], fracL), lerp(pL[1], nL[1], fracL), lerp(pL[2], nL[2], fracL)];
             const tip2 = [lerp(nL[0], pL[0], curFracL), lerp(nL[1], pL[1], curFracL), lerp(nL[2], pL[2], curFracL)];
-            drawHydrogenBonds(r, tip1, tip2, metaL.hBonds, 0, fresh);
+            drawHydrogenBonds(r, tip1, tip2, metaL.hBonds, 0, fresh, 0, lDim);
           }
         }
 
         const fracR = 0.44 * metaR.lengthScale;
         const fracCompR = 0.44 * metaL.lengthScale;
-        drawBaseHalf(r, pR, nR, baseR, fracR, isSelected ? 0.8 : 0);
+        drawBaseHalf(r, pR, nR, baseR, fracR, isSelected ? 0.8 : 0, rDim);
         const m = Math.floor(i / fragSize);
         let lagGrow = 0;
         let isPrimer = false;
@@ -850,11 +883,11 @@ export class DnaSimulation {
         if (lagGrow > 0.02) {
           const curFracR = fracCompR * lagGrow;
           const lagGlow = isPrimer ? lerp(0.22, 0.65, lagPrimerMix) : 0.22 + (1 - lagGrow) * 0.35;
-          drawBaseHalf(r, nR, pR, baseL, curFracR, lagGlow);
+          drawBaseHalf(r, nR, pR, baseL, curFracR, lagGlow, rDim);
           if (lagGrow > 0.58) {
             const tip1 = [lerp(pR[0], nR[0], fracR), lerp(pR[1], nR[1], fracR), lerp(pR[2], nR[2], fracR)];
             const tip2 = [lerp(nR[0], pR[0], curFracR), lerp(nR[1], pR[1], curFracR), lerp(nR[2], pR[2], curFracR)];
-            drawHydrogenBonds(r, tip1, tip2, metaL.hBonds, 0, 0.28);
+            drawHydrogenBonds(r, tip1, tip2, metaL.hBonds, 0, 0.28, 0, rDim);
           }
         }
       }
@@ -872,8 +905,14 @@ export class DnaSimulation {
       });
     }
 
-    drawSmoothBackbone(r, ptsParentL, 0.128, COL_BACKBONE_B, 0.05);
-    drawSmoothBackbone(r, ptsParentR, 0.128, COL_BACKBONE_A, 0.05);
+    const bbSpotL = hasBranchSpot
+      ? (idx) => (idx > forkBp ? 0.65 : leftBranchScale)
+      : (spotlight && spotlight.strength > 0.01 ? (idx) => spotMul(idx, spotlight, 0.38) : null);
+    const bbSpotR = hasBranchSpot
+      ? (idx) => (idx > forkBp ? 0.65 : rightBranchScale)
+      : (spotlight && spotlight.strength > 0.01 ? (idx) => spotMul(idx, spotlight, 0.38) : null);
+    drawSmoothBackbone(r, ptsParentL, 0.128, COL_BACKBONE_B, 0.05, bbSpotL);
+    drawSmoothBackbone(r, ptsParentR, 0.128, COL_BACKBONE_A, 0.05, bbSpotR);
 
     addSdfHelicase(r, 0, forkY + 0.16, 0, time, 0.96);
     if (leadPolPos) {
@@ -941,7 +980,7 @@ export class DnaSimulation {
   }
 
   // ── 04 · TRANSCRIPTION (Cryo-EM RNA Pol II + Continuous Nucleotide-Indexed mRNA) ──
-  _buildTranscribe(r, p, time, dt, data, selectedBp, xRayBlend) {
+  _buildTranscribe(r, p, time, dt, data, selectedBp, xRayBlend, spotlight = null) {
     const N = data.coding.length;
     const polBp = lerp(4.0, N - 3.5, p);
     const polY = (polBp - (N - 1) * 0.5) * HELIX_RISE;
@@ -977,18 +1016,25 @@ export class DnaSimulation {
       const metaA = BASE_META[baseA];
       const metaB = BASE_META[baseB];
       const isSelected = i === selectedBp;
+      const sf = spotMul(i, spotlight, 0.30);
+      const sg = spotGlow(i, spotlight);
 
       const dirLen = Math.hypot(pB[0] - pA[0], pB[2] - pA[2]) || 1;
       const fracA = Math.min(0.44 * metaA.lengthScale, 1.15 / dirLen);
       const fracB = Math.min(0.44 * metaB.lengthScale, 1.15 / dirLen);
 
-      drawBaseHalf(r, pA, pB, baseA, fracA, isSelected ? 0.8 : 0);
-      drawBaseHalf(r, pB, pA, baseB, fracB, isSelected ? 0.8 : bubble * 0.32);
+      drawBaseHalf(r, pA, pB, baseA, fracA, (isSelected ? 0.8 : 0) + sg * 0.42, sf);
+      drawBaseHalf(r, pB, pA, baseB, fracB, (isSelected ? 0.8 : bubble * 0.32) + sg * 0.42, sf);
+
+      if (spotlight && spotlight.strength > 0.05 && spotlight.highlightBp === i) {
+        const pulse = 0.5 + 0.5 * Math.sin(time * 4.8);
+        r.addSphere((pA[0] + pB[0]) * 0.5, y, (pA[2] + pB[2]) * 0.5, 0.32 + pulse * 0.04, 1.0, 0.56, 0.20, 0.2, 1.1, 0.34 * spotlight.strength);
+      }
 
       if (bubble < 0.28) {
         const tipA = [lerp(pA[0], pB[0], fracA), y, lerp(pA[2], pB[2], fracA)];
         const tipB = [lerp(pB[0], pA[0], fracB), y, lerp(pB[2], pA[2], fracB)];
-        drawHydrogenBonds(r, tipA, tipB, metaA.hBonds, smoothstep(0.06, 0.26, bubble), 0);
+        drawHydrogenBonds(r, tipA, tipB, metaA.hBonds, smoothstep(0.06, 0.26, bubble), sg * 0.3, 0, sf);
       }
 
       // Single C1-smooth analytical guide curve from DNA-RNA hybrid cleft -> exit channel -> cytoplasmic sweep
@@ -1033,8 +1079,9 @@ export class DnaSimulation {
       });
     }
 
-    drawSmoothBackbone(r, ptsCoding, 0.130, COL_BACKBONE_A, 0.05);
-    drawSmoothBackbone(r, ptsTemplate, 0.130, COL_BACKBONE_B, 0.04);
+    const bbSpot = spotlight && spotlight.strength > 0.01 ? (idx) => spotMul(idx, spotlight, 0.38) : null;
+    drawSmoothBackbone(r, ptsCoding, 0.130, COL_BACKBONE_A, 0.05, bbSpot);
+    drawSmoothBackbone(r, ptsTemplate, 0.130, COL_BACKBONE_B, 0.04, bbSpot);
 
     // Step nucleotide-indexed Verlet ribbon (zero 1-bp shifting or popping!)
     const lastIdx = Math.max(0, Math.min(N - 1, Math.floor(polBp)));
@@ -1061,6 +1108,8 @@ export class DnaSimulation {
       const ch = data.mRNA[i];
       const meta = BASE_META[ch] || BASE_META.A;
       const age = polBp - i;
+      const rSf = spotMul(i, spotlight, 0.36);
+      const rSg = spotGlow(i, spotlight);
 
       // Local backbone tangent for strictly orthogonal ribonucleotide base stacking
       const pPrev = mrnaPts[Math.max(0, i - 1)];
@@ -1097,8 +1146,13 @@ export class DnaSimulation {
 
       const baseLen = age < 3.0 ? 0.62 : 0.48;
       const tip = [pt[0] + bx * baseLen, pt[1] + by * baseLen, pt[2] + bz * baseLen];
-      const boost = (ch === 'U' ? 0.62 : 0.18) + Math.max(0, 1 - age / 2.2) * 0.50;
-      drawBaseHalf(r, pt, tip, ch, 1.0, boost);
+      const boost = (ch === 'U' ? 0.62 : 0.18) + Math.max(0, 1 - age / 2.2) * 0.50 + rSg * 0.45;
+      drawBaseHalf(r, pt, tip, ch, 1.0, boost, rSf);
+
+      if (spotlight && spotlight.strength > 0.05 && spotlight.highlightBp === i) {
+        const pulse = 0.5 + 0.5 * Math.sin(time * 4.8 + 0.9);
+        r.addSphere(tip[0], tip[1], tip[2], 0.32 + pulse * 0.04, 1.0, 0.56, 0.20, 0.2, 1.15, 0.34 * spotlight.strength);
+      }
 
       // Draw DNA-RNA hybrid hydrogen-bond pearls right inside the X-Ray active-site cleft
       if (age >= -0.2 && age < 2.9) {
@@ -1109,7 +1163,7 @@ export class DnaSimulation {
           pB[1],
           lerp(pB[2], ptsCoding[i][2], fracB),
         ];
-        drawHydrogenBonds(r, tip, tplTip, meta.hBonds, 0.0, 0.25, Math.max(0, 1 - age / 1.4) * 0.45);
+        drawHydrogenBonds(r, tip, tplTip, meta.hBonds, 0.0, 0.25, Math.max(0, 1 - age / 1.4) * 0.45, rSf);
       }
     }
 
@@ -1141,7 +1195,7 @@ export class DnaSimulation {
   }
 
   // ── 05 · TRANSLATION & α-HELICAL 3D PROTEIN FOLDING ──
-  _buildTranslate(r, p, time, dt, data, xRayBlend) {
+  _buildTranslate(r, p, time, dt, data, xRayBlend, spotlight = null) {
     const N = data.mRNA.length;
     const codons = data.codons;
     const numCodons = codons.length;
@@ -1188,10 +1242,16 @@ export class DnaSimulation {
       const ch = data.mRNA[i];
       const meta = BASE_META[ch] || BASE_META.A;
       const isActive = Math.floor(i / 3) === activeCodonIdx;
+      const mSf = spotMul(i, spotlight, 0.36);
+      const mSg = spotGlow(i, spotlight);
+      const mEmScale = mSf >= 0.99 ? 1.0 : Math.max(0.16, mSf * mSf);
       const tip = [pt[0] + nx * 0.48, pt[1] + ny * 0.48, pt[2]];
       mrnaTips.push(tip);
-      r.addCylinder(pt[0], pt[1], pt[2], tip[0], tip[1], tip[2], 0.068, meta.rgb[0], meta.rgb[1], meta.rgb[2], isActive ? 0.58 : 0.12);
-      r.addSphere(tip[0], tip[1], tip[2], isActive ? 0.135 : 0.108, meta.rgb[0], meta.rgb[1], meta.rgb[2], 0.20, isActive ? 0.68 : 0.18);
+      const cr = Math.min(1.0, meta.rgb[0] * mSf);
+      const cg = Math.min(1.0, meta.rgb[1] * mSf);
+      const cb = Math.min(1.0, meta.rgb[2] * mSf);
+      r.addCylinder(pt[0], pt[1], pt[2], tip[0], tip[1], tip[2], 0.068, cr, cg, cb, ((isActive ? 0.58 : 0.12) + mSg * 0.42) * mEmScale);
+      r.addSphere(tip[0], tip[1], tip[2], isActive ? 0.135 : 0.108, cr, cg, cb, 0.20, ((isActive ? 0.68 : 0.18) + mSg * 0.45) * mEmScale);
     }
 
     // Continuous rel = c - activeStep L-shaped tRNAs (zero teleportation across codon boundaries!)
@@ -1311,9 +1371,15 @@ export class DnaSimulation {
       const isGrabbed = k === this.folder.grabbedResidue;
       const isSticky = stickySet.has(k);
       const rad = aa.group === 'start' ? 0.29 : (aa.group === 'nonpolar' ? 0.27 : 0.25);
+      const resSf = spotMul(k * 3 + 1, spotlight, 0.38);
+      const resSg = spotGlow(k * 3 + 1, spotlight);
+      const resEmScale = resSf >= 0.99 ? 1.0 : Math.max(0.18, resSf * resSf);
+      const scR = Math.min(1.0, aa.rgb[0] * (isSticky ? Math.max(resSf, 0.85) : resSf));
+      const scG = Math.min(1.0, aa.rgb[1] * (isSticky ? Math.max(resSf, 0.85) : resSf));
+      const scB = Math.min(1.0, aa.rgb[2] * (isSticky ? Math.max(resSf, 0.85) : resSf));
 
-      r.addCylinder(px, py, pz, sx, sy, sz, 0.068, aa.rgb[0], aa.rgb[1], aa.rgb[2], 0.14);
-      r.addSphere(sx, sy, sz, rad, aa.rgb[0], aa.rgb[1], aa.rgb[2], 0.16, isGrabbed ? 0.95 : (isSticky ? 0.58 : 0.26));
+      r.addCylinder(px, py, pz, sx, sy, sz, 0.068, scR, scG, scB, (0.14 + resSg * 0.35) * resEmScale);
+      r.addSphere(sx, sy, sz, rad, scR, scG, scB, 0.16, (isGrabbed ? 0.95 : (isSticky ? 0.58 : 0.26) + resSg * 0.45) * resEmScale);
 
       // Localized pulsing vermilion aura + orbiting warning ring ONLY on exposed Sickle-Cell cluster residues
       if (isSticky) {
@@ -1396,7 +1462,7 @@ export class DnaSimulation {
   }
 
   // ── 06 · CRISPR-Cas9 (PAM Lock, 14-nt sgRNA R-Loop, Dual Cleavage & HDR Repair) ──
-  _buildCrispr(r, p, time, data, selectedBp, xRayBlend) {
+  _buildCrispr(r, p, time, data, selectedBp, xRayBlend, spotlight = null) {
     const N = data.coding.length;
     const target = findCrisprTarget(data.coding);
     this.lastCrisprTarget = target;
@@ -1425,6 +1491,10 @@ export class DnaSimulation {
     const ptsCodingHigh = [];
     const ptsTemplateLow = [];
     const ptsTemplateHigh = [];
+    const idxCodingLow = [];
+    const idxCodingHigh = [];
+    const idxTemplateLow = [];
+    const idxTemplateHigh = [];
     const sgPts = [];
     const sgTips = [];
     const hdrPts = [];
@@ -1462,9 +1532,13 @@ export class DnaSimulation {
       if (cutGap > 0.06 && i > target.cutBp) {
         ptsCodingHigh.push(pA);
         ptsTemplateHigh.push(pB);
+        idxCodingHigh.push(i);
+        idxTemplateHigh.push(i);
       } else {
         ptsCodingLow.push(pA);
         ptsTemplateLow.push(pB);
+        idxCodingLow.push(i);
+        idxTemplateLow.push(i);
       }
 
       const baseA = data.coding[i];
@@ -1472,6 +1546,8 @@ export class DnaSimulation {
       const metaA = BASE_META[baseA];
       const isSelected = i === selectedBp;
       const isCutEnd = cutP > 0.12 && (i === target.cutBp || i === target.cutBp + 1);
+      const sf = spotMul(i, spotlight, 0.32);
+      const sg = spotGlow(i, spotlight);
 
       const dirLen = Math.hypot(pB[0] - pA[0], pB[2] - pA[2]) || 1;
       const fracA = Math.min(0.44 * metaA.lengthScale, 1.15 / dirLen);
@@ -1479,8 +1555,9 @@ export class DnaSimulation {
 
       const pamGlow = inPam && target.pamFound ? 0.55 + scanP * 0.45 : 0;
       const cutGlow = isCutEnd ? cutP * (1 - hdrP * 0.65) * 1.05 : 0;
-      drawBaseHalf(r, pA, pB, baseA, fracA, isSelected ? 0.85 : Math.max(pamGlow, cutGlow));
-      drawBaseHalf(r, pB, pA, baseB, fracB, isSelected ? 0.85 : Math.max(pamGlow, cutGlow));
+      const baseGlow = (isSelected ? 0.85 : Math.max(pamGlow, cutGlow)) + sg * 0.38;
+      drawBaseHalf(r, pA, pB, baseA, fracA, baseGlow, sf);
+      drawBaseHalf(r, pB, pA, baseB, fracB, baseGlow, sf);
 
       // Golden-amber PAM recognition halo rings on canonical 5'-NGG-3' triplet
       if (inPam && target.pamFound && scanP > 0.2) {
@@ -1492,7 +1569,7 @@ export class DnaSimulation {
       if (localZip < 0.28) {
         const tipA = [lerp(pA[0], pB[0], fracA), y, lerp(pA[2], pB[2], fracA)];
         const tipB = [lerp(pB[0], pA[0], fracB), y, lerp(pB[2], pA[2], fracB)];
-        drawHydrogenBonds(r, tipA, tipB, metaA.hBonds, smoothstep(0.06, 0.26, localZip), 0);
+        drawHydrogenBonds(r, tipA, tipB, metaA.hBonds, smoothstep(0.06, 0.26, localZip), sg * 0.35, 0, sf);
       }
 
       // Directional 14-nt sgRNA hybridizing inside the R-loop against the Target strand
@@ -1533,10 +1610,15 @@ export class DnaSimulation {
     }
 
     // Draw intact or cleanly severed upstream & downstream DNA backbone segments
-    if (ptsCodingLow.length >= 2) drawSmoothBackbone(r, ptsCodingLow, 0.130, COL_BACKBONE_A, 0.05);
-    if (ptsCodingHigh.length >= 2) drawSmoothBackbone(r, ptsCodingHigh, 0.130, COL_BACKBONE_A, 0.05);
-    if (ptsTemplateLow.length >= 2) drawSmoothBackbone(r, ptsTemplateLow, 0.130, COL_BACKBONE_B, 0.04);
-    if (ptsTemplateHigh.length >= 2) drawSmoothBackbone(r, ptsTemplateHigh, 0.130, COL_BACKBONE_B, 0.04);
+    const hasSpot = Boolean(spotlight && spotlight.strength > 0.01);
+    const bbSpotCL = hasSpot ? (k) => spotMul(idxCodingLow[k], spotlight, 0.38) : null;
+    const bbSpotCH = hasSpot ? (k) => spotMul(idxCodingHigh[k], spotlight, 0.38) : null;
+    const bbSpotTL = hasSpot ? (k) => spotMul(idxTemplateLow[k], spotlight, 0.38) : null;
+    const bbSpotTH = hasSpot ? (k) => spotMul(idxTemplateHigh[k], spotlight, 0.38) : null;
+    if (ptsCodingLow.length >= 2) drawSmoothBackbone(r, ptsCodingLow, 0.130, COL_BACKBONE_A, 0.05, bbSpotCL);
+    if (ptsCodingHigh.length >= 2) drawSmoothBackbone(r, ptsCodingHigh, 0.130, COL_BACKBONE_A, 0.05, bbSpotCH);
+    if (ptsTemplateLow.length >= 2) drawSmoothBackbone(r, ptsTemplateLow, 0.130, COL_BACKBONE_B, 0.04, bbSpotTL);
+    if (ptsTemplateHigh.length >= 2) drawSmoothBackbone(r, ptsTemplateHigh, 0.130, COL_BACKBONE_B, 0.04, bbSpotTH);
 
     // Highlight glowing 3'-OH / 5'-P double-strand break termini during HNH/RuvC cleavage
     if (cutGap > 0.06 && ptsCodingLow.length > 0 && ptsCodingHigh.length > 0) {

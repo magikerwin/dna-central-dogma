@@ -3,11 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>DNA-SIM v5 — Live Biophysical DNA &amp; CRISPR 3D Engine · Kerwin Studio</title>
-  <meta name="description" content="Real-time 60 FPS WebGL2 biophysical DNA engine: supercoiling, TATA melting, smooth-SDF Cryo-EM optics, procedural molecular audio, 3D landmark callouts, α-helical protein folding, and CRISPR-Cas9 HDR surgery." />
+  <title>DNA-SIM v6 — 3b1b Visual Story &amp; Biophysical DNA Engine · Kerwin Studio</title>
+  <meta name="description" content="Real-time 60 FPS WebGL2 biophysical DNA engine featuring a 3-Act 3Blue1Brown visual story, Manim-style 3D spotlighting, color-locked live equations, procedural audio, and CRISPR-Cas9 HDR surgery." />
   <link rel="icon" type="image/svg+xml" href="assets/logo.svg" />
-  <link rel="stylesheet" href="css/tokens.css?v=5.2" />
-  <link rel="stylesheet" href="css/style.css?v=5.2" />
+  <link rel="stylesheet" href="css/tokens.css?v=6" />
+  <link rel="stylesheet" href="css/style.css?v=6" />
 </head>
 <body>
   <header class="topbar">
@@ -46,6 +46,7 @@
           <span class="base-pill"><span class="base-dot" style="background:var(--base-G)"></span>G · Guanine</span>
           <span class="base-pill"><span class="base-dot" style="background:var(--base-C)"></span>C · Cytosine</span>
           <span class="base-pill"><span class="base-dot" style="background:var(--base-U)"></span>U · Uracil</span>
+          <button type="button" class="story-launch-pill" id="story-hero-btn" data-tour-toggle aria-pressed="false" title="Play 3-Act 3Blue1Brown visual story: Sickle-Cell &amp; CRISPR">▶ 3b1b Story</button>
         </div>
       </div>
 
@@ -101,8 +102,9 @@
         </div>
 
         <div class="stage-caption">
+          <div class="story-rail" id="story-rail" aria-hidden="true"><span class="story-rail-fill" id="story-rail-fill"></span></div>
           <p class="caption-text" id="caption-text">
-            Drag torque σ past ±0.035 to buckle B-DNA into a live 3D plectonemic supercoil—or pinch to zoom right into the hydrogen bonds.
+            Why does 2 m of DNA supercoil instead of tangling? Linking number ΔLk = ΔTw + Wr is conserved—past σ = ±0.035, twist saturates and buckles into 3D writhe.
           </p>
           <span class="caption-step" id="caption-step">01 / 06</span>
         </div>
@@ -117,7 +119,7 @@
             </div>
             <button type="button" class="deck-btn is-teal" id="topo-btn" title="Summon Topoisomerase II to relax supercoils">Topo II Relax</button>
             <button type="button" class="deck-btn" id="pluck-coil-btn" title="Send elastic wave along duplex">Pluck Wave</button>
-            <button type="button" class="deck-btn" data-tour-toggle title="Play full seamless 6-mode animation tour">Tour: Off</button>
+            <button type="button" class="deck-btn" data-tour-toggle title="Play 3-Act 3Blue1Brown visual story">Story: Off</button>
             <span class="deck-readout-pill" id="topo-telemetry">ΔTw 0.00 · Wr 0.00</span>
           </div>
 
@@ -130,7 +132,7 @@
             </div>
             <button type="button" class="deck-btn" id="pcr-btn" aria-pressed="false" title="Cycle 94°C denature → 54°C anneal → 72°C extend">PCR Cycle</button>
             <button type="button" class="deck-btn" id="pluck-melt-btn" title="Pluck strands">Pluck Wave</button>
-            <button type="button" class="deck-btn" data-tour-toggle title="Play full seamless 6-mode animation tour">Tour: Off</button>
+            <button type="button" class="deck-btn" data-tour-toggle title="Play 3-Act 3Blue1Brown visual story">Story: Off</button>
             <span class="deck-readout-pill" id="melt-telemetry">0% melted</span>
           </div>
 
@@ -155,7 +157,7 @@
 
             <button type="button" class="deck-btn is-teal" id="unfold-btn" style="display:none" title="Send virtual optical tweezer unfolding impulse">Unfold Pulse</button>
             <button type="button" class="deck-btn is-teal" id="crispr-repair-btn" style="display:none" title="Apply HDR Donor repair or inject target edit">HDR Repair WT</button>
-            <button type="button" class="hud-btn" id="auto-tour-btn" data-tour-toggle title="Play full seamless 6-mode animation tour">Tour: Off</button>
+            <button type="button" class="hud-btn" id="auto-tour-btn" data-tour-toggle title="Play 3-Act 3Blue1Brown visual story">Story: Off</button>
           </div>
         </div>
       </div>
@@ -300,11 +302,11 @@
   </main>
 
   <footer class="site-footer">
-    <span>DNA-SIM v5 · Biophysical Cryo-EM Engine</span>
+    <span>DNA-SIM v6 · 3b1b Visual Story &amp; Cryo-EM Engine</span>
     <span>Pinch to zoom · Drag to orbit or pull residues · Space to play/pause</span>
     <a class="footer-link" href="https://magikerwin.github.io/" target="_blank" rel="noopener noreferrer">magikerwin.github.io ↗</a>
   </footer>
 
-  <script type="module" src="js/app.js?v=5.2"></script>
+  <script type="module" src="js/app.js?v=6"></script>
 </body>
 </html>

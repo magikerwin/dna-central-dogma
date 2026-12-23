@@ -410,9 +410,9 @@ export const CHAPTERS = [
     durationSec: 16,
     camera: { yaw: 0.34, pitch: 0.14, dist: 21.8, targetY: 0.0 },
     captions: [
-      { at: 0.0, text: 'Drag torque σ past ±0.035 to buckle B-DNA into a live 3D plectonemic supercoil—or grab any strand to pluck an elastic wave.' },
-      { at: 0.38, text: 'Negative supercoiling (σ < 0) lowers melting energy so A=T sites pop open into denaturation bubbles even at 37°C.' },
-      { at: 0.72, text: 'Tap Topoisomerase II to summon a Cryo-EM glass clamp that nicks and relaxes excess superhelical writhe.' },
+      { at: 0.0, text: 'Why does 2 m of DNA supercoil instead of tangling? Linking number ΔLk = ΔTw + Wr is conserved—past σ = ±0.035, twist saturates and buckles into 3D writhe.' },
+      { at: 0.38, text: 'Under-winding (σ < 0) stores mechanical tension that lowers the energy barrier for A=T promoters to pop open even at 37°C.' },
+      { at: 0.72, text: 'To read or copy a gene, Topoisomerase II must cut one duplex, pass the other through, and reseal excess writhe back to zero.' },
     ],
   },
   {
@@ -424,9 +424,9 @@ export const CHAPTERS = [
     durationSec: 14,
     camera: { yaw: 0.28, pitch: 0.12, dist: 22.0, targetY: 0.0 },
     captions: [
-      { at: 0.0, text: 'Raise temperature toward 70°C: A=T runs (2 H-bonds) vibrate and pop open before G≡C clamps (3 H-bonds).' },
-      { at: 0.38, text: 'Switch to TATA · GC-Clamp to watch a textbook eye-shaped origin bubble stay pinned by flanking G≡C locks.' },
-      { at: 0.72, text: 'Toggle PCR Cycle to sweep 94°C denature → 54°C re-anneal (watch cyan bonding flashes) → 72°C extension.' },
+      { at: 0.0, text: 'Why do genes open at exact start sites? Count hydrogen bonds: A=T pairs hold by 2 H-bonds (~63°C), while G≡C pairs lock with 3 (~87°C).' },
+      { at: 0.38, text: 'In TATA · GC-Clamp, 73°C pops open a centered 14-bp A=T eye bubble while flanking 3-bond G≡C locks stay sealed.' },
+      { at: 0.72, text: 'Cooling after 94°C denaturation snaps complementary bases back together—firing cyan re-annealing flashes as H-bonds reform.' },
     ],
   },
   {
@@ -438,9 +438,9 @@ export const CHAPTERS = [
     durationSec: 14,
     camera: { yaw: 0.26, pitch: 0.15, dist: 22.6, targetY: 0.0 },
     captions: [
-      { at: 0.0, text: 'Ray-marched smooth-SDF Helicase & Pol III shells wrap the fork; toggle X-Ray to carve open their catalytic active sites.' },
-      { at: 0.36, text: 'Leading Strand extends continuously 5′→3′ while the Lagging Strand stitches Okazaki fragments with RNA primers.' },
-      { at: 0.72, text: 'Thermal breathing runs live on the parental duplex—grab any strand to pluck it right inside the replisome.' },
+      { at: 0.0, text: 'Why can’t both DNA branches copy smoothly upward? Parental strands are antiparallel, yet DNA Polymerase can ONLY add bases 5′ → 3′.' },
+      { at: 0.36, text: 'The left Leading branch extends continuously 5′→3′, while the right Lagging branch must stitch backwards in 6-bp Okazaki loops.' },
+      { at: 0.72, text: 'As each Okazaki fragment reaches the previous cyan RNA primer, DNA Pol I swaps RNA for DNA and DNA Ligase seals the backbone nick.' },
     ],
   },
   {
@@ -452,9 +452,9 @@ export const CHAPTERS = [
     durationSec: 14,
     camera: { yaw: -0.24, pitch: 0.12, dist: 22.4, targetY: -0.15 },
     captions: [
-      { at: 0.0, text: 'RNA Polymerase II glides over a self-closing bubble inside a sapphire-and-teal Cryo-EM glass envelope.' },
-      { at: 0.36, text: 'Inside the X-Ray cleft, a DNA–RNA hybrid pairs Sky Cyan Uracil (U) to template Adenine (A) before exiting smoothly right.' },
-      { at: 0.72, text: 'One continuous nucleotide-indexed Verlet ribbon sweeps out into the cytoplasm with zero popping or hairpin kinks.' },
+      { at: 0.0, text: 'RNA Polymerase II pries open a local 10-bp bubble that re-anneals automatically behind it—leaving the master DNA blueprint intact.' },
+      { at: 0.36, text: 'Inside the X-Ray cleft, an 8-bp DNA–RNA hybrid pairs Sky Cyan Uracil (U) to template Adenine (A) before peeling out the exit channel.' },
+      { at: 0.72, text: 'Every 3 letters along the emerging Verlet mRNA ribbon form one codon word heading out to the Ribosome.' },
     ],
   },
   {
@@ -466,9 +466,9 @@ export const CHAPTERS = [
     durationSec: 16,
     camera: { yaw: 0.16, pitch: 0.13, dist: 20.6, targetY: 1.35 },
     captions: [
-      { at: 0.0, text: 'Curved L-shaped tRNAs glide continuously A → P → E while a smooth polypeptide ribbon emerges into a right-handed α-helix.' },
-      { at: 0.38, text: 'Grab and drag any amino acid sidechain above the 80S Ribosome with virtual Optical Tweezers, then release to watch it refold.' },
-      { at: 0.70, text: 'Inject Sickle-Cell (A20T) to swap Glu7 (−) → Val7 and pulse the localized hydrophobic surface patch that shifts ΔG.' },
+      { at: 0.0, text: 'Inside the 40S decoding cleft, L-shaped tRNAs test anticodon H-bonds (A → P → E) to translate 3-base codons into amino acids.' },
+      { at: 0.38, text: 'Backbone i → i+4 hydrogen bonds coil the emerging polypeptide into a right-handed α-helix—drag any sidechain with Optical Tweezers to test stability.' },
+      { at: 0.70, text: 'In Sickle-Cell (A20T), water-loving Glu7 (−) flips to oily Val7—water pushes exposed Val7 outward into a sticky surface patch (ΔG worsens).' },
     ],
   },
   {
@@ -480,9 +480,113 @@ export const CHAPTERS = [
     durationSec: 16,
     camera: { yaw: -0.18, pitch: 0.12, dist: 21.6, targetY: 0.0 },
     captions: [
-      { at: 0.0, text: 'SpCas9 scans for a 5′-NGG-3′ PAM motif, then directionally unzips a 14-nt sgRNA R-loop starting from the PAM seed.' },
-      { at: 0.34, text: 'Dual HNH and RuvC catalytic pockets ignite Mg²⁺ ions and cleave both DNA backbones cleanly 3 bp upstream of PAM.' },
-      { at: 0.72, text: 'An HDR donor template bridges the double-strand break—tap HDR Repair WT to splice the live 36-bp gene and cure Fold.' },
+      { at: 0.0, text: 'How does SpCas9 find 1 target among billions of bases? It first checks for a 5′-NGG-3′ PAM before spending energy unzipping DNA.' },
+      { at: 0.34, text: 'Once the 14-nt sgRNA R-loop matches from the PAM seed upward, twin HNH and RuvC Mg²⁺ pockets snip both strands 3 bp upstream of PAM.' },
+      { at: 0.72, text: 'Supplying an emerald HDR donor template lets repair enzymes rewrite the broken locus—tap HDR Repair WT to cure the live gene!' },
+    ],
+  },
+];
+
+/**
+ * 7-scene, 3-Act 3Blue1Brown causal story arc:
+ *   Act I  — Physical Laws (Twist → Melt → Copy)
+ *   Act II — The 1-Letter Bug (HBB A20T in mRNA → Val7 sticky patch in Fold)
+ *   Act III— Molecular Surgery & Payoff (SpCas9 cleavage + HDR → Healed Fold)
+ */
+export const STORY_SCENES = [
+  {
+    act: 'ACT I',
+    chapterIdx: 0,
+    preset: 'hemoglobin',
+    mutated: false,
+    durationSec: 9.5,
+    spot: { startBp: 13, endBp: 22, strength: 0.72 },
+    beats: [
+      { at: 0.0, text: 'Act I · Puzzle — How do 2 meters of DNA pack into a cell? Over-twisting saturates Twist (ΔTw) and buckles into 3D Writhe (Wr) because ΔLk = ΔTw + Wr.' },
+      { at: 0.56, text: 'Aha — Before enzymes can read a gene, Topoisomerase II clamps the crossover, cuts, and relaxes torsion back to B-DNA.' },
+    ],
+  },
+  {
+    act: 'ACT I',
+    chapterIdx: 1,
+    preset: 'tata',
+    mutated: false,
+    durationSec: 9.5,
+    spot: { startBp: 11, endBp: 24, strength: 0.85 },
+    beats: [
+      { at: 0.0, text: 'Why do genes unzip at exact TATA promoters? Spotlight the center: A=T pairs hold by 2 H-bonds (~63°C), while flanking G≡C clamps lock with 3 (~87°C).' },
+      { at: 0.58, text: 'Heat past 90°C to separate every rung, then cool: watch cyan flashes as complementary hydrogen bonds snap back shut.' },
+    ],
+  },
+  {
+    act: 'ACT I',
+    chapterIdx: 2,
+    preset: 'hemoglobin',
+    mutated: false,
+    durationSec: 11.5,
+    startP: 0.12,
+    endP: 0.92,
+    spotMode: 'copy',
+    beats: [
+      { at: 0.0, text: 'Why do the two fork branches copy differently? Strands are antiparallel, and Polymerase ONLY builds 5′→3′—so the left Leading branch glides non-stop.' },
+      { at: 0.48, text: 'Aha — Spotlight the right branch: it must stitch backwards in 6-bp Okazaki loops, replacing cyan RNA primers and sealing each nick with DNA Ligase.' },
+    ],
+  },
+  {
+    act: 'ACT II',
+    chapterIdx: 3,
+    preset: 'hemoglobin',
+    mutated: true,
+    durationSec: 11.5,
+    startP: 0.14,
+    endP: 0.90,
+    spot: { startBp: 18, endBp: 20, strength: 0.94 },
+    beats: [
+      { at: 0.0, text: 'Act II · The 1-Letter Bug — Flip Base #20 (A → T) in Human β-Globin (Codon 7 spotlighted). Watch RNA Polymerase II reach that single DNA typo.' },
+      { at: 0.44, text: 'Inside the hybrid cleft, RNA Pol II faithfully copies the mutation onto the sky-cyan mRNA ribbon—turning wild-type GAG into mutant GUG.' },
+    ],
+  },
+  {
+    act: 'ACT II',
+    chapterIdx: 4,
+    preset: 'hemoglobin',
+    mutated: true,
+    durationSec: 11.5,
+    startP: 0.24,
+    endP: 0.94,
+    spot: { startBp: 18, endBp: 20, strength: 0.90 },
+    beats: [
+      { at: 0.0, text: 'Why does 1 altered mRNA codon deform an entire red blood cell? Watch tRNAs decode mutant GUG (Codon 7) inside the 80S Ribosome.' },
+      { at: 0.48, text: 'Aha — Water-loving Glu7 (−) becomes oily Val7! Water repels exposed Val7 (ΔG worsens to −8.3 kcal/mol), forming the sticky patch that clumps hemoglobin.' },
+    ],
+  },
+  {
+    act: 'ACT III',
+    chapterIdx: 5,
+    preset: 'hemoglobin',
+    mutated: true,
+    repairAt: 0.82,
+    durationSec: 12.5,
+    startP: 0.06,
+    endP: 0.98,
+    spot: { startBp: 15, endBp: 22, strength: 0.88 },
+    beats: [
+      { at: 0.0, text: 'Act III · Molecular Surgery — SpCas9 locks the golden 5′-TGG-3′ PAM (bp 20–22), then unzips a 14-nt guide-RNA R-loop across the mutated locus.' },
+      { at: 0.48, text: 'Twin HNH and RuvC catalytic pockets ignite Mg²⁺ ions and snip both DNA backbones cleanly 3 bp upstream of PAM (bp 17).' },
+      { at: 0.78, text: 'An emerald HDR donor template bridges the break—rewriting Base #20 (T → A) back to healthy wild-type GAG!' },
+    ],
+  },
+  {
+    act: 'ACT III',
+    chapterIdx: 4,
+    preset: 'hemoglobin',
+    mutated: false,
+    durationSec: 9.0,
+    startP: 0.68,
+    endP: 0.96,
+    spot: { startBp: 18, endBp: 20, strength: 0.82 },
+    beats: [
+      { at: 0.0, text: 'Payoff — Return to the Ribosome after CRISPR HDR repair: Codon 7 is hydrophilic Glu7 (−) again, ΔG recovers to −11.7 kcal/mol, and the sticky patch is cured!' },
     ],
   },
 ];
