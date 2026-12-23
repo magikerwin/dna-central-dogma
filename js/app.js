@@ -13,10 +13,10 @@ import {
   SEQUENCE_PRESETS,
   analyzeMutations,
   translateCodingSequence,
-} from './biology.js?v=5';
-import { MolecularRenderer } from './gl-renderer.js?v=5';
-import { DnaSimulation } from './dna-sim.js?v=5';
-import { MolecularSoundscape } from './soundscape.js?v=5';
+} from './biology.js?v=5.1';
+import { MolecularRenderer } from './gl-renderer.js?v=5.1';
+import { DnaSimulation } from './dna-sim.js?v=5.1';
+import { MolecularSoundscape } from './soundscape.js?v=5.1';
 
 const MIN_CAM_DIST = 7.2;
 const MAX_CAM_DIST = 32.0;
@@ -138,6 +138,7 @@ const state = {
   codingSeq: SEQUENCE_PRESETS.hemoglobin.coding,
   selectedBp: -1,
   transitionTimer: 0,
+  pendingChapterIdx: -1,
 
   // Smooth orbital camera + subtle hover/gyro micro-parallax
   camYaw: CHAPTERS[0].camera.yaw,
@@ -333,30 +334,42 @@ function updatePins() {
  *  - Twist (0) <-> Melt (1): shares live DuplexPhysics molecule -> zero veil, continuous morph!
  *  - All other transitions: smooth 210ms Cryo-EM optical veil crossfade + camera glide.
  */
+function cancelTransitionVeil() {
+  if (state.transitionTimer) {
+    clearTimeout(state.transitionTimer);
+    state.transitionTimer = 0;
+  }
+  state.pendingChapterIdx = -1;
+  if (stageVeil) stageVeil.classList.remove('is-fading');
+}
+
 function transitionToChapter(nextIdx, resetProgress = true, instant = false) {
   const targetIdx = (nextIdx + CHAPTERS.length) % CHAPTERS.length;
   const prevIdx = state.chapterIdx;
   const isPhysicsMorph =
     (prevIdx === 0 && targetIdx === 1) || (prevIdx === 1 && targetIdx === 0);
 
-  if (state.transitionTimer) {
-    clearTimeout(state.transitionTimer);
-    state.transitionTimer = 0;
+  // Never cancel and restart an in-flight crossfade to the exact same destination
+  if (!instant && state.transitionTimer && state.pendingChapterIdx === targetIdx) {
+    return;
   }
 
+  cancelTransitionVeil();
+
   if (instant || isPhysicsMorph || !stageVeil || prevIdx === targetIdx) {
-    if (stageVeil) stageVeil.classList.remove('is-fading');
     applyChapterImmediate(targetIdx, resetProgress);
     return;
   }
 
   // Smooth Cryo-EM optical crossfade
+  state.pendingChapterIdx = targetIdx;
   stageVeil.classList.add('is-fading');
   state.transitionTimer = window.setTimeout(() => {
     applyChapterImmediate(targetIdx, resetProgress);
     state.transitionTimer = window.setTimeout(() => {
-      stageVeil.classList.remove('is-fading');
+      if (stageVeil) stageVeil.classList.remove('is-fading');
       state.transitionTimer = 0;
+      state.pendingChapterIdx = -1;
     }, 35);
   }, 190);
 }
@@ -933,7 +946,12 @@ tourBtns.forEach((btn) => {
     state.autoTour = !state.autoTour;
     state.tourPhase = 0.0;
     state.tourTopoFired = false;
-    if (state.autoTour && !state.playing) setPlaying(true);
+    if (state.autoTour) {
+      sim.duplex.pcrCycling = false;
+      pcrBtn.classList.remove('is-on');
+      pcrBtn.setAttribute('aria-pressed', 'false');
+      if (!state.playing) setPlaying(true);
+    }
     syncTourButtons();
   });
 });
@@ -1010,6 +1028,7 @@ window.addEventListener('keydown', (e) => {
 
 // ── Full-Tour Continuous Choreography across All 6 Modes ──
 function stepFullTour(dt) {
+  if (state.transitionTimer) return;
   const ch = CHAPTERS[state.chapterIdx];
   if (ch.id === 'supercoil') {
     state.tourPhase += (dt * state.speed) / 9.5;
@@ -1025,11 +1044,18 @@ function stepFullTour(dt) {
       sigmaReadout.textContent = '+0.000';
     }
     if (state.tourPhase >= 1.0) {
+      state.tourPhase = 1.0;
       // Morph directly into Melt (zero veil, same live 36-bp duplex!)
       transitionToChapter(1, true, false);
+      return;
     }
     updateCaptionAndScrubber();
   } else if (ch.id === 'melt') {
+    if (sim.duplex.pcrCycling) {
+      sim.duplex.pcrCycling = false;
+      pcrBtn.classList.remove('is-on');
+      pcrBtn.setAttribute('aria-pressed', 'false');
+    }
     state.tourPhase += (dt * state.speed) / 9.5;
     let targetT = 37;
     if (state.tourPhase < 0.42) {
@@ -1044,7 +1070,9 @@ function stepFullTour(dt) {
     tempSlider.value = String(rT);
     tempReadout.textContent = `${rT}°C`;
     if (state.tourPhase >= 1.0) {
+      state.tourPhase = 1.0;
       transitionToChapter(2, true, false);
+      return;
     }
     updateCaptionAndScrubber();
   }
@@ -1268,6 +1296,7 @@ window.__DNA_APP__ = {
     mutatePresetBtn.click();
   },
   setSupercoil(sigma, time = 1.4, topoActive = false) {
+    cancelTransitionVeil();
     setPlaying(false);
     state.simTime = time;
     applyChapterImmediate(0, false);
@@ -1285,6 +1314,7 @@ window.__DNA_APP__ = {
     renderFrame(0.016);
   },
   setMelt(tempC, presetId = null, time = 1.8) {
+    cancelTransitionVeil();
     setPlaying(false);
     state.simTime = time;
     if (presetId) this.setPreset(presetId);
@@ -1298,6 +1328,7 @@ window.__DNA_APP__ = {
     renderFrame(0.016);
   },
   setView(chapterIdx, progress, simTime = 1.8, xRay = true) {
+    cancelTransitionVeil();
     setPlaying(false);
     state.simTime = simTime;
     state.xRay = xRay;
@@ -1329,6 +1360,9 @@ window.__DNA_APP__ = {
     updateCaptionAndScrubber();
     renderFrame(0.016);
   },
+  setTourPhase(phase) {
+    state.tourPhase = phase;
+  },
   stepContinuityFrame(progress, dt = 0.016) {
     setPlaying(false);
     state.progress = progress;
@@ -1344,6 +1378,7 @@ window.__DNA_APP__ = {
         trnaX: sim.lastFoldSnapshot.trnaX.map((t) => ({ codon: t.codon, x: t.x, rel: t.rel })),
         resPos: sim.lastFoldSnapshot.resPos.map((p) => [p[0], p[1], p[2]]),
       },
+      replicate: sim.lastReplicateSnapshot,
       crispr: sim.lastCrisprTarget,
       codingSeq: state.codingSeq,
       mutStatus: mutBadge.textContent,

@@ -8,8 +8,8 @@
  *   06 · crispr     — SpCas9 PAM lock, 14-nt sgRNA R-loop, dual cleavage & HDR repair
  */
 
-import { BASE_META, computeGcPercent, findCrisprTarget, translateCodingSequence } from './biology.js?v=5';
-import { DUPLEX_N, DuplexPhysics, ProteinFolder, WormChainRibbon } from './biophysics.js?v=5';
+import { BASE_META, computeGcPercent, findCrisprTarget, translateCodingSequence } from './biology.js?v=5.1';
+import { DUPLEX_N, DuplexPhysics, ProteinFolder, WormChainRibbon } from './biophysics.js?v=5.1';
 
 const HELIX_RISE = 0.44;
 const HELIX_TWIST = (34.3 * Math.PI) / 180;
@@ -363,6 +363,7 @@ export class DnaSimulation {
     this.landmarks = [];
     this.lastMrnaPts = [];
     this.lastFoldSnapshot = { trnaX: [], resPos: [] };
+    this.lastReplicateSnapshot = { leadPol: null, lagPol: null, lagTip: null, okCount: 0 };
     this.lastCrisprTarget = null;
     this.telemetry = {
       activeBp: 0,
@@ -559,52 +560,181 @@ export class DnaSimulation {
     }
   }
 
-  // ── 03 · REPLICATION FORK (Smooth-SDF Cryo-EM Replisome + X-Ray Cutaway) ──
+  // ── 03 · REPLICATION FORK (Continuous 60 FPS Dual-Branch Replisome + X-Ray Cutaway) ──
   _buildReplicate(r, p, time, data, selectedBp, xRayBlend) {
     const N = data.coding.length;
     const forkBp = lerp(6.0, N - 3.5, p);
     const forkY = (forkBp - (N - 1) * 0.5) * HELIX_RISE;
     const spin = time * 0.14;
+    const uWave = this.duplex.uWave;
+
+    // Continuous fractional fork evaluator (zero allocations via scalar out write)
+    const evalBranchPoint = (s, branchKind, out) => {
+      const sc = Math.max(0, Math.min(N - 1, s));
+      const i0 = Math.floor(sc);
+      const i1 = Math.min(N - 1, i0 + 1);
+      const f = sc - i0;
+      const o0 = i0 * 3;
+      const o1 = i1 * 3;
+      const wx = lerp(uWave[o0], uWave[o1], f);
+      const wy = lerp(uWave[o0 + 1], uWave[o1 + 1], f) * 0.4;
+      const wz = lerp(uWave[o0 + 2], uWave[o1 + 2], f);
+      const y = (s - (N - 1) * 0.5) * HELIX_RISE + wy;
+      const open = smoothstep(-0.5, 5.4, forkBp - s);
+      const branchCenter = open * 3.05;
+      const localRad = lerp(HELIX_RADIUS, 1.12, open);
+      const theta = s * HELIX_TWIST + spin;
+
+      if (branchKind === 0) {
+        // pL: left parental 3'->5' template
+        out[0] = -branchCenter + Math.cos(theta) * localRad + wx;
+        out[1] = y;
+        out[2] = -Math.sin(theta) * localRad + wz;
+      } else if (branchKind === 1) {
+        // nL: left leading daughter 5'->3'
+        out[0] = -branchCenter + Math.cos(theta + MINOR_GROOVE_ANGLE) * localRad + wx;
+        out[1] = y;
+        out[2] = -Math.sin(theta + MINOR_GROOVE_ANGLE) * localRad + wz;
+      } else if (branchKind === 2) {
+        // pR: right parental 5'->3' template
+        out[0] = branchCenter + Math.cos(theta + MINOR_GROOVE_ANGLE) * localRad + wx;
+        out[1] = y;
+        out[2] = -Math.sin(theta + MINOR_GROOVE_ANGLE) * localRad + wz;
+      } else {
+        // nR: right lagging daughter (Okazaki 5'->3' downward)
+        out[0] = branchCenter + Math.cos(theta) * localRad + wx;
+        out[1] = y;
+        out[2] = -Math.sin(theta) * localRad + wz;
+      }
+      return open;
+    };
+
+    const tmpA = [0, 0, 0];
+    const tmpB = [0, 0, 0];
+
+    const drawDaughterSegment = (sStart, sEnd, isRight, primerFromS, capScale = 1.0) => {
+      if (sEnd <= sStart + 0.005) {
+        evalBranchPoint(sEnd, isRight ? 3 : 1, tmpA);
+        const col = sEnd >= primerFromS ? COL_PRIMER : COL_NEW_STRAND;
+        const em = sEnd >= primerFromS ? 0.38 : 0.20;
+        r.addSphere(tmpA[0], tmpA[1], tmpA[2], 0.145 * capScale, col[0], col[1], col[2], 0.22, em);
+        return;
+      }
+      const kind = isRight ? 3 : 1;
+      const step = 0.25;
+      let sCur = sStart;
+      evalBranchPoint(sCur, kind, tmpA);
+      const startCol = sCur >= primerFromS ? COL_PRIMER : COL_NEW_STRAND;
+      const startEm = sCur >= primerFromS ? 0.38 : 0.20;
+      r.addSphere(tmpA[0], tmpA[1], tmpA[2], 0.132 * capScale, startCol[0], startCol[1], startCol[2], 0.22, startEm);
+
+      while (sCur < sEnd) {
+        const sNext = Math.min(sEnd, sCur + step);
+        const sMid = (sCur + sNext) * 0.5;
+        evalBranchPoint(sNext, kind, tmpB);
+        const isPrimer = sMid >= primerFromS;
+        const col = isPrimer ? COL_PRIMER : COL_NEW_STRAND;
+        const em = isPrimer ? 0.38 : 0.20;
+        r.addCylinder(tmpA[0], tmpA[1], tmpA[2], tmpB[0], tmpB[1], tmpB[2], 0.124, col[0], col[1], col[2], em);
+        tmpA[0] = tmpB[0];
+        tmpA[1] = tmpB[1];
+        tmpA[2] = tmpB[2];
+        sCur = sNext;
+      }
+
+      const endCol = sEnd >= primerFromS ? COL_PRIMER : COL_NEW_STRAND;
+      const endEm = sEnd >= primerFromS ? 0.38 : 0.20;
+      r.addSphere(tmpA[0], tmpA[1], tmpA[2], 0.132 * capScale, endCol[0], endCol[1], endCol[2], 0.22, endEm);
+
+      // Crisp phosphate joint spheres at integer base positions along the segment
+      const iMin = Math.ceil(sStart);
+      const iMax = Math.floor(sEnd);
+      for (let idx = iMin; idx <= iMax; idx++) {
+        evalBranchPoint(idx, kind, tmpA);
+        const isPrimer = idx >= primerFromS;
+        const col = isPrimer ? COL_PRIMER : COL_NEW_STRAND;
+        const em = isPrimer ? 0.42 : 0.18;
+        r.addSphere(tmpA[0], tmpA[1], tmpA[2], 0.175, col[0], col[1], col[2], 0.22, em);
+      }
+    };
+
+    // Fragment schedule tied directly to forkBp (zero mismatched clocks)
+    const fragSize = 6;
+    const fragCount = 5;
+    const frags = [];
+    for (let m = 0; m < fragCount; m++) {
+      const bStart = m * fragSize;
+      const bEnd = bStart + fragSize - 1;
+      const forkInit = m === 0 ? 5.6 : bEnd + 1.2;
+      const forkEnd = m === 0 ? 10.4 : forkInit + 4.2;
+      frags.push({ m, bStart, bEnd, forkInit, forkEnd });
+    }
 
     const ptsParentL = [];
     const ptsParentR = [];
-    const ptsNewL = [];
-    const okChunks = [];
-    const leadFrontier = forkBp - 2.0;
-    const fragSize = 6;
+    const leadFrontier = Math.max(0.35, Math.min(N - 2.0, forkBp - 1.85));
 
-    const isLagBuilt = (i) => {
-      if (i > forkBp - 2.4) return false;
-      const fragIdx = Math.floor(i / fragSize);
-      const fragTop = (fragIdx + 1) * fragSize - 1;
-      const fragStartTime = (fragTop + 3.0) / N;
-      const localProgress = (p - (fragStartTime - 0.11)) / 0.20;
-      if (localProgress <= 0) return false;
-      const builtDownTo = fragTop - localProgress * (fragSize + 0.5);
-      return i >= builtDownTo;
-    };
+    // Leading branch continuous daughter helix (left, 5'->3' upward)
+    drawDaughterSegment(0, leadFrontier, false, 1e9, 1.0);
+    const leadPolPos = [0, 0, 0];
+    evalBranchPoint(leadFrontier, 1, leadPolPos);
 
-    let leadPolPos = null;
+    // Lagging branch continuous Okazaki fragments (right, 5'->3' downward away from fork)
+    let okCount = 0;
+    let activeLagTipPos = null;
+    for (let m = 0; m < fragCount; m++) {
+      const fr = frags[m];
+      if (forkBp <= fr.forkInit) continue;
+      okCount++;
+      const u = Math.max(0, Math.min(1, (forkBp - fr.forkInit) / (fr.forkEnd - fr.forkInit)));
+      const sTip = lerp(fr.bEnd, fr.bStart, u);
+      const capScale = smoothstep(0.0, 0.30, forkBp - fr.forkInit);
+      drawDaughterSegment(sTip, fr.bEnd, true, fr.bEnd - 1.05, capScale);
+      if (forkBp <= fr.forkEnd) {
+        activeLagTipPos = [0, 0, 0];
+        evalBranchPoint(sTip, 3, activeLagTipPos);
+      }
+    }
+
+    // Continuous C1 Lagging DNA Pol III trajectory (tracks active 3' tip, arcs smoothly between fragments)
     let lagPolPos = null;
-    let currentOk = null;
+    let lagActivelySynthesizing = false;
+    for (let m = 0; m < fragCount; m++) {
+      const fr = frags[m];
+      if (forkBp >= fr.forkInit && forkBp <= fr.forkEnd) {
+        const u = Math.max(0, Math.min(1, (forkBp - fr.forkInit) / (fr.forkEnd - fr.forkInit)));
+        const sTip = lerp(fr.bEnd, fr.bStart, u);
+        lagPolPos = [0, 0, 0];
+        evalBranchPoint(sTip, 3, lagPolPos);
+        lagActivelySynthesizing = true;
+        break;
+      }
+      if (m < fragCount - 1) {
+        const nxt = frags[m + 1];
+        if (forkBp > fr.forkEnd && forkBp < nxt.forkInit) {
+          const w = smoothstep(0, 1, (forkBp - fr.forkEnd) / (nxt.forkInit - fr.forkEnd));
+          evalBranchPoint(fr.bStart, 3, tmpA);
+          evalBranchPoint(nxt.bEnd, 3, tmpB);
+          const arc = Math.sin(w * Math.PI);
+          lagPolPos = [
+            lerp(tmpA[0], tmpB[0], w) + arc * 0.85,
+            lerp(tmpA[1], tmpB[1], w),
+            lerp(tmpA[2], tmpB[2], w) + arc * 0.25,
+          ];
+          break;
+        }
+      }
+    }
+    if (!lagPolPos && forkBp > frags[fragCount - 1].forkEnd) {
+      lagPolPos = [0, 0, 0];
+      evalBranchPoint(frags[fragCount - 1].bStart, 3, lagPolPos);
+    }
 
     for (let i = 0; i < N; i++) {
-      const y = (i - (N - 1) * 0.5) * HELIX_RISE;
-      const distBelow = forkBp - i;
-      const open = smoothstep(-0.5, 5.4, distBelow);
-
-      const uO = i * 3;
-      const wx = this.duplex.uWave[uO];
-      const wy = this.duplex.uWave[uO + 1] * 0.4;
-      const wz = this.duplex.uWave[uO + 2];
-
-      const branchCenter = open * 3.05;
-      const localRad = lerp(HELIX_RADIUS, 1.12, open);
-      const theta = i * HELIX_TWIST + spin;
-
-      // True right-handed B-DNA: (cos(theta), y, -sin(theta)) slopes '/' across the front
-      const pL = [-branchCenter + Math.cos(theta) * localRad + wx, y + wy, -Math.sin(theta) * localRad + wz];
-      const pR = [branchCenter + Math.cos(theta + MINOR_GROOVE_ANGLE) * localRad + wx, y + wy, -Math.sin(theta + MINOR_GROOVE_ANGLE) * localRad + wz];
+      const pL = [0, 0, 0];
+      const pR = [0, 0, 0];
+      const open = evalBranchPoint(i, 0, pL);
+      evalBranchPoint(i, 2, pR);
       ptsParentL.push(pL);
       ptsParentR.push(pR);
 
@@ -620,45 +750,54 @@ export class DnaSimulation {
         const fracR = 0.44 * metaR.lengthScale;
         drawBaseHalf(r, pL, pR, baseL, fracL, isSelected ? 0.8 : 0);
         drawBaseHalf(r, pR, pL, baseR, fracR, isSelected ? 0.8 : 0);
-        const tipL = [lerp(pL[0], pR[0], fracL), y + wy, lerp(pL[2], pR[2], fracL)];
-        const tipR = [lerp(pR[0], pL[0], fracR), y + wy, lerp(pR[2], pL[2], fracR)];
+        const tipL = [lerp(pL[0], pR[0], fracL), lerp(pL[1], pR[1], fracL), lerp(pL[2], pR[2], fracL)];
+        const tipR = [lerp(pR[0], pL[0], fracR), lerp(pR[1], pL[1], fracR), lerp(pR[2], pL[2], fracR)];
         drawHydrogenBonds(r, tipL, tipR, metaL.hBonds, smoothstep(0.02, 0.14, open), 0);
       } else {
-        const nL = [-branchCenter + Math.cos(theta + MINOR_GROOVE_ANGLE) * localRad + wx, y + wy, -Math.sin(theta + MINOR_GROOVE_ANGLE) * localRad + wz];
-        const nR = [branchCenter + Math.cos(theta) * localRad + wx, y + wy, -Math.sin(theta) * localRad + wz];
+        const nL = [0, 0, 0];
+        const nR = [0, 0, 0];
+        evalBranchPoint(i, 1, nL);
+        evalBranchPoint(i, 3, nR);
 
-        const leadBuilt = i <= leadFrontier;
         const fracL = 0.44 * metaL.lengthScale;
         const fracCompL = 0.44 * metaR.lengthScale;
         drawBaseHalf(r, pL, nL, baseL, fracL, isSelected ? 0.8 : 0);
-        if (leadBuilt) {
-          ptsNewL.push(nL);
-          const fresh = Math.max(0, 1 - (leadFrontier - i) / 2.2);
-          drawBaseHalf(r, nL, pL, baseR, fracCompL, fresh * 0.72);
-          const tip1 = [lerp(pL[0], nL[0], fracL), y + wy, lerp(pL[2], nL[2], fracL)];
-          const tip2 = [lerp(nL[0], pL[0], fracCompL), y + wy, lerp(nL[2], pL[2], fracCompL)];
-          drawHydrogenBonds(r, tip1, tip2, metaL.hBonds, 0, fresh);
-          leadPolPos = nL;
+        const leadGrow = smoothstep(-0.15, 0.65, leadFrontier - i);
+        if (leadGrow > 0.02) {
+          const curFracL = fracCompL * leadGrow;
+          const fresh = Math.max(0, 1 - Math.max(0, leadFrontier - i) / 2.2) * 0.72;
+          drawBaseHalf(r, nL, pL, baseR, curFracL, fresh);
+          if (leadGrow > 0.58) {
+            const tip1 = [lerp(pL[0], nL[0], fracL), lerp(pL[1], nL[1], fracL), lerp(pL[2], nL[2], fracL)];
+            const tip2 = [lerp(nL[0], pL[0], curFracL), lerp(nL[1], pL[1], curFracL), lerp(nL[2], pL[2], curFracL)];
+            drawHydrogenBonds(r, tip1, tip2, metaL.hBonds, 0, fresh);
+          }
         }
 
-        const lagBuilt = isLagBuilt(i);
         const fracR = 0.44 * metaR.lengthScale;
         const fracCompR = 0.44 * metaL.lengthScale;
         drawBaseHalf(r, pR, nR, baseR, fracR, isSelected ? 0.8 : 0);
-        if (lagBuilt) {
-          const isPrimer = (i % fragSize) === (fragSize - 1);
-          if (!currentOk || (i % fragSize === 0)) {
-            currentOk = { pts: [] };
-            okChunks.push(currentOk);
+        const m = Math.floor(i / fragSize);
+        let lagGrow = 0;
+        let isPrimer = false;
+        if (m < fragCount) {
+          const fr = frags[m];
+          if (forkBp > fr.forkInit && i <= fr.bEnd) {
+            const u = Math.max(0, Math.min(1, (forkBp - fr.forkInit) / (fr.forkEnd - fr.forkInit)));
+            const sTip = lerp(fr.bEnd, fr.bStart, u);
+            lagGrow = smoothstep(-0.15, 0.65, i - sTip);
+            isPrimer = i === fr.bEnd;
           }
-          currentOk.pts.push({ pt: nR, isPrimer });
-          drawBaseHalf(r, nR, pR, baseL, fracCompR, isPrimer ? 0.65 : 0.25);
-          const tip1 = [lerp(pR[0], nR[0], fracR), y + wy, lerp(pR[2], nR[2], fracR)];
-          const tip2 = [lerp(nR[0], pR[0], fracCompR), y + wy, lerp(nR[2], pR[2], fracCompR)];
-          drawHydrogenBonds(r, tip1, tip2, metaL.hBonds, 0, 0.28);
-          lagPolPos = nR;
-        } else {
-          currentOk = null;
+        }
+        if (lagGrow > 0.02) {
+          const curFracR = fracCompR * lagGrow;
+          const lagGlow = isPrimer ? 0.65 : 0.28 + (1 - lagGrow) * 0.35;
+          drawBaseHalf(r, nR, pR, baseL, curFracR, lagGlow);
+          if (lagGrow > 0.58) {
+            const tip1 = [lerp(pR[0], nR[0], fracR), lerp(pR[1], nR[1], fracR), lerp(pR[2], nR[2], fracR)];
+            const tip2 = [lerp(nR[0], pR[0], curFracR), lerp(nR[1], pR[1], curFracR), lerp(nR[2], pR[2], curFracR)];
+            drawHydrogenBonds(r, tip1, tip2, metaL.hBonds, 0, 0.28);
+          }
         }
       }
 
@@ -677,19 +816,6 @@ export class DnaSimulation {
 
     drawSmoothBackbone(r, ptsParentL, 0.128, COL_BACKBONE_B, 0.05);
     drawSmoothBackbone(r, ptsParentR, 0.128, COL_BACKBONE_A, 0.05);
-    if (ptsNewL.length > 0) drawSmoothBackbone(r, ptsNewL, 0.128, COL_NEW_STRAND, 0.20);
-
-    for (const chunk of okChunks) {
-      for (let k = 0; k < chunk.pts.length; k++) {
-        const cur = chunk.pts[k];
-        const col = cur.isPrimer ? COL_PRIMER : COL_NEW_STRAND;
-        r.addSphere(cur.pt[0], cur.pt[1], cur.pt[2], 0.18, col[0], col[1], col[2], 0.22, cur.isPrimer ? 0.42 : 0.18);
-        if (k < chunk.pts.length - 1) {
-          const nxt = chunk.pts[k + 1];
-          r.addCylinder(cur.pt[0], cur.pt[1], cur.pt[2], nxt.pt[0], nxt.pt[1], nxt.pt[2], 0.12, col[0], col[1], col[2], 0.20);
-        }
-      }
-    }
 
     addSdfHelicase(r, 0, forkY + 0.16, 0, time, 0.96);
     if (leadPolPos) {
@@ -708,6 +834,19 @@ export class DnaSimulation {
     }
     if (lagPolPos) {
       addSdfDnaPolymerase(r, lagPolPos[0], lagPolPos[1], lagPolPos[2], 1, time + 1.4);
+      if (lagActivelySynthesizing) {
+        for (let f = 0; f < 3; f++) {
+          const uDntp = (time * 0.9 + f * 0.33 + 0.18) % 1.0;
+          const ch = data.template[Math.min(N - 1, Math.max(0, Math.floor(forkBp) - f)) % N];
+          const c = BASE_META[ch].rgb;
+          r.addSphere(
+            lagPolPos[0] + (1 - uDntp) * 2.8,
+            lagPolPos[1] + Math.sin(uDntp * Math.PI) * 1.1 + (f - 1) * 0.3,
+            lagPolPos[2] + Math.sin(uDntp * 4 + f) * 0.8,
+            0.16, c[0], c[1], c[2], 0.2, 0.55
+          );
+        }
+      }
     }
     drawSubstrateInflux(r, 0, forkY + 0.16, 0, time, 5, [0.98, 0.56, 0.22]);
     r.setSdfCutaway(0, forkY + 0.1, 0, 2.25 * xRayBlend, xRayBlend > 0.02);
@@ -720,12 +859,19 @@ export class DnaSimulation {
       this.landmarks.push({ id: 'okazaki', label: 'Okazaki Lagging', x: lagPolPos[0], y: lagPolPos[1] - 0.35, z: lagPolPos[2], tone: 'cyan' });
     }
 
+    this.lastReplicateSnapshot = {
+      leadPol: leadPolPos ? [leadPolPos[0], leadPolPos[1], leadPolPos[2]] : null,
+      lagPol: lagPolPos ? [lagPolPos[0], lagPolPos[1], lagPolPos[2]] : null,
+      lagTip: activeLagTipPos ? [activeLagTipPos[0], activeLagTipPos[1], activeLagTipPos[2]] : null,
+      okCount,
+    };
+
     const copied = Math.max(0, Math.min(N, Math.floor(leadFrontier)));
     this.telemetry = {
       activeBp: copied,
       activeCodon: Math.min(data.codons.length - 1, Math.floor(copied / 3)),
       enzyme: 'Cryo-EM Helicase + 2× Pol III',
-      detail: `${copied}/${N} bp copied (5′→3′) · ${okChunks.length} Okazaki fragment${okChunks.length === 1 ? '' : 's'}`,
+      detail: `${copied}/${N} bp copied (5′→3′) · ${okCount} Okazaki fragment${okCount === 1 ? '' : 's'}`,
       stickyPatch: false,
       deltaG: 0,
       rg: 0,
