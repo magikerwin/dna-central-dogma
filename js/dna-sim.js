@@ -1799,30 +1799,33 @@ export class DnaSimulation {
     // Gentle front-facing framing so the surgical kit, guide, blades & patch always face the viewer cleanly
     const spin = Math.sin(time * 0.30) * 0.14 + 0.12;
 
-    // 4-stage surgery schedule (matches 1. SCAN → 2. MATCH → 3. SNIP → 4. PASTE pill):
-    //   Stage 0 (0.00..0.24): 3-tool kit arrives; golden ring scans helix & locks 5'-NGG-3' PAM
-    //   Stage 1 (0.24..0.50): Magenta sgRNA guide zips base-by-base with proofreading sparks (14/14)
-    //   Stage 2 (0.50..0.74): Twin HNH & RuvC V-blades converge & snip wide 1.52-unit double-strand gap
-    //   Stage 3 (0.74..1.00): Standby emerald HDR patch docks, streams healthy A -> T & ligates shut
-    const scanP = smoothstep(0.02, 0.20, p);
-    const pamLockPulse = target.pamFound ? Math.sin(smoothstep(0.18, 0.28, p) * Math.PI) : 0.0;
-    const zipP = target.pamFound ? smoothstep(0.22, 0.49, p) : 0.0;
+    // 4-stage surgery schedule — ONE primary molecular actor per phase for effortless clarity:
+    //   Stage 0 (0.00..0.25): ONLY golden scanner ring glides up & locks 5'-NGG-3' PAM
+    //   Stage 1 (0.25..0.50): Golden ring dims; ONLY magenta sgRNA guide zips 1/14 -> 14/14 with sparks
+    //   Stage 2 (0.50..0.74): Guide dims to context; ONLY twin HNH & RuvC V-blades converge & cut open gap
+    //   Stage 3 (0.74..1.00): Blades retract; ONLY now emerald HDR patch glides in, writes A -> T & ligates shut
+    const scanP = smoothstep(0.02, 0.21, p);
+    const pamLockPulse = target.pamFound ? Math.sin(smoothstep(0.18, 0.27, p) * Math.PI) : 0.0;
+    const scanRingFade = 1.0 - smoothstep(0.24, 0.36, p) * 0.85;
+    const zipP = target.pamFound ? smoothstep(0.25, 0.49, p) : 0.0;
     const guideVerified = zipP >= 0.88;
-    const scissorApproach = target.pamFound ? smoothstep(0.49, 0.56, p) : 0.0;
-    const cutP = target.pamFound ? smoothstep(0.52, 0.64, p) : 0.0;
-    const hdrDock = target.pamFound ? smoothstep(0.71, 0.82, p) : 0.0;
-    const hdrCopy = target.pamFound ? smoothstep(0.79, 0.92, p) : 0.0;
-    const hdrSeal = target.pamFound ? smoothstep(0.88, 0.98, p) : 0.0;
-    const hdrClose = smoothstep(0.82, 0.96, p);
-    const healGlow = smoothstep(0.82, 0.96, p);
+    const guideContextDim = 1.0 - smoothstep(0.50, 0.58, p) * 0.62;
+    const scissorApproach = target.pamFound ? smoothstep(0.50, 0.58, p) : 0.0;
+    const cutP = target.pamFound ? smoothstep(0.53, 0.65, p) : 0.0;
+    const hdrAppear = target.pamFound ? smoothstep(0.71, 0.78, p) : 0.0;
+    const hdrDock = target.pamFound ? smoothstep(0.74, 0.84, p) : 0.0;
+    const hdrCopy = target.pamFound ? smoothstep(0.81, 0.92, p) : 0.0;
+    const hdrSeal = target.pamFound ? smoothstep(0.89, 0.98, p) : 0.0;
+    const hdrClose = smoothstep(0.83, 0.96, p);
+    const healGlow = smoothstep(0.83, 0.96, p);
 
     const casY = target.pamFound
       ? lerp(-4.8, cutY - pamDir * 0.10, smoothstep(0.0, 0.22, p))
       : Math.sin(time * 1.45) * 4.5;
     const casScale = 1.0 - smoothstep(0.92, 1.0, p) * 0.22;
 
-    // Wide 1.52-unit surgical break gap that welds completely shut (0.0) by p >= 0.96
-    const cutGap = cutP * (1.0 - hdrClose) * 1.52;
+    // Wide 1.50-unit surgical break gap that welds completely shut (0.0) by p >= 0.96
+    const cutGap = cutP * (1.0 - hdrClose) * 1.50;
     const protoLen = Math.max(1, target.protospacerEnd - target.protospacerStart + 1);
     const zippedCount = zipP * protoLen;
 
@@ -1836,7 +1839,7 @@ export class DnaSimulation {
       : {
           startBp: Math.max(0, target.protospacerStart - 1),
           endBp: Math.min(N - 1, target.pamStart + 3),
-          strength: 0.56,
+          strength: 0.58,
           branch: 'none',
           highlightBp: target.cutBp,
         };
@@ -1919,55 +1922,43 @@ export class DnaSimulation {
       const metaA = BASE_META[baseA];
       const isSelected = i === selectedBp;
       const isCutSite = i === target.cutBp || i === target.cutBp + 1;
-      const isBugBeacon = i === target.cutBp;
-      const sf = spotMul(i, effSpotlight, 0.36);
+      const sf = spotMul(i, effSpotlight, 0.34);
       const sg = spotGlow(i, effSpotlight);
 
       const dirLen = Math.hypot(pB[0] - pA[0], pB[2] - pA[2]) || 1;
       const fracA = Math.min(0.44 * metaA.lengthScale, 1.15 / dirLen);
       const fracB = Math.min(0.44 * BASE_META[baseB].lengthScale, 1.15 / dirLen);
 
-      const pamGlow = inPam && target.pamFound ? 0.55 + scanP * 0.55 + pamLockPulse * 0.45 : 0;
-      const cutGlow = isCutSite ? cutP * (1 - hdrClose * 0.72) * 1.18 : 0;
+      const pamGlow = inPam && target.pamFound ? (0.48 + scanP * 0.52 + pamLockPulse * 0.45) * (1 - hdrClose * 0.65) : 0;
+      const cutGlow = isCutSite ? cutP * (1 - hdrClose * 0.78) * 1.15 : 0;
       const repairGlow = (isCutSite || i === target.pamStart) ? healGlow * 0.98 : 0;
-      const baseGlow = (isSelected ? 0.85 : Math.max(pamGlow, cutGlow, repairGlow)) + sg * 0.34;
+      const baseGlow = (isSelected ? 0.85 : Math.max(pamGlow, cutGlow, repairGlow)) + sg * 0.30;
       drawBaseHalf(r, pA, pB, baseA, fracA, baseGlow, sf);
       drawBaseHalf(r, pB, pA, baseB, fracB, baseGlow, sf);
 
-      // Golden-amber PAM beacon halos around the 3-bp 5'-NGG-3' address tag
-      if (inPam && target.pamFound && scanP > 0.15) {
+      // Golden-amber PAM beacon halos around the 3-bp 5'-NGG-3' address tag (bright during Scan, calm during Match)
+      if (inPam && target.pamFound && scanP > 0.18 && p < 0.54) {
         const mx = (pA[0] + pB[0]) * 0.5;
         const mz = (pA[2] + pB[2]) * 0.5;
-        r.addSphere(mx, y, mz, 0.42 + pamLockPulse * 0.08, 1.0, 0.80, 0.16, 0.18, 1.05 + pamLockPulse * 0.4, 0.28 * scanP * (1 - hdrClose * 0.4));
-      }
-
-      // Target typo beacon: pulses warm orange before repair, then turns radiant emerald when healed!
-      if (isBugBeacon && target.pamFound) {
-        const bx = (pA[0] + pB[0]) * 0.5;
-        const bz = (pA[2] + pB[2]) * 0.5;
-        const pulse = 0.50 + Math.sin(time * 5.2) * 0.07;
-        if (healGlow < 0.45) {
-          r.addSphere(bx, y, bz, pulse, 0.98, 0.36, 0.12, 0.18, 1.15, 0.24 * (1 - healGlow * 2));
-        } else {
-          r.addSphere(bx, y, bz, 0.54 + (1 - healGlow) * 0.24, 0.14, 0.98, 0.68, 0.16, 1.25, 0.32 * healGlow);
-        }
+        const pamHaloFade = 1.0 - smoothstep(0.32, 0.54, p) * 0.65;
+        r.addSphere(mx, y, mz, 0.38 + pamLockPulse * 0.08, 1.0, 0.80, 0.16, 0.18, 1.0 + pamLockPulse * 0.4, 0.24 * scanP * pamHaloFade);
       }
 
       if (pocketOpen < 0.26 && !(cutGap > 0.12 && isCutSite)) {
         const tipA = [lerp(pA[0], pB[0], fracA), y, lerp(pA[2], pB[2], fracA)];
         const tipB = [lerp(pB[0], pA[0], fracB), y, lerp(pB[2], pA[2], fracB)];
-        drawHydrogenBonds(r, tipA, tipB, metaA.hBonds, smoothstep(0.06, 0.24, pocketOpen), sg * 0.35, healGlow * (isCutSite ? 0.85 : 0), sf);
+        drawHydrogenBonds(r, tipA, tipB, metaA.hBonds, smoothstep(0.06, 0.24, pocketOpen), sg * 0.32, healGlow * (isCutSite ? 0.85 : 0), sf);
       }
 
-      // Electric magenta-violet 14-nt sgRNA Guide Ribbon zipping up cleanly beside the target strand
-      if (inProto && localZip > 0.08 && hdrClose < 0.85) {
+      // Stage 2 Actor: Electric magenta-violet 14-nt sgRNA Guide Ribbon zipping up cleanly beside the target strand
+      if (inProto && localZip > 0.08 && hdrDock < 0.82) {
         const targetPt = target.strand === 'coding' ? pB : pA;
         const nonTargetPt = target.strand === 'coding' ? pA : pB;
         const dx = nonTargetPt[0] - targetPt[0];
         const dz = nonTargetPt[2] - targetPt[2];
         const dLen = Math.hypot(dx, dz) || 1;
-        const fadeOut = 1.0 - smoothstep(0.55, 0.95, hdrDock);
-        const guideShift = (1 - fadeOut) * 1.45;
+        const fadeOut = (1.0 - smoothstep(0.10, 0.68, hdrDock)) * guideContextDim;
+        const guideShift = (1 - (1 - smoothstep(0.10, 0.68, hdrDock))) * 1.45;
         const gPt = [
           targetPt[0] + (dx / dLen) * 1.16 - guideShift,
           y,
@@ -1978,18 +1969,16 @@ export class DnaSimulation {
         sgTips.push({ gPt, targetPt, base: data.mRNA[i], localZip: localZip * fadeOut, checkWave });
       }
 
-      // 3-Tool Kit: Emerald HDR Donor Repair Patch waits visibly on the left, then docks & copies letter-by-letter!
-      if (target.pamFound && i >= hdrStart && i <= hdrEnd) {
-        const standbyX = -2.95 + Math.sin(time * 1.8) * 0.07;
-        const standbyY = y - 0.55 + Math.sin(time * 1.4 + i * 0.25) * 0.06;
-        const standbyZ = 0.55;
+      // Stage 4 Actor (hidden during Scan/Match/Snip!): Emerald HDR Donor Patch arrives cleanly when Step 4 begins
+      if (target.pamFound && hdrAppear > 0.02 && i >= hdrStart && i <= hdrEnd) {
+        const entryX = lerp(-4.2, -2.55, hdrAppear);
         const dockX = pA[0] - 0.56;
         const dockY = y;
         const dockZ = pA[2] + 0.34;
         const hPt = [
-          lerp(standbyX, dockX, hdrDock),
-          lerp(standbyY, dockY, hdrDock),
-          lerp(standbyZ, dockZ, hdrDock),
+          lerp(entryX, dockX, hdrDock),
+          lerp(y - 0.28 * (1 - hdrAppear), dockY, hdrDock),
+          lerp(0.65, dockZ, hdrDock),
         ];
         const donorCh = (i === target.pamStart && data.coding[i] === 'T') ? 'A' : data.coding[i];
         const k = i - hdrStart;
@@ -2022,54 +2011,56 @@ export class DnaSimulation {
     if (ptsTemplateLow.length >= 2) drawSmoothBackbone(r, ptsTemplateLow, 0.132, COL_BACKBONE_B, 0.04, bbSpotTL);
     if (ptsTemplateHigh.length >= 2) drawSmoothBackbone(r, ptsTemplateHigh, 0.132, COL_BACKBONE_B, 0.04, bbSpotTH);
 
-    // Stage 0 Visual Cue: Golden PAM Scanner Ring gliding up helix + 4 probe sparks + lock burst
+    // Stage 1 Actor: Golden PAM Scanner Ring gliding up helix + lock pulse (smoothly fades out once Step 2 Match begins)
     const ringY = lerp(-4.6, pamY, scanP);
     const ringR = lerp(2.35, 1.72, scanP);
-    if (target.pamFound) {
-      const ringAlpha = (1 - hdrClose * 0.72) * 0.94;
-      const segs = 16;
-      for (let s = 0; s < segs; s++) {
-        const a0 = (s / segs) * Math.PI * 2 + time * 0.75;
-        const a1 = ((s + 0.68) / segs) * Math.PI * 2 + time * 0.75;
-        r.addCylinder(
-          Math.cos(a0) * ringR, ringY, Math.sin(a0) * ringR,
-          Math.cos(a1) * ringR, ringY, Math.sin(a1) * ringR,
-          0.048, 1.0, 0.80, 0.18, 0.15, 0.95 * ringAlpha
-        );
-      }
-      if (scanP < 0.96) {
-        for (let q = 0; q < 4; q++) {
-          const qa = time * 3.8 + (q * Math.PI) / 2;
-          r.addSphere(Math.cos(qa) * (ringR + 0.14), ringY, Math.sin(qa) * (ringR + 0.14), 0.072, 1.0, 0.86, 0.24, 0.10, 1.55);
+    if (target.pamFound && p < 0.48) {
+      const ringAlpha = scanRingFade * (1 - smoothstep(0.36, 0.48, p)) * 0.94;
+      if (ringAlpha > 0.04) {
+        const segs = 16;
+        for (let s = 0; s < segs; s++) {
+          const a0 = (s / segs) * Math.PI * 2 + time * 0.65;
+          const a1 = ((s + 0.68) / segs) * Math.PI * 2 + time * 0.65;
+          r.addCylinder(
+            Math.cos(a0) * ringR, ringY, Math.sin(a0) * ringR,
+            Math.cos(a1) * ringR, ringY, Math.sin(a1) * ringR,
+            0.048, 1.0, 0.80, 0.18, 0.15, 0.95 * ringAlpha
+          );
+        }
+        if (scanP < 0.94) {
+          for (let q = 0; q < 4; q++) {
+            const qa = time * 3.2 + (q * Math.PI) / 2;
+            r.addSphere(Math.cos(qa) * (ringR + 0.14), ringY, Math.sin(qa) * (ringR + 0.14), 0.068, 1.0, 0.86, 0.24, 0.10, 1.45);
+          }
         }
       }
       if (pamLockPulse > 0.02) {
-        r.addSphere(0, pamY, 0.1, 0.85 + pamLockPulse * 0.95, 1.0, 0.82, 0.20, 0.16, 1.25 * pamLockPulse, 0.26 * pamLockPulse);
+        r.addSphere(0, pamY, 0.1, 0.85 + pamLockPulse * 0.90, 1.0, 0.82, 0.20, 0.16, 1.25 * pamLockPulse, 0.26 * pamLockPulse);
       }
     }
 
-    // Stage 2 Visual Cue: Twin Converging HNH & RuvC Scissor Blades + Snip Burst + 4 Glowing Termini + Twin Mg2+ Sparks
-    const cutFade = 1.0 - smoothstep(0.74, 0.86, p);
+    // Stage 3 Actor: Twin Converging HNH & RuvC Scissor V-Blades + Clean Snip Termini (retract cleanly before Step 4)
+    const cutFade = 1.0 - smoothstep(0.71, 0.79, p);
     if (scissorApproach > 0.02 && cutFade > 0.04 && target.pamFound) {
-      const bladeAngle = lerp(0.42, 0.06, scissorApproach);
-      const bladeLen = 1.25;
-      const ruvcX = lerp(-2.45, -0.38, scissorApproach);
-      const hnhX = lerp(2.45, 0.38, scissorApproach);
+      const bladeAngle = lerp(0.44, 0.06, scissorApproach);
+      const bladeLen = 1.28;
+      const ruvcX = lerp(-2.55, -0.36, scissorApproach);
+      const hnhX = lerp(2.55, 0.36, scissorApproach);
       const dyBlade = Math.sin(bladeAngle) * bladeLen;
       const dxBlade = Math.cos(bladeAngle) * bladeLen;
       // Left RuvC V-blade (amber-vermilion)
-      r.addCylinder(ruvcX - dxBlade, cutY + dyBlade, 0.42, ruvcX + 0.15, cutY, 0.42, 0.056 * cutFade, 1.0, 0.46, 0.14, 0.12, 1.45 * cutFade);
-      r.addCylinder(ruvcX - dxBlade, cutY - dyBlade, 0.42, ruvcX + 0.15, cutY, 0.42, 0.056 * cutFade, 1.0, 0.46, 0.14, 0.12, 1.45 * cutFade);
+      r.addCylinder(ruvcX - dxBlade, cutY + dyBlade, 0.42, ruvcX + 0.15, cutY, 0.42, 0.058 * cutFade, 1.0, 0.46, 0.14, 0.12, 1.45 * cutFade);
+      r.addCylinder(ruvcX - dxBlade, cutY - dyBlade, 0.42, ruvcX + 0.15, cutY, 0.42, 0.058 * cutFade, 1.0, 0.46, 0.14, 0.12, 1.45 * cutFade);
       // Right HNH V-blade (emerald-cyan)
-      r.addCylinder(hnhX + dxBlade, cutY + dyBlade, 0.42, hnhX - 0.15, cutY, 0.42, 0.056 * cutFade, 0.18, 0.96, 0.84, 0.12, 1.45 * cutFade);
-      r.addCylinder(hnhX + dxBlade, cutY - dyBlade, 0.42, hnhX - 0.15, cutY, 0.42, 0.056 * cutFade, 0.18, 0.96, 0.84, 0.12, 1.45 * cutFade);
-      r.addSphere(ruvcX + 0.15, cutY, 0.42, 0.11 * cutFade, 1.0, 0.62, 0.18, 0.10, 1.65);
-      r.addSphere(hnhX - 0.15, cutY, 0.42, 0.11 * cutFade, 0.24, 1.0, 0.88, 0.10, 1.65);
+      r.addCylinder(hnhX + dxBlade, cutY + dyBlade, 0.42, hnhX - 0.15, cutY, 0.42, 0.058 * cutFade, 0.18, 0.96, 0.84, 0.12, 1.45 * cutFade);
+      r.addCylinder(hnhX + dxBlade, cutY - dyBlade, 0.42, hnhX - 0.15, cutY, 0.42, 0.058 * cutFade, 0.18, 0.96, 0.84, 0.12, 1.45 * cutFade);
+      r.addSphere(ruvcX + 0.15, cutY, 0.42, 0.115 * cutFade, 1.0, 0.62, 0.18, 0.10, 1.65);
+      r.addSphere(hnhX - 0.15, cutY, 0.42, 0.115 * cutFade, 0.24, 1.0, 0.88, 0.10, 1.65);
     }
 
-    const snipBurst = target.pamFound ? Math.sin(smoothstep(0.54, 0.62, p) * Math.PI) : 0.0;
+    const snipBurst = target.pamFound ? Math.sin(smoothstep(0.55, 0.63, p) * Math.PI) : 0.0;
     if (snipBurst > 0.02) {
-      r.addSphere(0, cutY, 0.30, 0.45 + snipBurst * 1.15, 1.0, 0.44, 0.14, 0.18, 1.35 * snipBurst, 0.30 * snipBurst);
+      r.addSphere(0, cutY, 0.30, 0.45 + snipBurst * 1.05, 1.0, 0.44, 0.14, 0.18, 1.25 * snipBurst, 0.26 * snipBurst);
     }
 
     if (cutGap > 0.08 && cutFade > 0.05 && ptsCodingLow.length > 0 && ptsCodingHigh.length > 0) {
@@ -2078,25 +2069,14 @@ export class DnaSimulation {
       const tLo = ptsTemplateLow[ptsTemplateLow.length - 1];
       const tHi = ptsTemplateHigh[0];
       for (const e of [cLo, cHi, tLo, tHi]) {
-        r.addSphere(e[0], e[1], e[2], 0.24, 1.0, 0.34, 0.14, 0.10, 1.55 * cutFade);
-      }
-      const midY = (cLo[1] + cHi[1] + tLo[1] + tHi[1]) * 0.25;
-      const bladeSpan = 2.45 * Math.min(1, cutP * 1.4);
-      r.addCylinder(-bladeSpan, midY, 0.32, bladeSpan, midY, 0.32, 0.042, 1.0, 0.34, 0.14, 0.10, 1.35 * cutFade);
-
-      const hnhMid = [(tLo[0] + tHi[0]) * 0.5 + 0.24, (tLo[1] + tHi[1]) * 0.5, (tLo[2] + tHi[2]) * 0.5 + 0.30];
-      const ruvcMid = [(cLo[0] + cHi[0]) * 0.5 - 0.24, (cLo[1] + cHi[1]) * 0.5, (cLo[2] + cHi[2]) * 0.5 + 0.30];
-      const ionR = (0.17 + Math.sin(time * 9.0) * 0.03) * cutFade;
-      if (ionR > 0.04) {
-        r.addSphere(hnhMid[0], hnhMid[1], hnhMid[2], ionR, 0.18, 0.98, 0.78, 0.08, 1.75);
-        r.addSphere(ruvcMid[0], ruvcMid[1], ruvcMid[2], ionR, 1.0, 0.78, 0.16, 0.08, 1.75);
+        r.addSphere(e[0], e[1], e[2], 0.23, 1.0, 0.34, 0.14, 0.10, 1.50 * cutFade);
       }
     }
 
-    // Vivid electric magenta-violet sgRNA guide ribbon (pre-loaded curled handle while scanning, then unzipped!)
-    if (sgPts.length >= 2 && hdrClose < 0.85) {
-      const gAlpha = 1.0 - smoothstep(0.55, 0.92, hdrDock);
-      drawSplineTube(r, sgPts, 0.128, COL_SGRNA_BACK, [0.58, 0.88, 1.0], (guideVerified && cutP < 0.20 ? 0.72 : 0.46) * gAlpha, 4, gAlpha);
+    // Stage 2 Actor: Vivid electric magenta-violet sgRNA guide ribbon (dims softly during Snip, clears on Paste)
+    if (sgPts.length >= 2 && hdrDock < 0.72) {
+      const gAlpha = (1.0 - smoothstep(0.10, 0.68, hdrDock)) * guideContextDim;
+      drawSplineTube(r, sgPts, 0.128, COL_SGRNA_BACK, [0.58, 0.88, 1.0], (guideVerified && cutP < 0.12 ? 0.72 : 0.44) * gAlpha, 4, gAlpha);
       const anchor = target.strand === 'coding' ? sgPts[sgPts.length - 1] : sgPts[0];
       const handlePts = [
         anchor,
@@ -2106,26 +2086,13 @@ export class DnaSimulation {
         [anchor[0] - 1.72, anchor[1] + 1.85, anchor[2] - 0.12],
         [anchor[0] - 1.25, anchor[1] + 1.32, anchor[2] - 0.06],
       ];
-      drawSplineTube(r, handlePts, 0.098, COL_SGRNA_BACK, [0.96, 0.52, 0.98], 0.38 * gAlpha, 4, gAlpha);
-    } else if (hdrClose < 0.5 && p < 0.24) {
-      const hx = -1.55;
-      const hy = casY + 0.6;
-      const hz = 0.25;
-      const curledPts = [
-        [hx + 0.55, hy - 0.45, hz + 0.10],
-        [hx - 0.25, hy - 0.10, hz + 0.24],
-        [hx - 0.75, hy + 0.42, hz + 0.18],
-        [hx - 0.42, hy + 0.95, hz + 0.04],
-        [hx + 0.18, hy + 0.86, hz - 0.08],
-        [hx + 0.08, hy + 0.35, hz + 0.04],
-      ];
-      drawSplineTube(r, curledPts, 0.105, COL_SGRNA_BACK, [0.96, 0.52, 0.98], 0.52, 4, 0.90);
+      drawSplineTube(r, handlePts, 0.095, COL_SGRNA_BACK, [0.96, 0.52, 0.98], 0.34 * gAlpha, 4, gAlpha);
     }
     for (const st of sgTips) {
       if (st.localZip <= 0.08) continue;
-      drawBaseHalf(r, st.gPt, st.targetPt, st.base, 0.68, 0.45 + (guideVerified && cutP < 0.20 ? 0.32 : 0.0));
-      if (st.localZip > 0.30) {
-        drawHydrogenBonds(r, st.gPt, st.targetPt, BASE_META[st.base].hBonds, 0.0, 0.32 + st.checkWave * 0.45, st.localZip * 0.48);
+      drawBaseHalf(r, st.gPt, st.targetPt, st.base, 0.68, (0.44 + (guideVerified && cutP < 0.12 ? 0.30 : 0.0)) * guideContextDim);
+      if (st.localZip > 0.28 && p < 0.54) {
+        drawHydrogenBonds(r, st.gPt, st.targetPt, BASE_META[st.base].hBonds, 0.0, 0.30 + st.checkWave * 0.45, st.localZip * 0.45);
       }
       if (st.checkWave > 0.15 && !guideVerified) {
         const mx = (st.gPt[0] + st.targetPt[0]) * 0.5;
@@ -2135,10 +2102,10 @@ export class DnaSimulation {
       }
     }
 
-    // 3-Tool Standby & Docking Emerald HDR Donor Patch + Letter-by-Letter Copy Stream
-    if (hdrPts.length >= 2) {
+    // Stage 4 Actor: Emerald HDR Donor Patch glides in cleanly ONLY during Step 4 + Letter-by-Letter Copy Stream
+    if (hdrPts.length >= 2 && hdrAppear > 0.02) {
       const hLine = hdrPts.map((x) => x.hPt);
-      const patchAlpha = lerp(p < 0.20 ? 0.68 : 0.44, 1.0, hdrDock) * (1.0 - smoothstep(0.95, 1.0, p) * 0.35);
+      const patchAlpha = hdrAppear * (1.0 - smoothstep(0.95, 1.0, p) * 0.35);
       drawSplineTube(r, hLine, 0.132, COL_HDR_BACK, [0.72, 1.0, 0.56], 0.58 * patchAlpha, 4, patchAlpha);
       for (const hp of hdrPts) {
         drawBaseHalf(r, hp.hPt, hp.pA, hp.ch, 0.62, (0.42 + hp.localCopy * 0.95) * patchAlpha);
@@ -2174,35 +2141,25 @@ export class DnaSimulation {
       }
     }
 
-    // Target Base #20 Visual Anchor: pulses blazing vermilion while mutant, flips radiant emerald on 4. PASTE!
+    // Single Target Base #20 Visual Anchor: calm pulsing vermilion until healed, radiant emerald once rewritten!
     if (targetBaseAnchor) {
       const isHealed = p >= 0.84;
-      const pulse = 0.88 + 0.22 * Math.sin(time * (isHealed ? 5.5 : 8.5));
+      const pulse = 0.88 + 0.18 * Math.sin(time * (isHealed ? 5.0 : 6.5));
       if (isHealed) {
-        r.addSphere(targetBaseAnchor[0], targetBaseAnchor[1], targetBaseAnchor[2], 0.60 * pulse, 0.16, 0.98, 0.70, 0.16, 1.25, 0.34);
+        r.addSphere(targetBaseAnchor[0], targetBaseAnchor[1], targetBaseAnchor[2], 0.58 * pulse, 0.16, 0.98, 0.70, 0.16, 1.25, 0.32);
       } else {
-        r.addSphere(targetBaseAnchor[0], targetBaseAnchor[1], targetBaseAnchor[2], 0.54 * pulse, 1.0, 0.38, 0.10, 0.16, 1.15, 0.28);
+        r.addSphere(targetBaseAnchor[0], targetBaseAnchor[1], targetBaseAnchor[2], 0.50 * pulse, 1.0, 0.38, 0.10, 0.16, 1.08, 0.25);
       }
     }
 
     addSdfCas9(r, 0.08, casY, 0.0, time, pamDir, casScale);
-    drawSubstrateInflux(r, 0.12, cutY, 0.25, time, 4, p >= 0.74 ? [0.16, 0.98, 0.70] : [0.92, 0.42, 0.98]);
     r.setSdfCutaway(0.12, cutY, 0.35, 3.10 * xRayBlend * casScale, xRayBlend > 0.02);
 
-    // Exact 4-Stage Landmarks (always 2 opposite-side pins — zero overlap!)
+    // Exact 4-Stage Landmarks (always <= 2 opposite-side pins — matching ONLY the active stage!)
     const pamPt = pamAnchor || [1.2, pamY, 0.0];
     const hdrMidPt = hdrPts.length > 0 ? hdrPts[Math.floor(hdrPts.length * 0.5)].hPt : [-2.6, cutY, 0.4];
-    if (p < 0.24) {
-      this.landmarks.push({
-        id: 'hdr-standby',
-        label: 'HDR Patch Ready',
-        x: hdrMidPt[0],
-        y: hdrMidPt[1],
-        z: hdrMidPt[2],
-        tone: 'teal',
-        side: 'left',
-      });
-      if (p < 0.16 && target.pamFound) {
+    if (p < 0.25) {
+      if (p < 0.18 && target.pamFound) {
         this.landmarks.push({
           id: 'pam-scan',
           label: 'Scanning for TGG…',
@@ -2222,6 +2179,17 @@ export class DnaSimulation {
           tone: 'gold',
           side: 'right',
           meta: { pamFound: target.pamFound, pamSeq: target.pamSeq },
+        });
+      }
+      if (targetBaseRightAnchor && spotlight && spotlight.highlightBp >= 0) {
+        this.landmarks.push({
+          id: 'crispr-typo',
+          label: 'Target Typo #20 (T)',
+          x: targetBaseAnchor ? targetBaseAnchor[0] - 0.65 : -1.1,
+          y: targetBaseRightAnchor[1],
+          z: targetBaseRightAnchor[2],
+          tone: 'alert',
+          side: 'left',
         });
       }
     } else if (p < 0.50) {
