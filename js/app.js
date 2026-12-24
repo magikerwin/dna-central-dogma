@@ -279,6 +279,7 @@ const state = {
   targetY: CHAPTERS[0].camera.targetY,
   parallaxYaw: 0.0,
   parallaxPitch: 0.0,
+  reducedMotion: false,
   gyroBaseBeta: null,
   gyroBaseGamma: null,
   userOrbited: false,
@@ -1451,7 +1452,7 @@ function transitionToChapter(nextIdx, resetProgress = true, instant = false, onA
 
   cancelTransitionVeil();
 
-  if (instant || (!veilMeta && isPhysicsMorph) || !stageVeil || (!veilMeta && prevIdx === targetIdx)) {
+  if (instant || (state.reducedMotion && !veilMeta) || (!veilMeta && isPhysicsMorph) || !stageVeil || (!veilMeta && prevIdx === targetIdx)) {
     applyChapterImmediate(targetIdx, resetProgress);
     if (onApplied) onApplied();
     return;
@@ -1470,8 +1471,8 @@ function transitionToChapter(nextIdx, resetProgress = true, instant = false, onA
     stageVeil.classList.remove('has-title');
   }
   stageVeil.classList.add('is-fading');
-  const fadeInMs = veilMeta ? 380 : 190;
-  const holdMs = veilMeta ? (veilMeta.holdMs ?? 720) : 35;
+  const fadeInMs = state.reducedMotion ? 40 : (veilMeta ? 380 : 190);
+  const holdMs = state.reducedMotion ? (veilMeta ? 420 : 0) : (veilMeta ? (veilMeta.holdMs ?? 720) : 35);
 
   state.transitionTimer = window.setTimeout(() => {
     const cb = state.pendingStoryCallback;
@@ -1480,8 +1481,10 @@ function transitionToChapter(nextIdx, resetProgress = true, instant = false, onA
     applyChapterImmediate(targetIdx, resetProgress);
     if (cb) cb();
     state.suppressCaptionSwap = false;
-    // Gentle establishing camera zoom-in glide as the veil lifts
-    state.camDist = Math.min(MAX_CAM_DIST, state.targetDist * 1.13);
+    // Gentle establishing camera zoom-in glide as the veil lifts (disabled under reduced motion)
+    if (!state.reducedMotion) {
+      state.camDist = Math.min(MAX_CAM_DIST, state.targetDist * 1.13);
+    }
     state.transitionTimer = window.setTimeout(() => {
       if (stageVeil) stageVeil.classList.remove('is-fading', 'has-title');
       state.transitionTimer = 0;
@@ -2320,7 +2323,7 @@ document.addEventListener('fullscreenchange', () => {
 
 // Subtle pointer-hover & device-orientation micro-parallax for Cryo-EM depth optics
 viewportWrap.addEventListener('pointermove', (e) => {
-  if (dragMode !== 'none' || e.pointerType !== 'mouse') return;
+  if (state.reducedMotion || dragMode !== 'none' || e.pointerType !== 'mouse') return;
   const rect = viewportWrap.getBoundingClientRect();
   if (rect.width < 2 || rect.height < 2) return;
   const nx = clamp(((e.clientX - rect.left) / rect.width) * 2 - 1, -1, 1);
@@ -2337,7 +2340,7 @@ viewportWrap.addEventListener('pointerleave', () => {
 window.addEventListener(
   'deviceorientation',
   (e) => {
-    if (e.beta === null || e.gamma === null) return;
+    if (state.reducedMotion || e.beta === null || e.gamma === null) return;
     if (state.gyroBaseBeta === null || state.gyroBaseGamma === null) {
       state.gyroBaseBeta = e.beta;
       state.gyroBaseGamma = e.gamma;
@@ -3700,6 +3703,7 @@ window.__DNA_APP__ = {
       handoffStage: state.handoffStage,
       handoffPlucks: state.handoffPlucks,
       cinema: state.cinema,
+      reducedMotion: state.reducedMotion,
       visiblePinCount: state.visiblePinCount,
     };
   },
@@ -3719,6 +3723,31 @@ window.__DNA_APP__ = {
     return copyMomentLink();
   },
 };
+
+function syncReducedMotion(forced) {
+  const mq = typeof window.matchMedia === 'function'
+    ? window.matchMedia('(prefers-reduced-motion: reduce)')
+    : null;
+  state.reducedMotion = Boolean(forced || (mq && mq.matches));
+  document.body.classList.toggle('is-reduced-motion', state.reducedMotion);
+  if (state.reducedMotion) {
+    state.parallaxYaw = 0.0;
+    state.parallaxPitch = 0.0;
+  }
+}
+
+try {
+  const rmParams = new URLSearchParams(window.location.search);
+  const rmQuery = (rmParams.get('reducedMotion') || '').trim().toLowerCase();
+  const rmForced = rmQuery === '1' || rmQuery === 'true';
+  syncReducedMotion(rmForced);
+  if (!rmForced && typeof window.matchMedia === 'function') {
+    const rmMq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    if (typeof rmMq.addEventListener === 'function') {
+      rmMq.addEventListener('change', () => syncReducedMotion(false));
+    }
+  }
+} catch (_) {}
 
 // Boot according to dedicated page role: Pure Visual Story (index.html) vs Standalone Sandbox (lab.html)
 applyLanguage(state.lang, { persist: false });
