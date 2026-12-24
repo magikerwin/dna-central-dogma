@@ -119,12 +119,18 @@ const crisprRepairBtn = document.getElementById('crispr-repair-btn');
 // Mutation Lab & 1-Tap Quick Experiments
 const quickExpBtns = Array.from(document.querySelectorAll('[data-quick-exp]'));
 const presetBtns = Array.from(document.querySelectorAll('[data-preset]'));
-const mutatePresetBtn = document.getElementById('mutate-preset-btn');
+const focusTryBtn = document.getElementById('focus-try-btn');
 const resetSeqBtn = document.getElementById('reset-seq-btn');
 const mutBadge = document.getElementById('mut-badge');
 const mutSummary = document.getElementById('mut-summary');
 const geneNote = document.getElementById('gene-note');
 const codonStrip = document.getElementById('codon-strip');
+const focusCodonTitle = document.getElementById('focus-codon-title');
+const focusBaseRow = document.getElementById('focus-base-row');
+const focusRnaChip = document.getElementById('focus-rna-chip');
+const focusAaPill = document.getElementById('focus-aa-pill');
+const focusAaCode = document.getElementById('focus-aa-code');
+const focusAaProp = document.getElementById('focus-aa-prop');
 
 const renderer = new MolecularRenderer(canvas);
 const sim = new DnaSimulation();
@@ -247,6 +253,7 @@ const state = {
   presetId: 'hemoglobin',
   codingSeq: SEQUENCE_PRESETS.hemoglobin.coding,
   selectedBp: -1,
+  focusCodon: Math.floor((SEQUENCE_PRESETS.hemoglobin.mutationPreset?.index ?? 19) / 3),
   transitionTimer: 0,
   pendingChapterIdx: -1,
   pendingStoryCallback: null,
@@ -761,9 +768,6 @@ function applyLanguage(nextLang, { persist = true } = {}) {
   if (unfoldBtn) unfoldBtn.textContent = d.deck.unfoldPulse;
 
   // Mutation Lab static chrome + 1-tap Quick Experiments
-  setTextById('lab-kicker', d.labSection.kicker);
-  setTextById('lab-heading', d.labSection.title);
-  setTextById('lab-note', d.labSection.note);
   setTextById('quick-exp-label', d.labSection.quickExpLabel);
   quickExpBtns.forEach((btn) => {
     const k = btn.dataset.quickExp;
@@ -773,9 +777,10 @@ function applyLanguage(nextLang, { persist = true } = {}) {
     const pid = btn.dataset.preset;
     if (pid && d.presets[pid]) btn.textContent = d.presets[pid].btn;
   });
+  setTextById('focus-dna-label', d.labSection.focusDnaLabel);
+  setTextById('focus-aa-label', d.labSection.focusAaLabel);
   if (resetSeqBtn) resetSeqBtn.textContent = d.labSection.resetWt;
   setTextById('presets-drawer-label', d.labSection.presetsDrawer);
-  setTextById('codon-legend', d.labSection.codonLegend);
   setTextById('footer-hints', d.footerHints);
 
   // Refresh dynamic state UI
@@ -1802,18 +1807,35 @@ function updateCaptionAndScrubber() {
   }
 }
 
-// ── Live 36-bp Sequence & Mutation Lab ──
+// ── Live 36-bp Sequence & Focus Codon Editor ──
+function getDefaultFocusCodon(presetId) {
+  const mp = SEQUENCE_PRESETS[presetId]?.mutationPreset;
+  return mp ? Math.floor(mp.index / 3) : 0;
+}
+
 function renderMutationLab() {
   const preset = SEQUENCE_PRESETS[state.presetId];
   const d = t();
   const pLoc = d.presets[state.presetId];
   const data = translateCodingSequence(state.codingSeq);
   const analysis = analyzeMutations(preset.coding, state.codingSeq);
+  const mp = preset.mutationPreset;
+  const hotspotCodon = mp ? Math.floor(mp.index / 3) : -1;
 
   state.mutStatusText = d.mutStatus[analysis.status] || analysis.status;
 
   sim.duplex.setSequence(state.codingSeq);
   sim.folder.setSequence(state.codingSeq);
+
+  if (state.selectedBp >= 0) {
+    state.focusCodon = clamp(Math.floor(state.selectedBp / 3), 0, data.codons.length - 1);
+  } else if (state.focusCodon < 0 || state.focusCodon >= data.codons.length) {
+    state.focusCodon = getDefaultFocusCodon(state.presetId);
+  }
+
+  const isMutatedSeq = state.codingSeq !== preset.coding;
+  const hintPos = mp ? mp.index + 1 : 20;
+  const hintBase = mp ? preset.coding[mp.index] : 'A';
 
   if (mutBadge) {
     mutBadge.textContent = state.mutStatusText;
@@ -1822,7 +1844,7 @@ function renderMutationLab() {
 
   if (mutSummary) {
     if (analysis.status === 'WILD-TYPE') {
-      mutSummary.textContent = d.mutSummary.wild();
+      mutSummary.textContent = d.mutSummary.wild(hintPos, hintBase);
     } else if (analysis.status === 'NONSENSE') {
       const first = analysis.aaDiffs.find((diff) => diff.to === 'STOP') || analysis.aaDiffs[0];
       mutSummary.textContent = d.mutSummary.nonsense(first);
@@ -1833,8 +1855,15 @@ function renderMutationLab() {
     }
   }
 
+  if (focusTryBtn) {
+    focusTryBtn.textContent = pLoc.tryShort;
+    focusTryBtn.hidden = isMutatedSeq;
+  }
+  if (resetSeqBtn) {
+    resetSeqBtn.hidden = !isMutatedSeq;
+  }
+
   if (geneNote) geneNote.textContent = `${pLoc.gene} — ${pLoc.note}`;
-  if (mutatePresetBtn) mutatePresetBtn.textContent = pLoc.mutBtn;
 
   presetBtns.forEach((btn) => {
     btn.classList.toggle('is-active', btn.dataset.preset === state.presetId);
@@ -1846,31 +1875,95 @@ function renderMutationLab() {
     return;
   }
 
+  // Layer 2: Compact single-row 12-codon ribbon
   codonStrip.textContent = '';
   codonCells = [];
 
   for (let c = 0; c < data.codons.length; c++) {
     const codon = data.codons[c];
-    const cell = document.createElement('div');
-    cell.className = 'codon-cell' + (codon.translated ? '' : ' is-stopped');
-
-    const idxEl = document.createElement('span');
-    idxEl.className = 'codon-idx';
-    idxEl.textContent = `C${c + 1}`;
-    cell.appendChild(idxEl);
-
-    const baseRow = document.createElement('div');
-    baseRow.className = 'base-row';
-
+    const startBp = c * 3;
+    let codonMutated = false;
     for (let k = 0; k < 3; k++) {
-      const basePos = c * 3 + k;
+      if (state.codingSeq[startBp + k] !== preset.coding[startBp + k]) {
+        codonMutated = true;
+        break;
+      }
+    }
+    const isFocused = c === state.focusCodon;
+    const isHotspot = c === hotspotCodon && !codonMutated;
+
+    const pill = document.createElement('button');
+    pill.type = 'button';
+    pill.role = 'option';
+    pill.setAttribute('aria-selected', isFocused ? 'true' : 'false');
+    pill.className =
+      'codon-pill' +
+      (isFocused ? ' is-focused' : '') +
+      (codonMutated ? ' is-mutated' : '') +
+      (isHotspot ? ' is-hotspot' : '') +
+      (codon.translated ? '' : ' is-stopped');
+
+    const numEl = document.createElement('span');
+    numEl.className = 'codon-pill-num';
+    numEl.textContent = `C${c + 1}`;
+    pill.appendChild(numEl);
+
+    const dotEl = document.createElement('span');
+    dotEl.className = 'codon-pill-dot';
+    dotEl.style.background = codon.hex;
+    pill.appendChild(dotEl);
+
+    const aaEl = document.createElement('span');
+    aaEl.className = 'codon-pill-aa';
+    aaEl.textContent = codon.code;
+    pill.appendChild(aaEl);
+
+    pill.addEventListener('click', () => {
+      state.focusCodon = c;
+      state.selectedBp = c * 3 + 1;
+      sound.playBase(state.codingSeq[c * 3 + 1], false);
+      renderMutationLab();
+      renderOnce();
+    });
+
+    codonStrip.appendChild(pill);
+    codonCells.push(pill);
+  }
+
+  // Keep focused pill horizontally centered inside the ribbon (never scrolling the page vertically)
+  const focusedPill = codonCells[state.focusCodon];
+  if (focusedPill && codonStrip.scrollWidth > codonStrip.clientWidth) {
+    const targetLeft = focusedPill.offsetLeft - (codonStrip.clientWidth - focusedPill.offsetWidth) * 0.5;
+    codonStrip.scrollLeft = Math.max(0, targetLeft);
+  }
+
+  // Layer 3: Tactile Focus Codon Live Card (DNA -> mRNA -> Protein)
+  const fc = data.codons[state.focusCodon];
+  const fcStart = state.focusCodon * 3;
+  if (focusCodonTitle) {
+    focusCodonTitle.textContent = d.labSection.focusCodonTitle(state.focusCodon + 1, fcStart + 1, fcStart + 3);
+  }
+
+  if (focusBaseRow) {
+    focusBaseRow.textContent = '';
+    for (let k = 0; k < 3; k++) {
+      const basePos = fcStart + k;
       const ch = state.codingSeq[basePos];
       const wildCh = preset.coding[basePos];
+      const isBaseMut = ch !== wildCh;
+      const isHint = !isMutatedSeq && mp && basePos === mp.index;
+
+      const slot = document.createElement('div');
+      slot.className = 'focus-base-slot';
 
       const keyBtn = document.createElement('button');
       keyBtn.type = 'button';
-      keyBtn.className = 'base-key' + (ch !== wildCh ? ' is-mutated' : '');
+      keyBtn.className =
+        'focus-base-btn' +
+        (isBaseMut ? ' is-mutated' : '') +
+        (isHint ? ' is-hint' : '');
       keyBtn.dataset.base = ch;
+      keyBtn.dataset.bpIndex = String(basePos);
       const bName = d.baseNames ? d.baseNames[ch] : BASE_META[ch].name;
       keyBtn.title = d.labSection.baseKeyTitle(basePos + 1, bName);
       keyBtn.textContent = ch;
@@ -1884,37 +1977,42 @@ function renderMutationLab() {
         renderMutationLab();
         renderOnce();
       });
-      baseRow.appendChild(keyBtn);
-    }
-    cell.appendChild(baseRow);
 
-    const rnaEl = document.createElement('div');
-    rnaEl.className = 'mrna-triplet';
+      const posEl = document.createElement('span');
+      posEl.className = 'focus-base-pos' + (isBaseMut ? ' is-mutated' : '');
+      posEl.textContent = isBaseMut ? `${wildCh}→${ch}` : `#${basePos + 1}`;
+
+      slot.appendChild(keyBtn);
+      slot.appendChild(posEl);
+      focusBaseRow.appendChild(slot);
+    }
+  }
+
+  if (focusRnaChip) {
+    focusRnaChip.textContent = '';
     for (let k = 0; k < 3; k++) {
-      const rch = codon.codon[k];
+      const rch = fc.codon[k];
       if (rch === 'U') {
         const span = document.createElement('span');
         span.className = 'u-char';
         span.textContent = 'U';
-        rnaEl.appendChild(span);
+        focusRnaChip.appendChild(span);
       } else {
-        rnaEl.appendChild(document.createTextNode(rch));
+        focusRnaChip.appendChild(document.createTextNode(rch));
       }
     }
-    cell.appendChild(rnaEl);
-
-    const aaEl = document.createElement('div');
-    aaEl.className = 'aa-chip';
-    aaEl.style.background = codon.hex;
-    if (codon.group === 'nonpolar') aaEl.style.color = '#14151a';
-    aaEl.textContent = codon.code;
-    const grpLbl = d.aaGroups ? d.aaGroups[codon.group] : codon.groupLabel;
-    aaEl.title = `${codon.full} (${grpLbl})`;
-    cell.appendChild(aaEl);
-
-    codonStrip.appendChild(cell);
-    codonCells.push(cell);
   }
+
+  if (focusAaPill) {
+    focusAaPill.style.background = fc.hex;
+    focusAaPill.style.color = fc.group === 'nonpolar' ? '#14151a' : '#fff';
+  }
+  if (focusAaCode) focusAaCode.textContent = fc.code;
+  if (focusAaProp) {
+    const shortMap = d.labSection.aaShort;
+    focusAaProp.textContent = (shortMap && shortMap[fc.group]) || fc.groupLabel;
+  }
+
   state.lastActiveCodon = -1;
   state.lastSpotCodonKey = '';
   syncCrisprButton();
@@ -2098,6 +2196,10 @@ function releasePointer(e) {
     const allowPluck = state.uiMode === 'lab' && (chIdTap === 'supercoil' || chIdTap === 'melt');
     if (best && best.kind === 'bp') {
       state.selectedBp = best.bpIndex;
+      if (state.uiMode === 'lab' && codonStrip) {
+        state.focusCodon = best.codonIndex;
+        renderMutationLab();
+      }
       const pairChar = best.hBonds === 3 ? '≡' : '=';
       const openTxt = best.open > 0.45 ? ' · MELTED' : '';
       if (bpInspector) {
@@ -2393,6 +2495,7 @@ function runQuickExp(key, scroll = true) {
     state.presetId = 'tata';
     state.codingSeq = preset.coding;
     state.selectedBp = -1;
+    state.focusCodon = getDefaultFocusCodon('tata');
     renderMutationLab();
     transitionToChapter(1, false, true);
     sim.duplex.pcrCycling = false;
@@ -2430,7 +2533,7 @@ function runQuickExp(key, scroll = true) {
   state.lastCaption = '';
   updateCaptionAndScrubber();
   renderOnce();
-  if (scroll && stageModule && stageModule.scrollIntoView) {
+  if (scroll && stageModule && stageModule.scrollIntoView && stageModule.getBoundingClientRect().top < -24) {
     stageModule.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 }
@@ -2560,6 +2663,8 @@ function injectPresetMutation() {
   const mp = preset.mutationPreset;
   state.codingSeq = preset.coding.slice(0, mp.index) + mp.base + preset.coding.slice(mp.index + 1);
   state.selectedBp = mp.index;
+  state.focusCodon = Math.floor(mp.index / 3);
+  sound.playBase(mp.base, true);
   renderMutationLab();
   renderOnce();
 }
@@ -2594,14 +2699,15 @@ presetBtns.forEach((btn) => {
     state.presetId = btn.dataset.preset;
     state.codingSeq = SEQUENCE_PRESETS[state.presetId].coding;
     state.selectedBp = -1;
+    state.focusCodon = getDefaultFocusCodon(state.presetId);
     renderMutationLab();
     if (CHAPTERS[state.chapterIdx].id === 'melt') updateCaptionAndScrubber();
     renderOnce();
   });
 });
 
-if (mutatePresetBtn) {
-  mutatePresetBtn.addEventListener('click', injectPresetMutation);
+if (focusTryBtn) {
+  focusTryBtn.addEventListener('click', injectPresetMutation);
 }
 
 paceBtns.forEach((btn) => {

@@ -187,16 +187,8 @@
       </div>
     </section>
 
-    <!-- 02 · MINIMALIST LIVE DNA SANDBOX -->
-    <section class="section-block" id="lab-section" aria-labelledby="lab-heading">
-      <div class="section-head">
-        <div>
-          <p class="section-kicker" id="lab-kicker">02 · LIVE DNA SANDBOX</p>
-          <h2 id="lab-heading">Edit Real Genes Live in 3D</h2>
-        </div>
-        <p class="section-note" id="lab-note">Try a 1-tap experiment, or tap any A/T/G/C key below to mutate the live 3D molecule.</p>
-      </div>
-
+    <!-- 02 · LIVE FOCUS CODON EDITOR -->
+    <section class="section-block" id="lab-section" aria-label="Live DNA codon editor">
       <div class="lab-card">
         <!-- Layer 1: 4 visual 1-tap experiments -->
         <div class="quick-exp-bar" role="group" aria-label="One-tap 3D gene experiments">
@@ -207,19 +199,50 @@
           <button type="button" class="exp-pill" data-quick-exp="crispr">🧬 Cure Typo (CRISPR)</button>
         </div>
 
-        <!-- Layer 2: Compact mutation status + inline Reset + 12-codon tactile keypad -->
-        <div class="mutation-banner">
-          <div class="mutation-left">
-            <span class="mut-badge" id="mut-badge" data-tone="teal">WILD-TYPE</span>
-            <span class="mut-summary" id="mut-summary">Matches reference wild-type gene (0 substitutions).</span>
+        <!-- Layer 2: Compact single-row 12-codon selector ribbon -->
+        <div class="codon-strip" id="codon-strip" role="listbox" aria-label="Select a codon to edit"></div>
+
+        <!-- Layer 3: Tactile Focus Codon Live Equation (DNA -> mRNA -> Protein) -->
+        <div class="codon-focus" id="codon-focus">
+          <div class="focus-head">
+            <div class="focus-head-left">
+              <span class="focus-title" id="focus-codon-title">CODON #7 · bp 19–21</span>
+              <span class="mut-badge" id="mut-badge" data-tone="teal">WILD-TYPE</span>
+            </div>
+            <div class="focus-head-actions">
+              <button type="button" class="action-btn is-primary is-compact" id="focus-try-btn">Try A20T</button>
+              <button type="button" class="action-btn is-compact" id="reset-seq-btn" hidden>↺ Reset</button>
+            </div>
           </div>
-          <button type="button" class="action-btn is-compact" id="reset-seq-btn">Reset</button>
+
+          <div class="focus-equation">
+            <div class="focus-col">
+              <span class="focus-col-label" id="focus-dna-label">DNA · TAP LETTER</span>
+              <div class="focus-base-row" id="focus-base-row"></div>
+            </div>
+
+            <span class="focus-arrow" aria-hidden="true">→</span>
+
+            <div class="focus-col">
+              <span class="focus-col-label">mRNA</span>
+              <div class="focus-rna-chip" id="focus-rna-chip">GAG</div>
+            </div>
+
+            <span class="focus-arrow" aria-hidden="true">→</span>
+
+            <div class="focus-col is-aa">
+              <span class="focus-col-label" id="focus-aa-label">PROTEIN</span>
+              <div class="focus-aa-pill" id="focus-aa-pill">
+                <strong class="focus-aa-code" id="focus-aa-code">Glu</strong>
+                <span class="focus-aa-prop" id="focus-aa-prop">Water-loving (−)</span>
+              </div>
+            </div>
+          </div>
+
+          <p class="mut-summary" id="mut-summary">Tap any DNA letter above (try #20 A) to mutate live in 3D.</p>
         </div>
 
-        <p class="codon-legend" id="codon-legend">DNA (tap to edit) · mRNA · Amino Acid</p>
-        <div class="codon-strip" id="codon-strip" aria-label="Interactive 12-codon sequence editor"></div>
-
-        <!-- Layer 3: Quiet collapsible Gene Presets & Biophysics Notes -->
+        <!-- Layer 4: Quiet collapsible Gene Presets & Biophysics Notes -->
         <details class="presets-drawer" id="presets-drawer">
           <summary class="presets-drawer-summary">
             <span id="presets-drawer-label">Gene Presets &amp; Biophysics Notes</span>
@@ -232,10 +255,6 @@
                 <button type="button" class="preset-btn" data-preset="tata">TATA · GC-Clamp</button>
                 <button type="button" class="preset-btn" data-preset="gfp">GFP · Chromophore</button>
                 <button type="button" class="preset-btn" data-preset="insulin">INS · Insulin B</button>
-              </div>
-
-              <div class="lab-actions">
-                <button type="button" class="action-btn is-primary" id="mutate-preset-btn">Inject Sickle-Cell (A20T)</button>
               </div>
             </div>
 

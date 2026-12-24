@@ -133,14 +133,17 @@ html[lang="zh-TW"] .deck-btn,
 html[lang="zh-TW"] .preset-btn,
 html[lang="zh-TW"] .caption-tag,
 html[lang="zh-TW"] .chain-node,
-html[lang="zh-TW"] .pin-pill {
+html[lang="zh-TW"] .pin-pill,
+html[lang="zh-TW"] .focus-title,
+html[lang="zh-TW"] .focus-col-label,
+html[lang="zh-TW"] .mut-badge,
+html[lang="zh-TW"] .action-btn {
   font-family: "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", var(--mono);
   letter-spacing: 0.02em;
   text-transform: none;
 }
 
 /* Progressive disclosure: calm Story default vs full Lab cockpit */
-body.is-story-view .lab-tool,
 body.is-story-view .lab-deck {
   display: none !important;
 }
@@ -171,16 +174,6 @@ body.is-lab-view #deck-story {
 }
 
 .hero-title-group { max-width: 680px; }
-
-.section-kicker {
-  font-family: var(--mono);
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.11em;
-  text-transform: uppercase;
-  color: var(--muted);
-  margin: 0 0 5px;
-}
 
 h1 {
   margin: 0 0 4px;
@@ -1322,38 +1315,15 @@ h1 {
 
 .speed-btn.is-active { background: #222c3f; color: #fff; }
 
-/* ── Sections ── */
+/* ── 02 · Live Focus Codon Editor ── */
 
-.section-block { margin-top: 40px; }
-
-.section-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 10px;
-  margin-bottom: 14px;
-  padding-bottom: 10px;
-  border-bottom: 1px solid var(--hairline);
-}
-
-h2 {
-  margin: 0;
-  font-size: clamp(20px, 2.6vw, 26px);
-  letter-spacing: -0.025em;
-  font-weight: 720;
-  color: var(--ink);
-}
-
-.section-note { margin: 0; font-size: 13.5px; color: var(--ink-soft); }
-
-/* ── 02 · Live 36-bp Sequence & Mutation Lab ── */
+.section-block { margin-top: 14px; }
 
 .lab-card {
   background: var(--card);
   border: 1px solid var(--hairline);
   border-radius: var(--r-lg);
-  padding: 18px;
+  padding: 14px 16px;
   box-shadow: var(--shadow-card);
 }
 
@@ -1362,8 +1332,8 @@ h2 {
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
-  padding: 10px 12px;
-  margin-bottom: 14px;
+  padding: 8px 10px;
+  margin-bottom: 12px;
   border-radius: 12px;
   background: var(--bg-warm);
   border: 1px solid var(--hairline);
@@ -1406,21 +1376,13 @@ h2 {
   color: var(--ink-inv);
 }
 
-.codon-legend {
-  margin: 0 0 8px;
-  font-family: var(--mono);
-  font-size: 10px;
-  letter-spacing: 0.04em;
-  color: var(--muted);
-}
-
 .lab-toolbar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  margin-bottom: 14px;
+  margin-bottom: 10px;
 }
 
 .preset-pills {
@@ -1455,8 +1417,6 @@ h2 {
   box-shadow: 0 1px 4px rgba(20, 21, 26, 0.12);
 }
 
-.lab-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-
 .action-btn {
   appearance: none;
   border: 1px solid var(--hairline-hi);
@@ -1471,7 +1431,7 @@ h2 {
   text-transform: uppercase;
   cursor: pointer;
   white-space: nowrap;
-  transition: background 120ms ease;
+  transition: background 120ms ease, transform 100ms ease;
 }
 
 .action-btn:hover { background: var(--bg-warm); }
@@ -1479,31 +1439,17 @@ h2 {
 .action-btn.is-primary:hover { background: var(--vermilion); }
 .action-btn.is-compact { padding: 4.5px 10px; font-size: 9.8px; border-radius: 8px; }
 
-.mutation-banner {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 9px 12px;
-  border-radius: 12px;
-  background: var(--bg);
-  border: 1px solid var(--hairline);
-  margin-bottom: 10px;
-}
-
-.mutation-left { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; min-width: 0; }
-
 .mut-badge {
   font-family: var(--mono);
-  font-size: 10px;
+  font-size: 9.5px;
   font-weight: 800;
-  letter-spacing: 0.09em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
-  padding: 4px 8px;
+  padding: 3px 7px;
   border-radius: 6px;
   color: #fff;
   background: var(--teal);
+  white-space: nowrap;
 }
 
 .mut-badge[data-tone="amber"]  { background: var(--amber); color: #14151a; }
@@ -1511,84 +1457,263 @@ h2 {
 .mut-badge[data-tone="cobalt"] { background: var(--cobalt); color: #fff; }
 .mut-badge[data-tone="teal"]   { background: var(--teal); color: #fff; }
 
-.mut-summary { font-size: 13px; font-weight: 560; color: var(--ink); }
-.gene-note { margin: 0; font-size: 12.8px; line-height: 1.48; color: var(--ink-soft); }
-
-/* Balanced 2x6 codon grid on desktop, clean 3x4 grid on mobile */
-.codon-strip {
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 8px;
+.mut-summary {
+  margin: 0;
+  font-size: 12.2px;
+  line-height: 1.4;
+  font-weight: 550;
+  color: var(--ink-soft);
 }
 
-.codon-cell {
+.gene-note { margin: 0; font-size: 12.8px; line-height: 1.48; color: var(--ink-soft); }
+
+/* Layer 2: Compact single-row 12-codon ribbon */
+.codon-strip {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  overflow-x: auto;
+  padding: 2px 1px 6px;
+  margin-bottom: 8px;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.codon-strip::-webkit-scrollbar { display: none; }
+
+.codon-pill {
+  appearance: none;
+  flex: 1 0 auto;
+  min-width: 60px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 6px 8px;
+  border-radius: 9px;
+  border: 1px solid var(--hairline);
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 130ms ease, background 130ms ease, color 130ms ease, box-shadow 130ms ease;
+}
+
+.codon-pill:hover { border-color: var(--hairline-hi); background: var(--bg-warm); }
+.codon-pill.is-active { border-color: var(--teal); }
+.codon-pill.is-spotlight { border-color: var(--accent); }
+.codon-pill.is-hotspot { border-color: rgba(232, 67, 31, 0.45); }
+.codon-pill.is-mutated { border-color: var(--accent); background: #faefe8; }
+.codon-pill.is-stopped { opacity: 0.45; }
+
+.codon-pill.is-focused {
+  background: var(--obsidian);
+  border-color: var(--obsidian);
+  color: var(--ink-inv);
+  box-shadow: 0 2px 8px rgba(17, 22, 34, 0.2);
+}
+
+.codon-pill-num {
+  font-size: 9px;
+  opacity: 0.65;
+  letter-spacing: 0.04em;
+}
+
+.codon-pill-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 99px;
+  flex-shrink: 0;
+}
+
+.codon-pill-aa {
+  letter-spacing: 0.02em;
+}
+
+/* Layer 3: Tactile Focus Codon Live Card (DNA -> mRNA -> Protein) */
+.codon-focus {
   background: var(--bg);
   border: 1px solid var(--hairline);
-  border-radius: 12px;
-  padding: 8px 6px;
+  border-radius: 14px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+.focus-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.focus-head-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.focus-title {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  font-weight: 750;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.focus-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.focus-equation {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.focus-col {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.focus-col.is-aa {
+  flex: 1 1 0;
+}
+
+.focus-col-label {
+  font-family: var(--mono);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.focus-arrow {
+  font-family: var(--mono);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--muted);
+  padding-top: 14px;
+  flex-shrink: 0;
+}
+
+.focus-base-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+}
+
+.focus-base-slot {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
-  transition: border-color 140ms ease, background 140ms ease;
+  gap: 3px;
 }
 
-.codon-cell.is-active { border-color: var(--obsidian); background: #ece5d6; }
-.codon-cell.is-spotlight { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(232, 67, 31, 0.22); background: #faefe8; }
-.codon-cell.is-stopped { opacity: 0.45; }
-
-.codon-idx {
-  font-family: var(--mono);
-  font-size: 9px;
-  letter-spacing: 0.08em;
-  color: var(--muted);
-  text-transform: uppercase;
-}
-
-.base-row { display: flex; gap: 3px; }
-
-.base-key {
+.focus-base-btn {
   appearance: none;
   border: none;
-  width: 22px;
-  height: 24px;
-  border-radius: 6px;
+  width: 44px;
+  height: 44px;
+  border-radius: 11px;
   font-family: var(--mono);
-  font-size: 11px;
-  font-weight: 800;
+  font-size: 17px;
+  font-weight: 850;
   color: #fff;
   cursor: pointer;
   display: grid;
   place-items: center;
-  transition: transform 100ms ease;
+  box-shadow: 0 2px 5px rgba(20, 21, 26, 0.14);
+  transition: transform 110ms ease, box-shadow 130ms ease;
 }
 
-.base-key:hover { transform: translateY(-1px); }
-.base-key[data-base="A"] { background: var(--base-A); color: #14151a; }
-.base-key[data-base="T"] { background: var(--base-T); }
-.base-key[data-base="G"] { background: var(--base-G); }
-.base-key[data-base="C"] { background: var(--base-C); }
-.base-key.is-mutated { outline: 2px solid var(--obsidian); outline-offset: 1px; }
+.focus-base-btn:hover { transform: translateY(-1px); box-shadow: 0 4px 10px rgba(20, 21, 26, 0.18); }
+.focus-base-btn:active { transform: scale(0.95); }
+.focus-base-btn[data-base="A"] { background: var(--base-A); color: #14151a; }
+.focus-base-btn[data-base="T"] { background: var(--base-T); }
+.focus-base-btn[data-base="G"] { background: var(--base-G); }
+.focus-base-btn[data-base="C"] { background: var(--base-C); }
 
-.mrna-triplet {
+.focus-base-btn.is-hint {
+  box-shadow: 0 0 0 2.5px var(--card), 0 0 0 4.5px var(--accent);
+}
+
+.focus-base-btn.is-mutated {
+  box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--obsidian);
+}
+
+.focus-base-pos {
   font-family: var(--mono);
-  font-size: 10.5px;
+  font-size: 9px;
   font-weight: 700;
-  letter-spacing: 0.06em;
-  color: var(--ink-soft);
-}
-.mrna-triplet .u-char { color: var(--base-U); }
-
-.aa-chip {
-  width: 100%;
-  text-align: center;
-  padding: 4px 4px;
-  border-radius: 7px;
-  font-family: var(--mono);
-  font-size: 10px;
-  font-weight: 750;
-  color: #fff;
   letter-spacing: 0.03em;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.focus-base-pos.is-mutated {
+  color: var(--accent);
+}
+
+.focus-rna-chip {
+  height: 44px;
+  padding: 0 13px;
+  border-radius: 11px;
+  background: var(--card);
+  border: 1px solid var(--hairline-hi);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--mono);
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.focus-rna-chip .u-char { color: var(--base-U); }
+
+.focus-aa-pill {
+  min-height: 44px;
+  padding: 6px 12px;
+  border-radius: 11px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1px;
+  color: #fff;
+  min-width: 0;
+}
+
+.focus-aa-code {
+  font-family: var(--mono);
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  line-height: 1.1;
+}
+
+.focus-aa-prop {
+  font-size: 10.5px;
+  font-weight: 600;
+  opacity: 0.92;
+  line-height: 1.15;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* Layer 3: Quiet collapsible Gene Presets & Notes drawer inside Lab Sandbox */
@@ -1655,10 +1780,6 @@ h2 {
 .footer-link:hover { color: var(--accent); }
 
 /* ── Responsive Breakpoints ── */
-
-@media (max-width: 900px) {
-  .codon-strip { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-}
 
 @media (max-width: 680px) {
   .topbar { padding: 10px 14px 6px; gap: 6px; }
@@ -1735,17 +1856,36 @@ h2 {
   .step-dot.is-active { width: 22px; }
   .control-slider-group { flex: 1 1 100%; }
 
-  .codon-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
-  .lab-card { padding: 13px; }
+  .section-block { margin-top: 10px; }
+  .lab-card { padding: 11px 12px; }
   .quick-exp-bar {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    padding: 9px 10px;
-    gap: 6px;
-    margin-bottom: 11px;
+    padding: 8px 9px;
+    gap: 5px;
+    margin-bottom: 10px;
   }
   .quick-exp-label { grid-column: 1 / -1; margin-right: 0; font-size: 9px; }
-  .exp-pill { padding: 6px 8px; font-size: 10.4px; text-align: center; }
+  .exp-pill { padding: 5.5px 7px; font-size: 10.2px; text-align: center; }
+
+  .codon-strip { gap: 4px; margin-bottom: 7px; }
+  .codon-pill { min-width: 54px; padding: 5px 6px; font-size: 9.6px; gap: 4px; }
+  .codon-pill-num { font-size: 8.4px; }
+  .codon-focus { padding: 10px 10px; gap: 9px; }
+  .focus-title { font-size: 9.6px; }
+  .mut-badge { font-size: 8.6px; padding: 2.5px 6px; }
+  .focus-equation { gap: 5px; }
+  .focus-col-label { font-size: 8.2px; }
+  .focus-arrow { font-size: 11px; padding-top: 12px; }
+  .focus-base-row { gap: 4px; }
+  .focus-base-btn { width: 36px; height: 38px; border-radius: 9px; font-size: 15px; }
+  .focus-base-pos { font-size: 8.2px; }
+  .focus-rna-chip { height: 38px; padding: 0 7px; font-size: 12px; letter-spacing: 0.06em; border-radius: 9px; }
+  .focus-aa-pill { min-height: 38px; padding: 4px 8px; border-radius: 9px; }
+  .focus-aa-code { font-size: 12.5px; }
+  .focus-aa-prop { font-size: 9.2px; }
+  .mut-summary { font-size: 11.4px; }
+
   .preset-btn { font-size: 9.4px; padding: 5px 8px; }
   .presets-drawer-summary { font-size: 9.8px; }
 }

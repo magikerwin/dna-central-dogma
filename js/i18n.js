@@ -127,9 +127,6 @@ export const TRANSLATIONS = {
     foldStopCaption:
       'Early STOP codon hit! Release Factor halts the Ribosome immediately, cutting the 3D protein chain short.',
     labSection: {
-      kicker: '02 · LIVE DNA SANDBOX',
-      title: 'Edit Real Genes Live in 3D',
-      note: 'Try a 1-tap experiment, or tap any A/T/G/C key below to mutate the live 3D molecule.',
       quickExpLabel: '1-TAP DEMOS',
       quickExps: {
         sickle: '⚠ Sickle-Cell Patch',
@@ -137,10 +134,20 @@ export const TRANSLATIONS = {
         stop: '✂ Early STOP Cut',
         crispr: '🧬 Cure Typo (CRISPR)',
       },
-      codonLegend: 'DNA (tap to edit) · mRNA · Amino Acid',
-      resetWt: 'Reset',
+      focusCodonTitle: (num, lo, hi) => `CODON #${num} · bp ${lo}–${hi}`,
+      focusDnaLabel: 'DNA · TAP LETTER',
+      focusAaLabel: 'PROTEIN',
+      resetWt: '↺ Reset',
       presetsDrawer: 'Gene Presets & Biophysics Notes',
-      baseKeyTitle: (pos, name) => `Base #${pos} (${name}) — tap to mutate`,
+      baseKeyTitle: (pos, name) => `Base #${pos} (${name}) — tap to flip A→T→G→C`,
+      aaShort: {
+        start: 'Start',
+        stop: 'Cuts chain',
+        nonpolar: 'Oily · Sticky',
+        polar: 'Water-loving',
+        positive: 'Charged (+)',
+        negative: 'Water-loving (−)',
+      },
       inspectorBase: (pos, b, comp, hBonds, codonIdx, aaCode, aaGroup) =>
         `bp #${pos} · ${b}${hBonds === 3 ? '≡' : '='}${comp} (${hBonds} H-bonds) · Codon #${codonIdx} ${aaCode} (${aaGroup})`,
       inspectorTweezer: (label) => `OPTICAL TWEEZER · ${label}`,
@@ -153,38 +160,39 @@ export const TRANSLATIONS = {
       SILENT: 'SILENT',
     },
     mutSummary: {
-      wild: () => 'Matches reference wild-type gene (0 substitutions).',
+      wild: (hintPos, hintBase) =>
+        `Tap any DNA letter above (try #${hintPos} ${hintBase}) to mutate live in 3D.`,
       nonsense: (first) =>
-        `Early STOP at codon #${first.codonIndex} (${first.from} → STOP) — polypeptide truncated.`,
+        `Early STOP at codon #${first.codonIndex} (${first.from} → STOP) — protein chain cut short.`,
       missense: (first, count) =>
         `Codon #${first.codonIndex} changed ${first.from} → ${first.to} (${count} base edit${count > 1 ? 's' : ''}).`,
       silent: (count) =>
-        `${count} wobble-base edit${count > 1 ? 's' : ''}, identical amino-acid chain.`,
+        `${count} silent wobble edit${count > 1 ? 's' : ''} — identical protein chain.`,
     },
     presets: {
       hemoglobin: {
         btn: 'HBB · β-Globin',
         gene: 'Human HBB (NCBI Exon 1, Codons 1–12)',
         note: 'c.20A>T (p.Glu7Val / mature β-globin Glu6Val) swaps charged hydrophilic Glu (−) for hydrophobic Val, raising monomeric ΔG and exposing the sickle-cell polymerization patch in Fold.',
-        mutBtn: 'Inject Sickle-Cell (A20T)',
+        tryShort: 'Try A20T',
       },
       tata: {
         btn: 'HBB · TATA Promoter',
         gene: 'Human HBB Promoter (GC-Rich Flanks · Canonical TATAAA Box)',
         note: 'Natural GC-rich HBB promoter flanks (3 H-bonds, ~82% GC) frame a centered 12-bp AT-rich TATAAA core (2 H-bonds). Heat to ~73°C or underwind in Twist/Melt to open a smooth, eye-shaped biological melting bubble.',
-        mutBtn: 'GC-Lock Core (A18G)',
+        tryShort: 'Try A18G',
       },
       gfp: {
         btn: 'GFP · Chromophore',
         gene: 'Aequorea victoria GFP (N-Term + S65–Y66–G67 Chromophore Motif)',
         note: 'Pairs the N-terminal start with the autocatalytic Ser-Tyr-Gly chromophore triad. Mutating C18A converts Tyr (UAC) into an Ochre STOP (UAA), truncating translation in Fold.',
-        mutBtn: 'Early STOP (C18A)',
+        tryShort: 'Try C18A',
       },
       insulin: {
         btn: 'INS · Insulin B',
         gene: 'Human INS (ATG + Mature B-Chain Residues 1–11)',
         note: 'N-terminus of the mature human insulin B-chain. C6T (UUC → UUU) tests third-base wobble redundancy—both encode Phe with an identical 3D fold.',
-        mutBtn: 'Silent Wobble (C6T)',
+        tryShort: 'Try C6T',
       },
     },
     breakCaptions: {
@@ -705,9 +713,6 @@ export const TRANSLATIONS = {
     },
     foldStopCaption: '提早遇見終止密碼子！釋放因子立刻中止轉譯，3D 蛋白鏈被截斷。',
     labSection: {
-      kicker: '02 · 即時 DNA 實驗沙盒',
-      title: '在 3D 中即時編輯真實基因',
-      note: '點任一「一鍵實驗」立刻看效果，或直接點下方 A/T/G/C 鹼基自由改寫。',
       quickExpLabel: '一鍵實驗',
       quickExps: {
         sickle: '⚠ 鐮刀型黏性斑塊',
@@ -715,10 +720,20 @@ export const TRANSLATIONS = {
         stop: '✂ 提早截斷蛋白',
         crispr: '🧬 修復錯字 (CRISPR)',
       },
-      codonLegend: 'DNA（點擊修改） · mRNA · 胺基酸',
-      resetWt: '重設',
+      focusCodonTitle: (num, lo, hi) => `第 ${num} 組密碼子 · bp ${lo}–${hi}`,
+      focusDnaLabel: 'DNA · 點擊字母',
+      focusAaLabel: '蛋白質',
+      resetWt: '↺ 重設',
       presetsDrawer: '基因範例與生物物理說明',
-      baseKeyTitle: (pos, name) => `第 ${pos} 號鹼基 (${name}) — 點擊突變`,
+      baseKeyTitle: (pos, name) => `第 ${pos} 號鹼基 (${name}) — 點擊切換 A→T→G→C`,
+      aaShort: {
+        start: '起始',
+        stop: '截斷蛋白',
+        nonpolar: '油性疏水',
+        polar: '親水極性',
+        positive: '帶正電 (+)',
+        negative: '親水負電 (−)',
+      },
       inspectorBase: (pos, b, comp, hBonds, codonIdx, aaCode, aaGroup) =>
         `第 ${pos} 對鹼基 · ${b}${hBonds === 3 ? '≡' : '='}${comp} (${hBonds} 條氫鍵) · 密碼子 #${codonIdx} ${aaCode} (${aaGroup})`,
       inspectorTweezer: (label) => `光學鑷子拉扯 · ${label}`,
@@ -731,37 +746,38 @@ export const TRANSLATIONS = {
       SILENT: '同義突變',
     },
     mutSummary: {
-      wild: () => '與參考野生型基因完全一致（0 處突變）。',
+      wild: (hintPos, hintBase) =>
+        `點擊上方任一 DNA 字母（試試 #${hintPos} ${hintBase}），立刻在 3D 觀察突變。`,
       nonsense: (first) =>
         `第 ${first.codonIndex} 組密碼子提早出現終止訊號（${first.from} → STOP）— 蛋白鏈提早截斷。`,
       missense: (first, count) =>
         `第 ${first.codonIndex} 組密碼子由 ${first.from} 變為 ${first.to}（共修改 ${count} 個鹼基）。`,
-      silent: (count) => `修改了 ${count} 個搖擺位鹼基，但轉譯出的胺基酸序列完全相同。`,
+      silent: (count) => `修改了 ${count} 個搖擺位鹼基 — 轉譯出的蛋白質完全相同。`,
     },
     presets: {
       hemoglobin: {
         btn: 'HBB · 血紅素 β',
         gene: '人類 HBB 基因（外顯子 1，第 1–12 組密碼子）',
         note: 'c.20A>T（p.Glu7Val）將帶負電的親水麩胺酸 Glu 換成油性疏水纈胺酸 Val，使單體 ΔG 惡化並在「折疊」中露出鐮刀型紅血球黏性斑塊。',
-        mutBtn: '注入鐮刀型突變 (A20T)',
+        tryShort: '試試 A20T',
       },
       tata: {
         btn: 'HBB · TATA 啟動子',
         gene: '人類血紅素 HBB 啟動子（高 GC 兩側 · 標準 TATAAA 盒）',
         note: '兩側為真實人類血紅素啟動子的高 GC 區（3 條氫鍵），中央為 12 bp 的標準 TATAAA 弱鍵區（2 條氫鍵）。升溫至 73°C 或在扭轉中反捲，中央會平滑展開眼狀熔解泡。',
-        mutBtn: '強化中央 GC (A18G)',
+        tryShort: '試試 A18G',
       },
       gfp: {
         btn: 'GFP · 螢光發色團',
         gene: '維多利亞多管發光水母 GFP（N 端 + S65–Y66–G67 發色三聯體）',
         note: '包含自動催化發光的 Ser-Tyr-Gly 核心。將 C18A 突變會把酪胺酸（UAC）變成終止密碼子（UAA），在「折疊」中提早截斷蛋白質。',
-        mutBtn: '提早終止突變 (C18A)',
+        tryShort: '試試 C18A',
       },
       insulin: {
         btn: 'INS · 胰島素 B 鏈',
         gene: '人類 INS 基因（ATG + 成熟胰島素 B 鏈前 11 個胺基酸）',
         note: '成熟人類胰島素 B 鏈前端。C6T（UUC → UUU）可測試遺傳密碼第三位的同義冗餘——兩者皆編碼苯丙胺酸 Phe，3D 摺疊完全不變。',
-        mutBtn: '同義搖擺突變 (C6T)',
+        tryShort: '試試 C6T',
       },
     },
     breakCaptions: {
