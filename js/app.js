@@ -2500,7 +2500,7 @@ quickExpBtns.forEach((btn) => {
   btn.addEventListener('click', () => runQuickExp(btn.dataset.quickExp, true));
 });
 
-const CRISPR_STEP_PROGRESS = [0.12, 0.38, 0.62, 0.88];
+const CRISPR_STEP_PROGRESS = [0.12, 0.38, 0.59, 0.78];
 crisprStepBtns.forEach((btn, idx) => {
   btn.addEventListener('click', () => {
     clearHandoff({ repairIfBroken: false });
@@ -2509,7 +2509,8 @@ crisprStepBtns.forEach((btn, idx) => {
       const sc = STORY_SCENES[6];
       state.tourPhase = clamp((pTarget - sc.startP) / Math.max(0.01, sc.endP - sc.startP), 0, 1);
       state.progress = pTarget;
-      if (idx === 3) {
+      const repairedNow = pTarget >= (sc.repairAt ?? 0.86);
+      if (repairedNow) {
         state.storyRepairFired = true;
         state.codingSeq = SEQUENCE_PRESETS[sc.preset].coding;
         renderMutationLab();

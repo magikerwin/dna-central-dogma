@@ -788,7 +788,7 @@ export const STORY_SCENES = [
     chapterIdx: 5,
     preset: 'hemoglobin',
     mutated: true,
-    repairAt: 0.84,
+    repairAt: 0.86,
     durationSec: 28.0,
     startP: 0.0,
     endP: 0.99,
@@ -828,7 +828,7 @@ export const STORY_SCENES = [
         at: 0.74,
         level: 1,
         tag: '4 · PASTE',
-        text: 'The waiting emerald patch glides in, streams healthy A across to replace T, and welds both rails seamlessly shut!',
+        text: 'Now an emerald healthy A patch glides straight into the gap, rewrites typo #20 from T → A, and DNA Ligase welds both rails shut!',
       },
       {
         at: 0.91,

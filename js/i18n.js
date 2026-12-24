@@ -548,7 +548,7 @@ export const TRANSLATIONS = {
             at: 0.74,
             level: 1,
             tag: '4 · PASTE',
-            text: 'The waiting emerald patch glides in, streams healthy A across to replace T, and welds both rails seamlessly shut!',
+            text: 'Now an emerald healthy A patch glides straight into the gap, rewrites typo #20 from T → A, and DNA Ligase welds both rails shut!',
           },
           {
             at: 0.91,
@@ -1192,7 +1192,7 @@ export const TRANSLATIONS = {
             at: 0.74,
             level: 1,
             tag: '4 · 模板覆寫',
-            text: '左側待命的翠綠模板滑入缺口，逐字寫入健康 A 覆蓋錯字 T，再將兩側骨架無縫縫合！',
+            text: '此時翠綠健康 A 補丁滑入切口，將錯字 #20 從 T 改寫成 A，再由連接酶將雙股無縫焊合！',
           },
           {
             at: 0.91,
