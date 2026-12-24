@@ -215,6 +215,8 @@ const state = {
   lang: detectInitialLang(),
   storyEdition: detectInitialEdition(), // '3m' | '5m' | '7m'
   uiMode: 'story', // 'story' (calm guided default) | 'lab' (full biophysical cockpit)
+  handoffsEnabled: true,
+  autoPlayOnly: false,
   chapterIdx: 0,
   progress: 0.54,
   tourPhase: 0.0,
@@ -3354,6 +3356,8 @@ window.__DNA_APP__ = {
       showPins: state.showPins,
       soundOn: sound.enabled,
       healthState: sound.lastHealthState,
+      handoffsEnabled: state.handoffsEnabled,
+      autoPlayOnly: state.autoPlayOnly,
       cinema: state.cinema,
       visiblePinCount: state.visiblePinCount,
     };
@@ -3390,15 +3394,53 @@ if (PAGE_ROLE === 'lab') {
   renderOnce();
   syncLoopState();
 } else {
-  setUiMode('story', { keepScene: false, autoPlay: true });
-  sim.duplex.setTargetSigma(0.0);
-  sim.duplex.settleInstant(1.0);
-  setSigmaUI(0.0);
-  state.tourPhase = 0.08;
-  syncStoryStepper();
-  updateChainTracker();
-  updateCaptionAndScrubber();
-  resetPinSmoothing();
-  renderOnce();
-  syncLoopState();
+  let deepScene = -1;
+  let deepStep = -1;
+  let handParam = '';
+  try {
+    const params = new URLSearchParams(window.location.search);
+    handParam = (params.get('hand') || '').trim();
+    if (params.get('autoplay') === '1' || handParam === '0') {
+      state.handoffsEnabled = false;
+      state.autoPlayOnly = true;
+    } else if (handParam === '1') {
+      state.handoffsEnabled = true;
+      state.autoPlayOnly = false;
+    }
+    const scNum = Number(params.get('scene'));
+    if (Number.isFinite(scNum) && scNum >= 1 && scNum <= STORY_SCENES.length) {
+      deepScene = Math.floor(scNum) - 1;
+    }
+    const stNum = Number(params.get('step'));
+    if (Number.isFinite(stNum) && stNum >= 1 && stNum <= CRISPR_STEP_PROGRESS.length) {
+      deepStep = Math.floor(stNum);
+    }
+  } catch (_) {}
+
+  if (deepScene >= 0) {
+    let targetPhase = 0.04;
+    if (deepScene === 6 && deepStep >= 1) {
+      const pStep = CRISPR_STEP_PROGRESS[deepStep - 1];
+      const sc6 = STORY_SCENES[6];
+      targetPhase = clamp((pStep - sc6.startP) / Math.max(0.01, sc6.endP - sc6.startP), 0, 1);
+    } else if (deepScene === 1 && handParam === '1') {
+      targetPhase = 0.30;
+    } else if (deepScene === 5 && handParam === '1') {
+      targetPhase = 0.54;
+    }
+    window.__DNA_APP__.startStory(deepScene, targetPhase);
+    setPlaying(true);
+  } else {
+    setUiMode('story', { keepScene: false, autoPlay: true });
+    sim.duplex.setTargetSigma(0.0);
+    sim.duplex.settleInstant(1.0);
+    setSigmaUI(0.0);
+    state.tourPhase = 0.08;
+    syncStoryStepper();
+    updateChainTracker();
+    updateCaptionAndScrubber();
+    resetPinSmoothing();
+    renderOnce();
+    syncLoopState();
+  }
 }
