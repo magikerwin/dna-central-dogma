@@ -1936,7 +1936,8 @@ h2 {
     gap: 7px;
     padding: 8px 11px;
   }
-  .hud-kicker { font-size: 8.6px; white-space: normal; line-height: 1.38; }
+  .hud-kicker { font-size: 8.6px; white-space: normal; line-height: 1.42; }
+  .hud-kicker span { white-space: nowrap; display: inline-block; }
   .hud-title { font-size: 12.8px; }
   .hud-detail { font-size: 9px; white-space: nowrap; opacity: 0.78; }
   .hud-tools { justify-content: flex-start; gap: 4px; flex-wrap: nowrap; }

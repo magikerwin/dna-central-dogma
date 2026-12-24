@@ -1,4 +1,4 @@
-name: Deploy DNA-SIM to GitHub Pages
+name: Deploy Inside DNA to GitHub Pages
 
 on:
   push:

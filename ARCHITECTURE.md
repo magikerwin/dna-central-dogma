@@ -1,6 +1,6 @@
 # Inside DNA — Technical Architecture
 
-> Deep-dive engineering reference for **`dna-central-dogma` (`DNA-SIM` / `DNA-LAB`)**: a zero-dependency, zero-build WebGL2 molecular renderer, zero-GC biophysical simulation engine, and procedural Web Audio soundscape targeting 60 FPS on mobile and desktop browsers.
+> Deep-dive engineering reference for **`inside-dna` (`DNA-SIM` / `DNA-LAB`)**: a zero-dependency, zero-build WebGL2 molecular renderer, zero-GC biophysical simulation engine, and procedural Web Audio soundscape targeting 60 FPS on mobile and desktop browsers.
 
 For the general overview and live demos, see [`README.md`](README.md).
 
