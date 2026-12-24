@@ -1,11 +1,11 @@
-# <img src="assets/logo.svg" width="28" height="28" align="absmiddle" alt="DNA-SIM" /> DNA-SIM — Inside DNA in Real-Time 3D
+# <img src="assets/logo.svg" width="28" height="28" align="absmiddle" alt="DNA-SIM" /> Inside DNA — Interactive 3D Story & Biophysical Sandbox
 
 > Zero-dependency WebGL2 visual story & standalone biophysical DNA sandbox running at 60 FPS on phones and laptops.  
-> **3m / 5m / 7m Story Editions** · **Standalone DNA Sandbox (`lab.html`)** · **English default & 繁體中文** · **Zero build step**
+> **8-Scene 3-Act Story** · **Live `DNA #20 → mRNA → Protein` Chain Tracker** · **3m / 5m / 7m Editions** · **English default & 繁體中文**
 >
-> 🚀 **[Watch Visual Story](https://magikerwin.github.io/dna-central-dogma/?v=11)** (`3m` · **[5m](https://magikerwin.github.io/dna-central-dogma/?v=11&pace=5m)** · **[7m](https://magikerwin.github.io/dna-central-dogma/?v=11&pace=7m)**) · 🧪 **[Open DNA Sandbox](https://magikerwin.github.io/dna-central-dogma/lab.html?v=11)** · **[繁體中文版](https://magikerwin.github.io/dna-central-dogma/?v=11&lang=zh-TW)**
+> 🚀 **[Watch Visual Story](https://magikerwin.github.io/dna-central-dogma/?v=12)** (`3m` · **[5m](https://magikerwin.github.io/dna-central-dogma/?v=12&pace=5m)** · **[7m](https://magikerwin.github.io/dna-central-dogma/?v=12&pace=7m)**) · 🧪 **[Open DNA Sandbox](https://magikerwin.github.io/dna-central-dogma/lab.html?v=12)** · **[繁體中文版](https://magikerwin.github.io/dna-central-dogma/?v=12&lang=zh-TW)**
 
-![DNA-SIM Guided 3D Visual Story](assets/web_demo.webp)
+![Inside DNA Guided 3D Visual Story](assets/web_demo.webp)
 
 ---
 
@@ -23,25 +23,26 @@
 
 ---
 
-## 3-Act Guided Story (`index.html` · 3m / 5m / 7m Editions)
+## 8-Scene 3-Act Guided Story (`index.html` · 3m / 5m / 7m Editions)
 
-A pure, distraction-free interactive story—pick **`3m`** for brisk visual highlights, **`5m`** for explicit concept bridges between scenes, or **`7m`** for deeper physical intuition:
+Follow one single blood-gene letter (**Base #20**) from healthy code to copying slip, sticky protein, CRISPR surgery, and full 3D cure—with a persistent **`DNA #20 → mRNA → Protein` Live Chain Tracker** updating in real time below the canvas:
 
-| Act | Scene | What Happens in 3D |
-| :--- | :--- | :--- |
-| **Act I · Rules** | **1. Pack** | Over-twisting B-DNA buckles into compact 3D loops; Topo II unwinds tension |
-| | **2. Zipper** | Weak 2-bond `A=T` center unzips before 3-bond `G≡C` locks; cooling flashes cyan |
-| | **3. Copy** | Leading strand copies non-stop while Lagging strand stitches Okazaki loops |
-| **Act II · Bug** | **4. Typo** | One `A → T` typo at Base #20 copies onto sky-blue `mRNA` (`GAG → GUG`) |
-| | **5. Fold** | Ribosome translates `GUG` into oily `Val7`, exposing the sickle-cell sticky patch |
-| **Act III · Cure** | **6. Fix** | SpCas9 locks golden PAM `TGG`, snips both rails cleanly, and pastes emerald repair |
-| | **7. Cured** | Back at the Ribosome: sticky patch vanishes and the α-helix folds cleanly |
+| Act | Scene | What Happens in 3D | Live Chain Tracker |
+| :--- | :--- | :--- | :--- |
+| **Act I · Blueprint** | **1. Code** | Calm straight B-DNA introduces 4 letters (`A–T`, `G–C`) and spotlights **Word #7 (`G-A-G` = Glu)** | `DNA #20 · A` → `mRNA · GAG` → `Protein · Glu` |
+| | **2. Pack** | Over-twisting B-DNA buckles into compact 3D loops; Topo II unwinds tension | Healthy |
+| | **3. Zipper** | Weak 2-bond `A=T` core unzips at 73°C before 3-bond `G≡C` locks; cooling flashes cyan | Healthy |
+| **Act II · 1-Letter Bug** | **4. Slip** | Replication fork copies both strands—until a rare copying slip flips **#20 `A → T`** live! | `DNA #20 · A→T !` → `mRNA · …` → `Protein · …` |
+| | **5. Message** | RNA Pol II copies typo `#20` onto sky-blue `mRNA` (`GAG → GUG`) | `DNA #20 · T !` → `mRNA · GUG !` → `Protein · …` |
+| | **6. Fold** | Ribosome translates `GUG` into oily `Val7`, exposing the sickle-cell sticky patch | `DNA #20 · T !` → `mRNA · GUG !` → `Protein · Val ⚠` |
+| **Act III · The Cure** | **7. CRISPR** | SpCas9 locks golden tag `TGG`, snips both rails, and pastes emerald repair (`T → A`) | `DNA #20 · A ✓` → `mRNA · …` → `Protein · …` |
+| | **8. Cured** | Ripple cure back at the Ribosome: sticky patch vanishes and the α-helix folds cleanly | `DNA #20 · A ✓` → `mRNA · GAG ✓` → `Protein · Glu ✓` |
 
 ---
 
 ## Standalone Interactive Sandbox (`lab.html`)
 
-Dedicated biophysical workbench sharing the exact same zero-dependency WebGL2 engine—supports direct deep links like [`lab.html?exp=sickle`](https://magikerwin.github.io/dna-central-dogma/lab.html?v=11&exp=sickle) or [`lab.html?mode=crispr`](https://magikerwin.github.io/dna-central-dogma/lab.html?v=11&mode=crispr):
+Dedicated biophysical workbench sharing the exact same zero-dependency WebGL2 engine—supports direct deep links like [`lab.html?exp=sickle`](https://magikerwin.github.io/dna-central-dogma/lab.html?v=12&exp=sickle) or [`lab.html?mode=crispr`](https://magikerwin.github.io/dna-central-dogma/lab.html?v=12&mode=crispr):
 
 | Mode | Key Visual & Physics Controls |
 | :--- | :--- |
@@ -59,10 +60,10 @@ Dedicated biophysical workbench sharing the exact same zero-dependency WebGL2 en
 ## Engine At a Glance
 
 ```text
-index.html         Pure, distraction-free 3-Act Visual Story (3m / 5m / 7m editions)
+index.html         Pure, distraction-free 8-Scene Visual Story + Live Chain Tracker (3m / 5m / 7m)
 lab.html           Standalone minimalist biophysical DNA Sandbox & 36-bp Mutation Editor
 js/biophysics.js   Float32Array zero-GC solvers (Supercoil, Bending Break, Melting, Verlet mRNA, α-Helix MD)
-js/dna-sim.js      Procedural 3D scene builders, selective spotlighting & stable margin-docked pins
+js/dna-sim.js      Procedural 3D scene builders, storytelling Base #20 halos & stable margin-docked pins
 js/gl-renderer.js  5-pass WebGL2 Cryo-EM optics + gl_FragDepth ray-marched smooth-SDF cutaway glass
 js/soundscape.js   Zero-asset Web Audio molecular chimes, pluck resonance & mobile haptics
 js/i18n.js         Bilingual English (default) & Traditional Chinese (zh-TW) localization

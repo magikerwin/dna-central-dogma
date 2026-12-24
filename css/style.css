@@ -170,6 +170,7 @@ html[lang="zh-TW"] .hud-btn,
 html[lang="zh-TW"] .deck-btn,
 html[lang="zh-TW"] .preset-btn,
 html[lang="zh-TW"] .caption-tag,
+html[lang="zh-TW"] .chain-node,
 html[lang="zh-TW"] .pin-pill {
   font-family: "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", var(--mono);
   letter-spacing: 0.02em;
@@ -807,6 +808,83 @@ h1 {
   align-items: center;
   justify-content: space-between;
   gap: 14px;
+}
+
+.stage-caption.is-story-caption {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  padding: 10px 16px 11px;
+}
+
+.caption-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+/* Persistent 3-node DNA -> mRNA -> Protein Cause-and-Effect Chain Tracker */
+.chain-tracker {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: nowrap;
+  padding-bottom: 7px;
+  border-bottom: 1px solid rgba(148, 198, 224, 0.11);
+}
+
+.chain-node {
+  display: inline-flex;
+  align-items: center;
+  padding: 2.5px 8px;
+  border-radius: 999px;
+  font-family: var(--mono);
+  font-size: 9.6px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+  border: 1px solid rgba(148, 198, 224, 0.22);
+  background: rgba(255, 255, 255, 0.04);
+  color: rgba(244, 240, 230, 0.72);
+  transition: background 220ms ease, border-color 220ms ease, color 220ms ease, box-shadow 220ms ease;
+}
+
+.chain-node[data-state="ok"] {
+  border-color: rgba(56, 189, 248, 0.24);
+  color: rgba(224, 242, 254, 0.80);
+}
+
+.chain-node[data-state="active"] {
+  background: rgba(56, 189, 248, 0.18);
+  border-color: rgba(56, 189, 248, 0.65);
+  color: #e0f2fe;
+  box-shadow: 0 0 10px rgba(56, 189, 248, 0.20);
+}
+
+.chain-node[data-state="bug"] {
+  background: rgba(241, 77, 36, 0.22);
+  border-color: rgba(249, 115, 22, 0.78);
+  color: #ffedd5;
+  box-shadow: 0 0 10px rgba(241, 77, 36, 0.26);
+}
+
+.chain-node[data-state="cured"] {
+  background: rgba(16, 185, 129, 0.22);
+  border-color: rgba(52, 211, 153, 0.80);
+  color: #d1fae5;
+  box-shadow: 0 0 10px rgba(16, 185, 129, 0.26);
+}
+
+.chain-node[data-state="dim"] {
+  opacity: 0.50;
+}
+
+.chain-arrow {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: rgba(148, 198, 224, 0.42);
+  flex-shrink: 0;
 }
 
 .story-rail {
@@ -1675,6 +1753,11 @@ h2 {
   .crispr-step-pill { font-size: 8.5px; padding: 2px 6px; }
 
   .stage-caption { padding: 9px 11px; align-items: flex-start; gap: 8px; }
+  .stage-caption.is-story-caption { gap: 7px; padding: 8px 11px 9px; }
+  .caption-row { align-items: flex-start; gap: 8px; }
+  .chain-tracker { gap: 3.5px; padding-bottom: 6px; }
+  .chain-node { font-size: 8.2px; padding: 2px 5.5px; letter-spacing: 0.01em; }
+  .chain-arrow { font-size: 8.5px; }
   .caption-line { font-size: 12px; line-height: 1.38; }
   .caption-tag { font-size: 8.4px; padding: 1px 5px; margin-right: 5px; }
   .caption-step { font-size: 9.2px; }
@@ -1682,10 +1765,10 @@ h2 {
   .instrument-deck { padding: 10px 11px 11px; }
   .deck-panel { gap: 8px; }
   .deck-btn { height: 31px; padding: 0 9px; font-size: 9.6px; }
-  .story-nav-btn { min-width: 30px; padding: 0 8px; }
-  .story-stepper { gap: 4px; }
-  .step-dot { width: 14px; height: 6px; }
-  .step-dot.is-active { width: 26px; }
+  .story-nav-btn { min-width: 28px; padding: 0 7px; }
+  .story-stepper { gap: 3.5px; }
+  .step-dot { width: 11px; height: 6px; }
+  .step-dot.is-active { width: 22px; }
   .story-lab-cta { display: none; }
   .control-slider-group { flex: 1 1 100%; }
 

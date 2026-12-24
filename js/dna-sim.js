@@ -8,8 +8,8 @@
  *   06 · crispr     — SpCas9 PAM lock, 14-nt sgRNA R-loop, dual cleavage & HDR repair
  */
 
-import { BASE_META, computeGcPercent, findCrisprTarget, translateCodingSequence } from './biology.js?v=11';
-import { DUPLEX_N, DuplexPhysics, ProteinFolder, WormChainRibbon } from './biophysics.js?v=11';
+import { BASE_META, computeGcPercent, findCrisprTarget, translateCodingSequence } from './biology.js?v=12';
+import { DUPLEX_N, DuplexPhysics, ProteinFolder, WormChainRibbon } from './biophysics.js?v=12';
 
 const HELIX_RISE = 0.44;
 const HELIX_TWIST = (34.3 * Math.PI) / 180;
@@ -599,6 +599,15 @@ export class DnaSimulation {
     if (mode === 'supercoil') {
       const midO = 18 * 3;
       const grO = 9 * 3;
+      const isCodeIntro = Boolean(spotlight && spotlight.highlightBp === 19 && Math.abs(dp.writhe) < 0.06);
+      if (isCodeIntro) {
+        const cO = 19 * 3;
+        const cx = (dp.strandA[cO] + dp.strandB[cO]) * 0.5;
+        const cy = dp.center[cO + 1];
+        const cz = dp.center[cO + 2];
+        const pulse = 0.85 + 0.25 * Math.sin(time * 4.5);
+        r.addSphere(cx, cy, cz, 0.58 * pulse, 0.22, 0.82, 0.98, 0.16, 0.85, 0.18);
+      }
       if (dp.breakBp < 0) {
         this.landmarks.push({
           id: 'coil-form',
@@ -615,15 +624,25 @@ export class DnaSimulation {
       this.landmarks.push(
         dp.topoTimer > 0.05
           ? { id: 'topo', label: 'Topo II Gate', x: -1.1, y: 0.4, z: 0, tone: 'teal', side: 'left' }
-          : {
-              id: 'groove',
-              label: 'Major / Minor Groove',
-              x: Math.min(dp.strandA[grO], dp.strandB[grO]),
-              y: dp.center[grO + 1],
-              z: dp.center[grO + 2],
-              tone: 'teal',
-              side: 'left',
-            }
+          : isCodeIntro
+            ? {
+                id: 'codon7',
+                label: 'Word #7 · G-A-G (Glu)',
+                x: Math.min(dp.strandA[19 * 3], dp.strandB[19 * 3]),
+                y: dp.center[19 * 3 + 1],
+                z: dp.center[19 * 3 + 2],
+                tone: 'gold',
+                side: 'left',
+              }
+            : {
+                id: 'groove',
+                label: 'Major / Minor Groove',
+                x: Math.min(dp.strandA[grO], dp.strandB[grO]),
+                y: dp.center[grO + 1],
+                z: dp.center[grO + 2],
+                tone: 'teal',
+                side: 'left',
+              }
       );
       this.telemetry = {
         activeBp,
@@ -1047,8 +1066,32 @@ export class DnaSimulation {
     drawSubstrateInflux(r, 0, forkY + 0.16, 0, time, 5, [0.98, 0.56, 0.22]);
     r.setSdfCutaway(0, forkY + 0.1, 0, 2.25 * xRayBlend, xRayBlend > 0.02);
 
+    const hasSlipSpot = Boolean(spotlight && spotlight.highlightBp >= 0 && spotlight.highlightBp < N);
+    if (hasSlipSpot) {
+      const sb = spotlight.highlightBp;
+      const pSlipL = [0, 0, 0];
+      const nSlipL = [0, 0, 0];
+      evalBranchPoint(sb, 0, pSlipL);
+      evalBranchPoint(sb, 1, nSlipL);
+      const sx = (pSlipL[0] + nSlipL[0]) * 0.5;
+      const sy = (pSlipL[1] + nSlipL[1]) * 0.5;
+      const sz = (pSlipL[2] + nSlipL[2]) * 0.5;
+      const pulse = 0.88 + 0.28 * Math.sin(time * 9.0);
+      r.addSphere(sx, sy, sz, 0.24 * pulse, 1.0, 0.45, 0.14, 0.10, 1.45);
+      r.addSphere(sx, sy, sz, 0.62 * pulse, 1.0, 0.42, 0.12, 0.16, 1.0, 0.24);
+      this.landmarks.push({
+        id: 'slip-typo',
+        label: '⚠ Slip! #20 A→T',
+        x: sx - 0.35,
+        y: sy,
+        z: sz,
+        tone: 'alert',
+        side: 'left',
+      });
+    }
+
     this.landmarks.push({ id: 'helicase', label: 'Hexameric Helicase', x: 0.7, y: forkY + 0.55, z: 0.2, tone: 'teal', side: 'right' });
-    if (leadPolPos) {
+    if (leadPolPos && !hasSlipSpot) {
       this.landmarks.push({ id: 'leading', label: 'Leading 5′→3′', x: leadPolPos[0], y: leadPolPos[1] - 0.35, z: leadPolPos[2], tone: 'gold', side: 'left' });
     }
     if (lagPolPos) {
@@ -1836,6 +1879,19 @@ export class DnaSimulation {
         if (hp.isCore && hp.ligGlow > 0.35) {
           r.addSphere(hp.hPt[0], hp.hPt[1], hp.hPt[2], 0.24, 0.16, 1.0, 0.70, 0.10, 1.55);
         }
+      }
+    }
+
+    // Target Base #20 Visual Anchor: pulses warm amber-vermilion while mutant, flips radiant emerald on 3. PASTE!
+    if (spotlight && spotlight.highlightBp >= 0 && spotlight.highlightBp < N) {
+      const tb = spotlight.highlightBp;
+      const tbY = (tb - (N - 1) * 0.5) * HELIX_RISE + (tb > target.cutBp ? cutGap * 0.5 : -cutGap * 0.5);
+      const isHealed = hdrP > 0.28;
+      const pulse = 0.88 + 0.24 * Math.sin(time * (isHealed ? 5.5 : 8.5));
+      if (isHealed) {
+        r.addSphere(0.1, tbY, 0.2, 0.62 * pulse, 0.16, 0.98, 0.70, 0.16, 1.15, 0.26);
+      } else {
+        r.addSphere(0.1, tbY, 0.2, 0.54 * pulse, 1.0, 0.44, 0.14, 0.16, 1.05, 0.22);
       }
     }
 

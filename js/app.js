@@ -1,9 +1,10 @@
 /**
- * app.js — Interactive DNA-SIM / DNA-LAB v11 controller:
+ * app.js — Interactive DNA-SIM / DNA-LAB v12 controller:
  *   - Shared zero-duplication engine powering both Pure Visual Story (index.html)
  *     and Standalone Minimalist DNA Sandbox (lab.html)
  *   - English default + Traditional Chinese toggle, 3m / 5m / 7m Story Editions
- *   - 7-scene 3-Act guided visual story with Cryo-EM Act/Scene interstitials & camera glides
+ *   - 8-scene 3-Act guided visual story with Persistent 3-Node Live Chain Tracker
+ *     (DNA #20 -> mRNA -> Protein), Cryo-EM Act/Scene interstitials & camera glides
  *   - Procedural Web Audio soundscape (default ON) + haptics, depth parallax & macro follow
  *   - Projected collision-free 3D landmark pins & Fullscreen Cinema Mode
  *   - Native 2-finger pinch-to-zoom + Optical Tweezers + live CRISPR HDR Repair
@@ -18,11 +19,11 @@ import {
   STORY_SCENES,
   analyzeMutations,
   translateCodingSequence,
-} from './biology.js?v=11';
-import { MolecularRenderer } from './gl-renderer.js?v=11';
-import { DnaSimulation } from './dna-sim.js?v=11';
-import { MolecularSoundscape } from './soundscape.js?v=11';
-import { detectInitialLang, getLangDict, persistLang } from './i18n.js?v=11';
+} from './biology.js?v=12';
+import { MolecularRenderer } from './gl-renderer.js?v=12';
+import { DnaSimulation } from './dna-sim.js?v=12';
+import { MolecularSoundscape } from './soundscape.js?v=12';
+import { detectInitialLang, getLangDict, persistLang } from './i18n.js?v=12';
 
 const PAGE_ROLE = document.body.dataset.page === 'lab' ? 'lab' : 'story';
 const MIN_CAM_DIST = 7.2;
@@ -49,10 +50,13 @@ const paceBtns = Array.from(document.querySelectorAll('[data-story-edition]'));
 const openLabInlineBtn = document.getElementById('open-lab-inline-btn');
 const openLabCardBtn = document.getElementById('open-lab-card-btn');
 
-// HUD elements
+// HUD elements + Persistent 3-Node Live Chain Tracker (Story mode)
 const hudKicker = document.getElementById('hud-kicker');
 const hudTitle = document.getElementById('hud-title');
 const hudDetail = document.getElementById('hud-detail');
+const chainDna = document.getElementById('chain-dna');
+const chainMrna = document.getElementById('chain-mrna');
+const chainProt = document.getElementById('chain-prot');
 const captionLine = document.getElementById('caption-line');
 const captionTag = document.getElementById('caption-tag');
 const captionText = document.getElementById('caption-text');
@@ -176,6 +180,7 @@ const state = {
   tourPhase: 0.0,
   tourTopoFired: false,
   storySceneIdx: 0,
+  storySlipFired: false,
   storyRepairFired: false,
   playing: true,
   speed: 1.0,
@@ -229,6 +234,7 @@ const state = {
   lastCaptionTag: null,
   lastCaption: '',
   lastStepLabel: '',
+  lastChainKey: '',
   lastDetail: '',
   lastActiveCodon: -1,
   lastPct: -1,
@@ -314,13 +320,112 @@ function syncCrossPageLinks() {
   document.querySelectorAll('[data-nav-target]').forEach((el) => {
     const target = el.dataset.navTarget;
     if (target === 'lab') {
-      el.setAttribute('href', `lab.html?v=11${langQ}`);
+      el.setAttribute('href', `lab.html?v=12${langQ}`);
       if (el.dataset.navLabel === 'short' && d.navOpenLab) el.textContent = d.navOpenLab;
     } else if (target === 'story') {
-      el.setAttribute('href', `index.html?v=11${langQ}`);
+      el.setAttribute('href', `index.html?v=12${langQ}`);
       if (el.dataset.navLabel === 'short' && d.navBackStory) el.textContent = d.navBackStory;
     }
   });
+}
+
+function updateChainTracker() {
+  if (!chainDna || !chainMrna || !chainProt) return;
+  const c = t().chain;
+  if (!c) return;
+  const idx = state.storySceneIdx;
+  const ph = state.tourPhase;
+
+  let dnaText = c.dnaHealthy;
+  let dnaState = 'ok';
+  let mrnaText = c.mrnaHealthy;
+  let mrnaState = 'ok';
+  let protText = c.protHealthy;
+  let protState = 'ok';
+
+  if (idx === 0) {
+    // Scene 1: Meet DNA — spotlight on DNA #20 healthy letter A
+    dnaState = 'active';
+  } else if (idx === 1 || idx === 2) {
+    // Scenes 2–3: Pack & Zipper — healthy DNA
+    dnaState = 'ok';
+  } else if (idx === 3) {
+    // Scene 4: Copy & 1-Letter Slip — flips live at slipAt (0.72)
+    const sc = STORY_SCENES[3];
+    const slipped = state.storySlipFired || (typeof sc?.slipAt === 'number' && ph >= sc.slipAt);
+    if (slipped) {
+      dnaText = c.dnaSlip;
+      dnaState = 'bug';
+      mrnaText = c.mrnaWait;
+      mrnaState = 'dim';
+      protText = c.protWait;
+      protState = 'dim';
+    }
+  } else if (idx === 4) {
+    // Scene 5: The Typo Enters the Message
+    dnaText = c.dnaBug;
+    dnaState = 'bug';
+    if (ph >= 0.44) {
+      mrnaText = c.mrnaBug;
+      mrnaState = 'bug';
+    } else {
+      mrnaText = c.mrnaWait;
+      mrnaState = 'active';
+    }
+    protText = c.protWait;
+    protState = 'dim';
+  } else if (idx === 5) {
+    // Scene 6: One Word Warps a Protein
+    dnaText = c.dnaBug;
+    dnaState = 'bug';
+    mrnaText = c.mrnaBug;
+    mrnaState = 'bug';
+    if (ph >= 0.48) {
+      protText = c.protBug;
+      protState = 'bug';
+    } else {
+      protText = c.protWait;
+      protState = 'active';
+    }
+  } else if (idx === 6) {
+    // Scene 7: CRISPR Fixes the Master DNA — flips to cured at repairAt (0.78)
+    const sc = STORY_SCENES[6];
+    const repaired = state.storyRepairFired || (typeof sc?.repairAt === 'number' && ph >= sc.repairAt);
+    if (repaired) {
+      dnaText = c.dnaCured;
+      dnaState = 'cured';
+      mrnaText = c.mrnaWait;
+      mrnaState = 'dim';
+      protText = c.protWait;
+      protState = 'dim';
+    } else {
+      dnaText = c.dnaFix;
+      dnaState = 'bug';
+      mrnaText = c.mrnaBug;
+      mrnaState = 'bug';
+      protText = c.protBug;
+      protState = 'bug';
+    }
+  } else if (idx >= 7) {
+    // Scene 8: The Ripple Effect: Cured in 3D — full chain emerald!
+    dnaText = c.dnaCured;
+    dnaState = 'cured';
+    mrnaText = c.mrnaCured;
+    mrnaState = 'cured';
+    protText = c.protCured;
+    protState = 'cured';
+  }
+
+  const key = `${dnaText}|${dnaState}|${mrnaText}|${mrnaState}|${protText}|${protState}`;
+  if (key === state.lastChainKey) return;
+  state.lastChainKey = key;
+
+  chainDna.textContent = dnaText;
+  chainDna.dataset.state = dnaState;
+  chainMrna.textContent = mrnaText;
+  chainMrna.dataset.state = mrnaState;
+  chainProt.textContent = protText;
+  chainProt.dataset.state = protState;
 }
 
 function applyLanguage(nextLang, { persist = true } = {}) {
@@ -446,7 +551,8 @@ function applyLanguage(nextLang, { persist = true } = {}) {
   state.lastCaptionTag = null;
   state.lastCaption = '';
   state.lastStepLabel = '';
-  state.lastDetail = '';
+  state.lastChainKey = '';
+  updateChainTracker();
   updateCaptionAndScrubber();
   resetPinSmoothing();
   renderOnce();
@@ -750,6 +856,8 @@ function resolvePinLabel(lm) {
   if (state.uiMode === 'story') {
     const sp = d.storyPins;
     switch (lm.id) {
+      case 'codon7':
+        return sp.codon7;
       case 'coil-form':
         return Math.abs(sim.duplex.writhe) > 0.12 ? sp.coilLoop : sp.coilHelix;
       case 'topo':
@@ -768,8 +876,10 @@ function resolvePinLabel(lm) {
         return sp.leading;
       case 'okazaki':
         return sp.okazaki;
+      case 'slip-typo':
+        return sp.slipTypo;
       case 'hybrid':
-        return state.storySceneIdx === 3 ? sp.hybridTypo : sp.hybridCopy;
+        return state.storySceneIdx === 4 ? sp.hybridTypo : sp.hybridCopy;
       case 'mrna':
       case 'mrna-tail':
         return sp.mrna;
@@ -1105,6 +1215,7 @@ function applyStorySceneSetup(targetIdx) {
   const ch = CHAPTERS[sc.chapterIdx];
 
   state.storySceneIdx = targetIdx;
+  state.storySlipFired = false;
   state.storyRepairFired = false;
   state.tourPhase = 0.0;
   state.tourTopoFired = false;
@@ -1149,6 +1260,9 @@ function applyStorySceneSetup(targetIdx) {
     setTempUI(37);
   } else if (ch.id === 'supercoil') {
     sim.duplex.setTargetSigma(0.0);
+    if (sc.straightIntro) {
+      sim.duplex.settleInstant(state.simTime);
+    }
     setSigmaUI(0.0);
   }
 
@@ -1156,18 +1270,20 @@ function applyStorySceneSetup(targetIdx) {
     renderStoryHeader(targetIdx);
   } else {
     buildEquationKicker(ch.id);
-    hudTitle.textContent = `${ch.num} · ${t().chapters[ch.id].title}`;
+    if (hudTitle) hudTitle.textContent = `${ch.num} · ${t().chapters[ch.id].title}`;
   }
 
   state.lastPct = -1;
   state.lastCaptionTag = null;
   state.lastCaption = '';
   state.lastStepLabel = '';
+  state.lastChainKey = '';
   resetPinSmoothing();
   if (storyRailFill) {
     storyRailFill.style.width = `${((targetIdx / STORY_SCENES.length) * 100).toFixed(1)}%`;
   }
   syncStoryStepper();
+  updateChainTracker();
   updateCaptionAndScrubber();
   renderOnce();
 }
@@ -1923,8 +2039,8 @@ const CRISPR_STEP_PROGRESS = [0.30, 0.62, 0.88];
 crisprStepBtns.forEach((btn, idx) => {
   btn.addEventListener('click', () => {
     const pTarget = CRISPR_STEP_PROGRESS[idx] ?? 0.30;
-    if (state.autoTour && state.storySceneIdx === 5) {
-      const sc = STORY_SCENES[5];
+    if (state.autoTour && state.storySceneIdx === 6) {
+      const sc = STORY_SCENES[6];
       state.tourPhase = clamp((pTarget - sc.startP) / Math.max(0.01, sc.endP - sc.startP), 0, 1);
       state.progress = pTarget;
       if (idx === 2) {
@@ -1939,6 +2055,7 @@ crisprStepBtns.forEach((btn, idx) => {
         renderMutationLab();
       }
       syncStoryStepper();
+      updateChainTracker();
     } else {
       state.progress = pTarget;
     }
@@ -2137,15 +2254,14 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'Space') {
     e.preventDefault();
     setPlaying(!state.playing);
-  } else if (e.key >= '1' && e.key <= '6') {
-    if (PAGE_ROLE === 'story') enterStoryScene(Number(e.key) - 1, false);
-    else transitionToChapter(Number(e.key) - 1, true, false);
-  } else if (e.key === '7' && PAGE_ROLE === 'story') {
-    enterStoryScene(6, false);
+  } else if (PAGE_ROLE === 'story' && e.key >= '1' && e.key <= '8') {
+    enterStoryScene(Number(e.key) - 1, false);
+  } else if (PAGE_ROLE !== 'story' && e.key >= '1' && e.key <= '6') {
+    transitionToChapter(Number(e.key) - 1, true, false);
   }
 });
 
-// ── 3-Act Guided Visual Story Choreography (7 Scenes · 3m / 5m / 7m Editions) ──
+// ── 3-Act Guided Visual Story Choreography (8 Scenes · 3m / 5m / 7m Editions) ──
 function stepStoryMode(dt) {
   if (state.transitionTimer) return;
   const sc = STORY_SCENES[state.storySceneIdx];
@@ -2158,7 +2274,12 @@ function stepStoryMode(dt) {
     storyRailFill.style.width = `${(overall * 100).toFixed(1)}%`;
   }
 
-  if (state.storySceneIdx === 0 && ch.id === 'supercoil') {
+  if (state.storySceneIdx === 0 && sc.straightIntro && ch.id === 'supercoil') {
+    // Scene 1 (Meet DNA): keep calm straight B-DNA while highlighting Word #7 (G-A-G)
+    sim.duplex.setTargetSigma(0.0);
+    setSigmaUI(0.0);
+  } else if (state.storySceneIdx === 1 && ch.id === 'supercoil') {
+    // Scene 2 (Pack): wind up into plectoneme loops, then Topo II relieves tension
     if (state.tourPhase < 0.56) {
       const targetS = 0.14 * Math.sin((state.tourPhase / 0.56) * Math.PI * 0.5);
       sim.duplex.setTargetSigma(targetS);
@@ -2169,7 +2290,8 @@ function stepStoryMode(dt) {
       sound.playTopoRelax();
       setSigmaUI(0.0);
     }
-  } else if (state.storySceneIdx === 1 && ch.id === 'melt') {
+  } else if (state.storySceneIdx === 2 && ch.id === 'melt') {
+    // Scene 3 (Zipper): heat weak 2-bond A=T core open while 3-bond G≡C clamps stay locked
     if (sim.duplex.pcrCycling) {
       sim.duplex.pcrCycling = false;
       setPcrUI(false);
@@ -2190,7 +2312,19 @@ function stepStoryMode(dt) {
     const t = Math.min(1, Math.max(0, state.tourPhase));
     state.progress = sc.startP + (sc.endP - sc.startP) * t;
 
-    // Scene 5 (Act III CRISPR): fire live HDR repair automatically at repairAt
+    // Scene 4 (Act II Slip): live 1-letter copying typo A20T fires at slipAt!
+    if (typeof sc.slipAt === 'number' && state.tourPhase >= sc.slipAt && !state.storySlipFired) {
+      state.storySlipFired = true;
+      const preset = SEQUENCE_PRESETS[sc.preset];
+      const mp = preset && preset.mutationPreset;
+      if (preset && mp) {
+        state.codingSeq = preset.coding.slice(0, mp.index) + mp.base + preset.coding.slice(mp.index + 1);
+        sound.playBase(mp.base, true);
+        renderMutationLab();
+      }
+    }
+
+    // Scene 7 (Act III CRISPR): fire live HDR repair automatically at repairAt
     if (typeof sc.repairAt === 'number' && state.tourPhase >= sc.repairAt && !state.storyRepairFired) {
       state.storyRepairFired = true;
       const preset = SEQUENCE_PRESETS[sc.preset];
@@ -2207,6 +2341,7 @@ function stepStoryMode(dt) {
     enterStoryScene((state.storySceneIdx + 1) % STORY_SCENES.length, false, { autoAdvance: true });
     return;
   }
+  updateChainTracker();
   updateCaptionAndScrubber();
 }
 
@@ -2260,13 +2395,18 @@ function renderFrame(dt) {
       tgtStart = 0;
       tgtEnd = 35;
       tgtStrength = 0.88;
-      tgtBranch = state.tourPhase < 0.48 ? 'lead' : 'lag';
+      if (typeof sc.slipAt === 'number' && state.tourPhase >= sc.slipAt) {
+        tgtBranch = 'none';
+        tgtHighlightBp = SEQUENCE_PRESETS[sc.preset]?.mutationPreset?.index ?? 19;
+      } else {
+        tgtBranch = state.tourPhase < 0.44 ? 'lead' : 'lag';
+      }
     } else if (sc && sc.spot) {
       tgtStart = sc.spot.startBp;
       tgtEnd = sc.spot.endBp;
       tgtStrength = sc.spot.strength;
       tgtBranch = 'none';
-      if (ch.id === 'transcribe' && sc.mutated) {
+      if (sc.straightIntro || ch.id === 'crispr' || (ch.id === 'transcribe' && sc.mutated)) {
         tgtHighlightBp = SEQUENCE_PRESETS[sc.preset]?.mutationPreset?.index ?? 19;
       }
     }
@@ -2647,7 +2787,11 @@ window.__DNA_APP__ = {
     enterStoryScene(idx, true);
     state.tourPhase = ph;
 
-    if (idx === 0 && ch.id === 'supercoil') {
+    if (idx === 0 && sc.straightIntro && ch.id === 'supercoil') {
+      sim.duplex.setTargetSigma(0.0);
+      sim.duplex.settleInstant(state.simTime);
+      setSigmaUI(0.0);
+    } else if (idx === 1 && ch.id === 'supercoil') {
       if (ph < 0.56) {
         const s = 0.14 * Math.sin((ph / 0.56) * Math.PI * 0.5);
         sim.duplex.setTargetSigma(s);
@@ -2659,7 +2803,7 @@ window.__DNA_APP__ = {
         sim.duplex.topoTimer = 1.0;
         setSigmaUI(0.0);
       }
-    } else if (idx === 1 && ch.id === 'melt') {
+    } else if (idx === 2 && ch.id === 'melt') {
       let targetT = 37;
       if (ph < 0.28) targetT = 37 + (73 - 37) * (ph / 0.28);
       else if (ph < 0.56) targetT = 73;
@@ -2671,6 +2815,15 @@ window.__DNA_APP__ = {
       setTempUI(targetT);
     } else if (typeof sc.startP === 'number' && typeof sc.endP === 'number') {
       state.progress = sc.startP + (sc.endP - sc.startP) * ph;
+      if (typeof sc.slipAt === 'number' && ph >= sc.slipAt) {
+        state.storySlipFired = true;
+        const preset = SEQUENCE_PRESETS[sc.preset];
+        const mp = preset && preset.mutationPreset;
+        if (preset && mp) {
+          state.codingSeq = preset.coding.slice(0, mp.index) + mp.base + preset.coding.slice(mp.index + 1);
+          renderMutationLab();
+        }
+      }
       if (typeof sc.repairAt === 'number' && ph >= sc.repairAt) {
         state.storyRepairFired = true;
         state.codingSeq = SEQUENCE_PRESETS[sc.preset].coding;
@@ -2701,7 +2854,11 @@ window.__DNA_APP__ = {
       storyRailFill.style.width = `${(((idx + ph) / STORY_SCENES.length) * 100).toFixed(1)}%`;
     }
     state.spotStrength = sc.spotMode === 'copy' ? 0.88 : (sc.spot?.strength ?? 0.0);
-    state.spotBranch = sc.spotMode === 'copy' ? (ph < 0.48 ? 'lead' : 'lag') : 'none';
+    if (sc.spotMode === 'copy') {
+      state.spotBranch = typeof sc.slipAt === 'number' && ph >= sc.slipAt ? 'none' : ph < 0.44 ? 'lead' : 'lag';
+    } else {
+      state.spotBranch = 'none';
+    }
     if (sc.spot) {
       state.spotStart = sc.spot.startBp;
       state.spotEnd = sc.spot.endBp;
@@ -2711,7 +2868,9 @@ window.__DNA_APP__ = {
     state.lastCaptionTag = null;
     state.lastCaption = '';
     state.lastStepLabel = '';
+    state.lastChainKey = '';
     resetPinSmoothing();
+    updateChainTracker();
     updateCaptionAndScrubber();
     renderFrame(0.016);
   },
@@ -2873,10 +3032,18 @@ window.__DNA_APP__ = {
       pageRole: PAGE_ROLE,
       lang: state.lang,
       storyEdition: state.storyEdition,
+      sceneCount: STORY_SCENES.length,
       activeBeatCount: getActiveStoryBeats(state.storySceneIdx).length,
       veilVisible: Boolean(stageVeil && stageVeil.classList.contains('is-fading')),
       veilKicker: veilKicker ? veilKicker.textContent : '',
       veilTitle: veilTitle ? veilTitle.textContent : '',
+      chainState: chainDna && chainMrna && chainProt
+        ? {
+            dna: { text: chainDna.textContent, state: chainDna.dataset.state || '' },
+            mrna: { text: chainMrna.textContent, state: chainMrna.dataset.state || '' },
+            prot: { text: chainProt.textContent, state: chainProt.dataset.state || '' },
+          }
+        : null,
       mode: renderer.mode,
       uiMode: state.uiMode,
       chapter: CHAPTERS[state.chapterIdx].id,
@@ -2944,11 +3111,12 @@ if (PAGE_ROLE === 'lab') {
   syncLoopState();
 } else {
   setUiMode('story', { keepScene: false, autoPlay: true });
-  sim.duplex.setTargetSigma(0.085);
+  sim.duplex.setTargetSigma(0.0);
   sim.duplex.settleInstant(1.0);
-  setSigmaUI(0.085);
-  state.tourPhase = 0.22;
+  setSigmaUI(0.0);
+  state.tourPhase = 0.08;
   syncStoryStepper();
+  updateChainTracker();
   updateCaptionAndScrubber();
   resetPinSmoothing();
   renderOnce();
