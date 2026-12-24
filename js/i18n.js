@@ -95,6 +95,15 @@ export const TRANSLATIONS = {
     },
     gestureHint: 'Drag to rotate · Pinch to zoom',
     crisprSteps: ['1. SCAN', '2. MATCH', '3. SNIP', '4. PASTE'],
+    handoff: {
+      pluckPrompt: (n) => `⚡ Pluck DNA to Stress (${n}/3)`,
+      ligasePrompt: '🧬 Snap! Tap to Seal (Ligase)',
+      ligaseDone: '✓ Sealed by DNA Ligase',
+      foldPrompt: '✋ Drag Val7 (or Tap to Tug)',
+      foldDone: '✓ Sticky Patch Felt',
+      crisprPrompt: '✂ Fire Twin Scissors & Fix #20',
+      skip: 'Skip →',
+    },
     deck: {
       play: 'Play',
       pause: 'Pause',
@@ -723,6 +732,15 @@ export const TRANSLATIONS = {
     },
     gestureHint: '拖曳旋轉 · 雙指縮放',
     crisprSteps: ['1. 掃描', '2. 配對', '3. 剪斷', '4. 貼上'],
+    handoff: {
+      pluckPrompt: (n) => `⚡ 撥動 DNA 感受張力 (${n}/3)`,
+      ligasePrompt: '🧬 斷裂了！點此以連接酶縫合',
+      ligaseDone: '✓ DNA 連接酶已完成縫合',
+      foldPrompt: '✋ 拖曳 Val7（或點擊拉扯）',
+      foldDone: '✓ 已測試黏性斑塊張力',
+      crisprPrompt: '✂ 啟動雙剪刀修復第 20 號',
+      skip: '跳過 →',
+    },
     deck: {
       play: '播放',
       pause: '暫停',

@@ -823,6 +823,82 @@ h1 {
   color: rgba(244, 240, 230, 0.35);
 }
 
+.story-handoff {
+  position: absolute;
+  left: 50%;
+  bottom: 10px;
+  transform: translateX(-50%);
+  display: none;
+  align-items: center;
+  gap: 5px;
+  max-width: calc(100% - 14px);
+  z-index: 5;
+}
+
+.story-handoff.is-visible {
+  display: inline-flex;
+}
+
+.story-handoff.is-above-crispr {
+  bottom: 42px;
+}
+
+.handoff-cta {
+  position: relative;
+  overflow: hidden;
+  appearance: none;
+  border-radius: 999px;
+  border: 1px solid rgba(250, 204, 21, 0.72);
+  background: rgba(12, 17, 29, 0.94);
+  color: #fef3c7;
+  padding: 5.5px 12px;
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: 0 4px 16px rgba(4, 8, 18, 0.56);
+  transition: transform 120ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.handoff-cta:active { transform: scale(0.97); }
+.handoff-cta[data-tone="alert"] { border-color: rgba(249, 115, 22, 0.82); color: #ffedd5; }
+.handoff-cta[data-tone="teal"] { border-color: rgba(45, 212, 191, 0.82); color: #ccfbf1; }
+
+.handoff-progress {
+  position: absolute;
+  inset: 0;
+  background: rgba(250, 204, 21, 0.22);
+  transform: scaleX(var(--p, 0));
+  transform-origin: left center;
+  pointer-events: none;
+}
+
+.handoff-cta[data-tone="alert"] .handoff-progress { background: rgba(241, 77, 36, 0.28); }
+.handoff-cta[data-tone="teal"] .handoff-progress { background: rgba(20, 184, 166, 0.28); }
+
+.handoff-label {
+  position: relative;
+  z-index: 1;
+}
+
+.handoff-skip {
+  appearance: none;
+  border-radius: 999px;
+  border: 1px solid rgba(148, 198, 224, 0.26);
+  background: rgba(8, 13, 23, 0.88);
+  color: rgba(244, 240, 230, 0.72);
+  padding: 5.5px 9px;
+  font-family: var(--mono);
+  font-size: 9.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.handoff-skip:hover { color: #f4f0e6; }
+
 .bp-inspector {
   position: absolute;
   left: 12px;
@@ -1801,6 +1877,11 @@ h2 {
   .crispr-phase-bar.is-visible ~ .gesture-hint { display: none; }
   .crispr-phase-bar { left: 50%; transform: translateX(-50%); bottom: 8px; padding: 2.5px 4.5px; gap: 2.5px; max-width: calc(100% - 12px); }
   .crispr-step-pill { font-size: 8.2px; padding: 2px 5px; }
+  .story-handoff { bottom: 8px; gap: 4px; max-width: calc(100% - 12px); }
+  .story-handoff.is-above-crispr { bottom: 38px; }
+  .story-handoff.is-visible ~ .gesture-hint { display: none; }
+  .handoff-cta { font-size: 8.9px; padding: 4.5px 9.5px; }
+  .handoff-skip { font-size: 8.6px; padding: 4.5px 7.5px; }
 
   .stage-caption { padding: 9px 11px; align-items: flex-start; gap: 8px; }
   .stage-caption.is-story-caption { gap: 7px; padding: 8px 11px 9px; }

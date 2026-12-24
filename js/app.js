@@ -38,6 +38,11 @@ const veilTitle = document.getElementById('veil-title');
 const pinLayer = document.getElementById('pin-layer');
 const crisprPhaseBar = document.getElementById('crispr-phase-bar');
 const crisprStepBtns = Array.from(document.querySelectorAll('[data-crispr-step]'));
+const storyHandoff = document.getElementById('story-handoff');
+const handoffCta = document.getElementById('handoff-cta');
+const handoffProgress = document.getElementById('handoff-progress');
+const handoffLabel = document.getElementById('handoff-label');
+const handoffSkip = document.getElementById('handoff-skip');
 const gestureHint = document.getElementById('gesture-hint');
 const fpsLabel = document.getElementById('fps-readout');
 const modeLabel = document.getElementById('engine-readout');
@@ -217,6 +222,12 @@ const state = {
   uiMode: 'story', // 'story' (calm guided default) | 'lab' (full biophysical cockpit)
   handoffsEnabled: true,
   autoPlayOnly: false,
+  handoffId: '',
+  handoffStage: 0,
+  handoffTimer: 0,
+  handoffPlucks: 0,
+  handoffPostTimer: 0,
+  handoffDone: new Set(),
   chapterIdx: 0,
   progress: 0.54,
   tourPhase: 0.0,
@@ -477,6 +488,118 @@ function updateChainTracker() {
   chainProt.dataset.state = protState;
 }
 
+const HANDOFF_DURATION = 7.0;
+
+function syncHandoffUI() {
+  if (!storyHandoff || !handoffCta || !handoffLabel || !handoffProgress) return;
+  const active = Boolean(state.handoffId && state.uiMode === 'story');
+  storyHandoff.classList.toggle('is-visible', active);
+  storyHandoff.classList.toggle('is-above-crispr', active && state.handoffId === 'crispr-fire');
+  const h = t().handoff;
+  if (handoffSkip && h) handoffSkip.textContent = h.skip;
+  if (!active || !h) return;
+
+  let tone = 'gold';
+  let text = '';
+  if (state.handoffId === 'pack-pluck') {
+    if (state.handoffStage === 2) {
+      tone = 'teal';
+      text = h.ligaseDone;
+    } else if (state.handoffStage === 1) {
+      tone = 'teal';
+      text = h.ligasePrompt;
+    } else {
+      tone = 'gold';
+      text = h.pluckPrompt(state.handoffPlucks);
+    }
+  } else if (state.handoffId === 'fold-drag') {
+    tone = state.handoffStage === 2 ? 'teal' : 'alert';
+    text = state.handoffStage === 2 ? h.foldDone : h.foldPrompt;
+  } else if (state.handoffId === 'crispr-fire') {
+    tone = 'alert';
+    text = h.crisprPrompt;
+  }
+  handoffCta.dataset.tone = tone;
+  handoffLabel.textContent = text;
+  handoffProgress.style.setProperty('--p', clamp(state.handoffTimer / HANDOFF_DURATION, 0, 1).toFixed(3));
+}
+
+function clearHandoff({ repairIfBroken = true, markDone = false } = {}) {
+  if (markDone && state.handoffId) {
+    state.handoffDone.add(state.handoffId);
+  }
+  if (state.handoffId === 'fold-drag' && sim.folder.grabbedResidue >= 0) {
+    sim.folder.clearGrab();
+  }
+  state.handoffId = '';
+  state.handoffStage = 0;
+  state.handoffTimer = 0;
+  state.handoffPlucks = 0;
+  state.handoffPostTimer = 0;
+  if (repairIfBroken && sim.duplex.breakBp >= 0) {
+    sim.duplex.repairBreak();
+  }
+  syncHandoffUI();
+}
+
+function activateHandoff(id) {
+  state.handoffId = id;
+  state.handoffStage = 0;
+  state.handoffTimer = 0;
+  state.handoffPlucks = 0;
+  state.handoffPostTimer = 0;
+  syncHandoffUI();
+}
+
+function triggerHandoffAction() {
+  if (!state.handoffId || state.handoffStage === 2) return;
+  if (state.handoffId === 'pack-pluck') {
+    if (sim.duplex.breakBp < 0) {
+      state.handoffPlucks += 1;
+      state.handoffTimer = 0;
+      sim.duplex.pluckImpulse(17, 1.85);
+      if (sim.duplex.justSnapped || sim.duplex.breakBp >= 0) {
+        sim.duplex.justSnapped = false;
+        state.handoffStage = 1;
+        sound.playCrisprCut();
+      } else {
+        sound.playPluck(sim.duplex.sigma);
+      }
+      syncHandoffUI();
+      if (!state.playing) renderOnce();
+    } else {
+      sim.duplex.repairBreak();
+      sound.playLigaseWeld();
+      state.handoffStage = 2;
+      state.handoffPostTimer = 0.85;
+      syncHandoffUI();
+      if (!state.playing) renderOnce();
+    }
+  } else if (state.handoffId === 'fold-drag') {
+    const n = sim.folder.activeCount;
+    const idx = n > 6 ? 6 : Math.max(0, n - 1);
+    const o = idx * 3;
+    const px = sim.folder.pos[o] || 0;
+    const py = sim.folder.pos[o + 1] || 0;
+    const pz = sim.folder.pos[o + 2] || 0;
+    sim.folder.setGrab(idx, px + 1.15, py + 0.35, pz);
+    sound.playTweezerGrab();
+    state.handoffStage = 2;
+    state.handoffPostTimer = 0.65;
+    syncHandoffUI();
+    if (!state.playing) renderOnce();
+  } else if (state.handoffId === 'crispr-fire') {
+    state.handoffDone.add('crispr-fire');
+    clearHandoff({ repairIfBroken: false });
+    state.tourPhase = 0.52;
+    state.progress = 0.52;
+    sound.playCrisprCut();
+    updateChainTracker();
+    updateCaptionAndScrubber();
+    if (!state.playing) renderOnce();
+  }
+}
+
 function applyLanguage(nextLang, { persist = true } = {}) {
   state.lang = nextLang === 'zh-TW' ? 'zh-TW' : 'en';
   if (persist) persistLang(state.lang);
@@ -505,6 +628,7 @@ function applyLanguage(nextLang, { persist = true } = {}) {
   syncSoundButton();
   if (resetCamBtn) resetCamBtn.textContent = d.tools.reset;
   if (gestureHint) gestureHint.textContent = d.gestureHint;
+  syncHandoffUI();
   if (d.crisprSteps) {
     crisprStepBtns.forEach((btn, i) => {
       if (d.crisprSteps[i]) btn.textContent = d.crisprSteps[i];
@@ -749,6 +873,7 @@ function renderStoryHeader(sceneIdx) {
 }
 
 function setUiMode(mode, { keepScene = false, autoPlay = false } = {}) {
+  clearHandoff({ repairIfBroken: true });
   const next = mode === 'lab' ? 'lab' : 'story';
   state.uiMode = next;
   document.body.classList.toggle('is-story-view', next === 'story');
@@ -1500,6 +1625,8 @@ function applyStorySceneSetup(targetIdx) {
 }
 
 function enterStoryScene(nextSceneIdx, instant = false, { autoAdvance = false } = {}) {
+  clearHandoff({ repairIfBroken: true });
+  state.handoffDone.clear();
   const targetIdx = (nextSceneIdx + STORY_SCENES.length) % STORY_SCENES.length;
   const sc = STORY_SCENES[targetIdx];
   const d = t();
@@ -1812,7 +1939,7 @@ canvas.addEventListener('pointerdown', (e) => {
 
   const isLab = state.uiMode === 'lab';
   const chIdDown = CHAPTERS[state.chapterIdx].id;
-  if (isLab && best && best.kind === 'residue') {
+  if ((isLab || state.handoffId === 'fold-drag') && best && best.kind === 'residue') {
     dragMode = 'tweezer';
     grabIndex = best.resIndex;
     grabOrigin = [best.x, best.y, best.z];
@@ -1923,7 +2050,9 @@ function releasePointer(e) {
         bpInspector.classList.add('is-visible');
       }
       sound.playBase(best.baseA, true);
-      if (allowPluck) {
+      if (state.handoffId === 'pack-pluck') {
+        triggerHandoffAction();
+      } else if (allowPluck) {
         sim.duplex.pluckImpulse(best.bpIndex, 1.15);
         sound.playPluck(sim.duplex.sigma);
       }
@@ -1941,6 +2070,11 @@ function releasePointer(e) {
   if (dragMode === 'tweezer') {
     sim.folder.clearGrab();
     sound.playTweezerRelease();
+    if (state.handoffId === 'fold-drag' && state.handoffStage < 2) {
+      state.handoffStage = 2;
+      state.handoffPostTimer = 0.55;
+      syncHandoffUI();
+    }
   }
   if (activePointers.size === 0) {
     dragMode = 'none';
@@ -2253,6 +2387,7 @@ quickExpBtns.forEach((btn) => {
 const CRISPR_STEP_PROGRESS = [0.12, 0.38, 0.62, 0.88];
 crisprStepBtns.forEach((btn, idx) => {
   btn.addEventListener('click', () => {
+    clearHandoff({ repairIfBroken: false });
     const pTarget = CRISPR_STEP_PROGRESS[idx] ?? 0.12;
     if (state.autoTour && state.storySceneIdx === 6) {
       const sc = STORY_SCENES[6];
@@ -2281,6 +2416,19 @@ crisprStepBtns.forEach((btn, idx) => {
     renderOnce();
   });
 });
+
+if (handoffCta) {
+  handoffCta.addEventListener('click', () => {
+    sound.unlock();
+    triggerHandoffAction();
+  });
+}
+if (handoffSkip) {
+  handoffSkip.addEventListener('click', () => {
+    clearHandoff({ repairIfBroken: true, markDone: true });
+    if (!state.playing) renderOnce();
+  });
+}
 
 if (modeStoryBtn) {
   modeStoryBtn.addEventListener('click', () => {
@@ -2513,10 +2661,53 @@ function evalScene3Temp(ph) {
 // ── 3-Act Guided Visual Story Choreography (8 Scenes · 3m / 5m / 7m Editions) ──
 function stepStoryMode(dt) {
   if (state.transitionTimer) return;
+
+  if (state.handoffId) {
+    if (state.handoffStage === 2) {
+      state.handoffPostTimer -= dt;
+      if (state.handoffPostTimer <= 0) {
+        if (state.handoffId === 'fold-drag' && sim.folder.grabbedResidue >= 0) {
+          sim.folder.clearGrab();
+          sound.playTweezerRelease();
+        }
+        clearHandoff({ repairIfBroken: false, markDone: true });
+      }
+      return;
+    }
+    if (dragMode !== 'tweezer') {
+      state.handoffTimer += dt;
+      if (handoffProgress) {
+        handoffProgress.style.setProperty('--p', clamp(state.handoffTimer / HANDOFF_DURATION, 0, 1).toFixed(3));
+      }
+      if (state.handoffTimer >= HANDOFF_DURATION) {
+        clearHandoff({ repairIfBroken: true, markDone: true });
+      }
+    }
+    return;
+  }
+
   const sc = STORY_SCENES[state.storySceneIdx];
   const ch = CHAPTERS[sc.chapterIdx];
   const ed = STORY_EDITIONS[state.storyEdition] || STORY_EDITIONS['3m'];
   state.tourPhase += (dt * state.speed) / (sc.durationSec * ed.durationScale);
+
+  if (state.uiMode === 'story' && state.handoffsEnabled && !state.autoPlayOnly) {
+    if (state.storySceneIdx === 1 && state.tourPhase >= 0.34 && !state.handoffDone.has('pack-pluck')) {
+      state.tourPhase = 0.34;
+      activateHandoff('pack-pluck');
+      return;
+    }
+    if (state.storySceneIdx === 5 && state.tourPhase >= 0.60 && !state.handoffDone.has('fold-drag')) {
+      state.tourPhase = 0.60;
+      activateHandoff('fold-drag');
+      return;
+    }
+    if (state.storySceneIdx === 6 && state.tourPhase >= 0.49 && !state.handoffDone.has('crispr-fire')) {
+      state.tourPhase = 0.49;
+      activateHandoff('crispr-fire');
+      return;
+    }
+  }
 
   if (storyRailFill) {
     const overall = (state.storySceneIdx + Math.min(1, state.tourPhase)) / STORY_SCENES.length;
@@ -3358,9 +3549,21 @@ window.__DNA_APP__ = {
       healthState: sound.lastHealthState,
       handoffsEnabled: state.handoffsEnabled,
       autoPlayOnly: state.autoPlayOnly,
+      handoffId: state.handoffId,
+      handoffStage: state.handoffStage,
+      handoffPlucks: state.handoffPlucks,
       cinema: state.cinema,
       visiblePinCount: state.visiblePinCount,
     };
+  },
+  triggerHandoffAction() {
+    triggerHandoffAction();
+    return this.getInfo();
+  },
+  skipHandoff() {
+    clearHandoff({ repairIfBroken: true, markDone: true });
+    if (!state.playing) renderOnce();
+    return this.getInfo();
   },
 };
 
