@@ -541,6 +541,15 @@ h1 {
 .hud-btn.is-icon-btn .icon-sound-off { display: block; opacity: 0.72; }
 .hud-btn.is-icon-btn.is-sound-on .icon-sound-on { display: block; }
 .hud-btn.is-icon-btn.is-sound-on .icon-sound-off { display: none; }
+.hud-btn.is-icon-btn .icon-share-link { display: block; }
+.hud-btn.is-icon-btn .icon-share-ok { display: none; }
+.hud-btn.is-icon-btn.is-copied {
+  border-color: var(--teal-hi);
+  color: #ccfbf1;
+  background: rgba(20, 184, 166, 0.22);
+}
+.hud-btn.is-icon-btn.is-copied .icon-share-link { display: none; }
+.hud-btn.is-icon-btn.is-copied .icon-share-ok { display: block; }
 
 .stage-module.is-cinema,
 .stage-module:fullscreen {

@@ -71,6 +71,7 @@ const bpInspector = document.getElementById('bp-inspector');
 // Tools
 const xRayBtn = document.getElementById('xray-btn');
 const pinsBtn = document.getElementById('pins-btn');
+const shareBtn = document.getElementById('share-btn');
 const soundBtn = document.getElementById('sound-btn');
 const zoomInBtn = document.getElementById('zoom-in-btn');
 const zoomOutBtn = document.getElementById('zoom-out-btn');
@@ -490,6 +491,76 @@ function updateChainTracker() {
 }
 
 const HANDOFF_DURATION = 7.0;
+let shareResetTimer = 0;
+
+function buildMomentUrl() {
+  const url = new URL(window.location.href);
+  const currentV = url.searchParams.get('v') || '16';
+  const next = new URL(`${url.origin}${url.pathname}`);
+  next.searchParams.set('v', currentV);
+
+  if (PAGE_ROLE === 'lab') {
+    const ch = CHAPTERS[state.chapterIdx];
+    if (ch) next.searchParams.set('mode', ch.id);
+  } else {
+    const sceneNum = state.storySceneIdx + 1;
+    next.searchParams.set('scene', String(sceneNum));
+    if (sceneNum === 7) {
+      const p = state.progress;
+      const stepNum = p < 0.28 ? 1 : p < 0.52 ? 2 : p < 0.74 ? 3 : 4;
+      next.searchParams.set('step', String(stepNum));
+    } else if (
+      (sceneNum === 2 && state.handoffId === 'pack-pluck') ||
+      (sceneNum === 6 && state.handoffId === 'fold-drag')
+    ) {
+      next.searchParams.set('hand', '1');
+    }
+    if (state.storyEdition && state.storyEdition !== '3m') {
+      next.searchParams.set('pace', state.storyEdition);
+    }
+  }
+  if (state.lang === 'zh-TW') {
+    next.searchParams.set('lang', 'zh-TW');
+  }
+  return next.toString();
+}
+
+function syncShareButton(copied = false) {
+  if (!shareBtn) return;
+  const d = t();
+  const label = copied ? d.tools.shareCopied : d.tools.share;
+  shareBtn.classList.toggle('is-copied', copied);
+  shareBtn.title = label;
+  shareBtn.setAttribute('aria-label', label);
+}
+
+function copyMomentLink() {
+  const url = buildMomentUrl();
+  try {
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      navigator.clipboard.writeText(url).catch(() => {});
+    } else {
+      const ta = document.createElement('textarea');
+      ta.value = url;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); } catch (_) {}
+      document.body.removeChild(ta);
+    }
+  } catch (_) {}
+
+  sound.playAnnealFlash();
+  syncShareButton(true);
+  if (shareResetTimer) clearTimeout(shareResetTimer);
+  shareResetTimer = setTimeout(() => {
+    shareResetTimer = 0;
+    syncShareButton(false);
+  }, 1800);
+  return url;
+}
 
 function syncHandoffUI() {
   if (!storyHandoff || !handoffCta || !handoffLabel || !handoffProgress) return;
@@ -519,6 +590,9 @@ function syncHandoffUI() {
   } else if (state.handoffId === 'crispr-fire') {
     tone = 'alert';
     text = h.crisprPrompt;
+  } else if (state.handoffId === 'cured-share') {
+    tone = 'teal';
+    text = state.handoffStage === 2 ? h.shareDone : h.sharePrompt;
   }
   handoffCta.dataset.tone = tone;
   handoffLabel.textContent = text;
@@ -598,6 +672,12 @@ function triggerHandoffAction() {
     updateChainTracker();
     updateCaptionAndScrubber();
     if (!state.playing) renderOnce();
+  } else if (state.handoffId === 'cured-share') {
+    copyMomentLink();
+    state.handoffStage = 2;
+    state.handoffPostTimer = 1.1;
+    syncHandoffUI();
+    if (!state.playing) renderOnce();
   }
 }
 
@@ -626,6 +706,7 @@ function applyLanguage(nextLang, { persist = true } = {}) {
 
   if (xRayBtn) xRayBtn.textContent = d.tools.xray;
   if (pinsBtn) pinsBtn.textContent = d.tools.pins;
+  syncShareButton(false);
   syncSoundButton();
   if (resetCamBtn) resetCamBtn.textContent = d.tools.reset;
   if (gestureHint) gestureHint.textContent = d.gestureHint;
@@ -2418,6 +2499,13 @@ crisprStepBtns.forEach((btn, idx) => {
   });
 });
 
+if (shareBtn) {
+  shareBtn.addEventListener('click', () => {
+    sound.unlock();
+    copyMomentLink();
+  });
+}
+
 if (handoffCta) {
   handoffCta.addEventListener('click', () => {
     sound.unlock();
@@ -2706,6 +2794,11 @@ function stepStoryMode(dt) {
     if (state.storySceneIdx === 6 && state.tourPhase >= 0.49 && !state.handoffDone.has('crispr-fire')) {
       state.tourPhase = 0.49;
       activateHandoff('crispr-fire');
+      return;
+    }
+    if (state.storySceneIdx === 7 && state.tourPhase >= 0.48 && !state.handoffDone.has('cured-share')) {
+      state.tourPhase = 0.48;
+      activateHandoff('cured-share');
       return;
     }
   }
@@ -3567,6 +3660,12 @@ window.__DNA_APP__ = {
     if (!state.playing) renderOnce();
     return this.getInfo();
   },
+  buildMomentUrl() {
+    return buildMomentUrl();
+  },
+  copyMomentLink() {
+    return copyMomentLink();
+  },
 };
 
 // Boot according to dedicated page role: Pure Visual Story (index.html) vs Standalone Sandbox (lab.html)
@@ -3638,6 +3737,8 @@ if (PAGE_ROLE === 'lab') {
       targetPhase = 0.30;
     } else if (deepScene === 5 && handParam === '1') {
       targetPhase = 0.54;
+    } else if (deepScene === 7 && handParam === '1') {
+      targetPhase = 0.44;
     }
     window.__DNA_APP__.startStory(deepScene, targetPhase);
     setPlaying(true);
