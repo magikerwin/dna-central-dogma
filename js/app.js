@@ -2008,7 +2008,7 @@ function renderMutationLab() {
 
   if (focusAaPill) {
     focusAaPill.style.background = fc.hex;
-    focusAaPill.style.color = fc.group === 'nonpolar' ? '#14151a' : '#fff';
+    focusAaPill.style.color = '#14151a';
   }
   if (focusAaCode) focusAaCode.textContent = fc.code;
   if (focusAaProp) {
