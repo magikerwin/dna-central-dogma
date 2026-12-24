@@ -27,15 +27,9 @@ js/app.js           rAF loop, deep-link router, hand-off state machine, touch/pi
 
 ## 2. Five-Pass WebGL2 Cryo-EM & Smooth-SDF Pipeline (`js/gl-renderer.js`)
 
-To render molecular assemblies cleanly on mobile GPUs without importing heavyweight 3D engines or static meshes, `gl-renderer.js` uses pre-allocated `Float32Array` instance buffers and five tightly budgeted passes:
+To render molecular assemblies cleanly on mobile GPUs without importing heavyweight 3D engines or static meshes, `gl-renderer.js` packs pre-allocated `Float32Array` instance buffers (`280 KB` fixed total) into five ordered GPU passes:
 
-| Pass | Primitive / Shader | Purpose | Pre-Allocated Budget |
-| :--- | :--- | :--- | :--- |
-| **Pass 0** | Fullscreen quad | Abyssal Cryo-EM backdrop with aqueous caustic shimmer & thermal tint | 1 draw call |
-| **Pass 1** | Instanced opaque cylinders (`CYL_STRIDE = 12`) | Sugar-phosphate backbones, base rungs, H-bonds, scissors & peptide bonds with subsurface wrap + wet specular | `MAX_CYLS = 3072` |
-| **Pass 2** | Instanced opaque spheres (`SPHERE_STRIDE = 10`) | Nucleotides, phosphate beads, amino acid side chains, transfer orbs | `MAX_SPHERES = 3072` |
-| **Pass 3** | Depth-sorted translucent Fresnel spheres | Optical bokeh, Base `#20` warning halos, pulsing sticky `Val7` patch | `MAX_TRANS = 256` |
-| **Pass 4** | GPU ray-marched smooth-SDF (`smin`) envelope | Organic translucent Cryo-EM enzyme shells (`Topo II`, `Helicase`, `RNA Pol II`, `Ribosome`, `SpCas9`) | `MAX_SDF_LOBES = 24` |
+![Five-pass WebGL2 Cryo-EM and smooth-SDF frame pipeline](assets/diagram_webgl2_pipeline.png)
 
 ### Smooth-SDF Enzyme Cutaway & Exact Depth Occlusion
 - **Organic Multi-Lobe Blending:** Enzyme complexes are described by up to 24 moving spheres (`uLobes[24]`, `uLobeCols[24]`) blended in the fragment shader via polynomial smooth-minimum (`sminColor` with smoothing radius `k = 0.68`).

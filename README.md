@@ -40,13 +40,9 @@ Jump straight into any interactive beat on your phone or laptop—no install, no
 
 ## The Story: Information Loss & The 3-Tier Defense
 
-Aging is not just protective **telomere** end-caps wearing down—inside the helix, mechanical stress and rare copying slips damage the text itself. Inside DNA traces one real blood-gene letter (**Base `#20`** of human `HBB`) across the full hierarchy of biological defense:
+Aging is not just protective **telomere** end-caps wearing down. Inside the helix, mechanical shear and rare copying slips damage the sequence itself. Inside DNA traces one real blood-gene letter (**Base `#20`** of human `HBB`) across the full hierarchy of biological defense:
 
-| Defense Tier | Molecular / Human Mechanism | What It Protects Against |
-| :--- | :--- | :--- |
-| **Tier 1 · Innate Maintenance** | **Topoisomerase II**, **DNA Ligase**, proofreading polymerases | 24/7 cellular repair crew that untangles supercoils and welds thousands of daily strand breaks |
-| **Tier 2 · Lifestyle Resilience** | Sleep, exercise, metabolic health | Keeps innate repair enzymes and protein-cleanup systems running at peak efficiency—but cannot rewrite a hardcoded genetic typo |
-| **Tier 3 · CRISPR Precision** | **`SpCas9` + `sgRNA` + HDR template** | Surgical edit reserved for hardcoded blueprint errors (like `A20T`) that the cell's own machinery treats as original |
+![How cells defend DNA across three tiers](assets/diagram_three_tier_defense.png)
 
 ### 8-Scene Guided Story (`index.html` · 3m / 5m / 7m Editions)
 
@@ -62,9 +58,9 @@ A persistent **`DNA #20 → mRNA → Protein` Live Chain Tracker** updates benea
 
 ## Standalone Biophysical Sandbox (`lab.html`)
 
-Explore all 6 biophysical modes freely, click any of the 36 base pairs to edit the live sequence, or launch a 1-tap experiment:
+Explore all 6 biophysical modes freely, flip any DNA letter in the compact **Focus Codon Live Editor** (`DNA → mRNA → Protein`), or launch a 1-tap experiment:
 
-- **Modes:** `01 Twist` (`ΔLk = ΔTw + Wr`, `Topo II`, 3× pluck break & `Ligase`) · `02 Melt` (`20–98 °C`, `PCR Cycle`) · `03 Copy` (Leading vs. Okazaki Lagging fork) · `04 mRNA` (Verlet `mRNA` tail) · `05 Fold` (α-helix MD + Optical Tweezers) · `06 CRISPR` (Interactive 4-stage surgery + Cinema Mode `⛶`)
+- **Modes:** `Twist` (`ΔLk = ΔTw + Wr`, `Topo II`, 3× pluck break & `Ligase`) · `Melt` (`20–98 °C`, `PCR Cycle`) · `Copy` (Leading vs. Okazaki Lagging fork) · `mRNA` (Verlet `mRNA` tail) · `Fold` (α-helix MD + Optical Tweezers) · `CRISPR` (Interactive 4-stage surgery + Cinema Mode `⛶`)
 - **1-Tap Experiments:** [`⚠ Sickle-Cell Patch`](https://magikerwin.github.io/inside-dna/lab.html?v=22&exp=sickle) · [`🔥 A=T Eye Bubble`](https://magikerwin.github.io/inside-dna/lab.html?v=22&exp=tata) · [`✂ Early STOP Cut`](https://magikerwin.github.io/inside-dna/lab.html?v=22&exp=stop) · [`🧬 Cure Typo (CRISPR)`](https://magikerwin.github.io/inside-dna/lab.html?v=22&exp=crispr)
 
 ---
@@ -77,7 +73,7 @@ Built with **zero dependencies** and **zero build step** to stay smooth at 60 FP
 - **Zero-GC `Float32Array` Solvers:** Parallel-transport Bishop frames, supercoiling, covalent backbone rupture, cooperative thermal melting, Verlet `mRNA` ribbon, and off-lattice 3D protein folding MD.
 - **Procedural Sonic Storytelling:** Zero-asset Web Audio engine mapping molecular health continuously from a pure `1.500×` fifth (`healthy`/`cured`) to a subtle `1.414×` tritone (`mutated`) plus micro-cues and mobile haptics.
 
-Read the full technical breakdown in **[`ARCHITECTURE.md`](ARCHITECTURE.md)**.
+Read the full technical breakdown and pipeline diagram in **[`ARCHITECTURE.md`](ARCHITECTURE.md)**.
 
 ---
 
