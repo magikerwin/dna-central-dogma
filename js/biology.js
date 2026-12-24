@@ -477,7 +477,7 @@ export const CHAPTERS = [
     short: 'CRISPR',
     title: 'CRISPR-Cas9 R-Loop & HDR Surgery',
     kicker: 'GENE EDITING · PAM LOCK & R-LOOP CLEAVAGE',
-    durationSec: 16,
+    durationSec: 22,
     camera: { yaw: -0.18, pitch: 0.12, dist: 21.6, targetY: 0.0 },
     captions: [
       { at: 0.0, text: 'How does SpCas9 find 1 target among billions of bases? It first checks for a 5′-NGG-3′ PAM before spending energy unzipping DNA.' },
@@ -789,7 +789,7 @@ export const STORY_SCENES = [
     preset: 'hemoglobin',
     mutated: true,
     repairAt: 0.84,
-    durationSec: 19.0,
+    durationSec: 28.0,
     startP: 0.0,
     endP: 0.99,
     spot: { startBp: 10, endBp: 22, strength: 0.82 },
@@ -797,8 +797,8 @@ export const STORY_SCENES = [
       {
         at: 0.0,
         level: 1,
-        tag: '1 · KIT & SCAN',
-        text: 'CRISPR brings 3 tools: Cas9 scissors, an RNA guide, and a healthy A patch—first scanning DNA to lock onto tag TGG beside typo #20.',
+        tag: '1 · SCAN',
+        text: 'Step 1 of 4: Cas9 glides along the DNA scanning for a 3-letter TGG address tag right next to typo #20.',
       },
       {
         at: 0.16,

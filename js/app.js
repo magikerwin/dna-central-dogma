@@ -36,6 +36,9 @@ const stageVeil = document.getElementById('stage-veil');
 const veilKicker = document.getElementById('veil-kicker');
 const veilTitle = document.getElementById('veil-title');
 const pinLayer = document.getElementById('pin-layer');
+const crisprStageBanner = document.getElementById('crispr-stage-banner');
+const crisprBannerStep = document.getElementById('crispr-banner-step');
+const crisprBannerDesc = document.getElementById('crispr-banner-desc');
 const crisprPhaseBar = document.getElementById('crispr-phase-bar');
 const crisprStepBtns = Array.from(document.querySelectorAll('[data-crispr-step]'));
 const storyHandoff = document.getElementById('story-handoff');
@@ -230,6 +233,8 @@ const state = {
   handoffPlucks: 0,
   handoffPostTimer: 0,
   handoffDone: new Set(),
+  crisprBannerTimer: 0,
+  crisprStageDwell: 0,
   chapterIdx: 0,
   progress: 0.54,
   tourPhase: 0.0,
@@ -681,6 +686,29 @@ function triggerHandoffAction() {
   }
 }
 
+function showCrisprBanner(stepIdx, { dwell = false, duration = 2.6 } = {}) {
+  if (!crisprStageBanner || !crisprBannerStep || !crisprBannerDesc) return;
+  const list = t().crisprBanners;
+  const b = list && list[stepIdx];
+  if (!b) return;
+  crisprStageBanner.dataset.tone = b.tone || 'gold';
+  crisprBannerStep.textContent = b.step;
+  crisprBannerDesc.textContent = b.desc;
+  crisprStageBanner.classList.add('is-visible');
+  state.crisprBannerTimer = duration;
+  if (dwell) {
+    state.crisprStageDwell = 0.9;
+  }
+}
+
+function hideCrisprBanner() {
+  state.crisprBannerTimer = 0;
+  state.crisprStageDwell = 0;
+  if (crisprStageBanner) {
+    crisprStageBanner.classList.remove('is-visible');
+  }
+}
+
 function applyLanguage(nextLang, { persist = true } = {}) {
   state.lang = nextLang === 'zh-TW' ? 'zh-TW' : 'en';
   if (persist) persistLang(state.lang);
@@ -715,6 +743,9 @@ function applyLanguage(nextLang, { persist = true } = {}) {
     crisprStepBtns.forEach((btn, i) => {
       if (d.crisprSteps[i]) btn.textContent = d.crisprSteps[i];
     });
+  }
+  if (crisprStageBanner && crisprStageBanner.classList.contains('is-visible') && state.lastCrisprStepIdx >= 0) {
+    showCrisprBanner(state.lastCrisprStepIdx, { dwell: false, duration: Math.max(1.2, state.crisprBannerTimer) });
   }
 
   // Story stepper dot tooltips
@@ -1708,6 +1739,8 @@ function applyStorySceneSetup(targetIdx) {
 
 function enterStoryScene(nextSceneIdx, instant = false, { autoAdvance = false } = {}) {
   clearHandoff({ repairIfBroken: true });
+  hideCrisprBanner();
+  state.lastCrisprStepIdx = -1;
   state.handoffDone.clear();
   const targetIdx = (nextSceneIdx + STORY_SCENES.length) % STORY_SCENES.length;
   const sc = STORY_SCENES[targetIdx];
@@ -2776,6 +2809,11 @@ function stepStoryMode(dt) {
     return;
   }
 
+  if (state.crisprStageDwell > 0) {
+    state.crisprStageDwell = Math.max(0, state.crisprStageDwell - dt);
+    return;
+  }
+
   const sc = STORY_SCENES[state.storySceneIdx];
   const ch = CHAPTERS[sc.chapterIdx];
   const ed = STORY_EDITIONS[state.storyEdition] || STORY_EDITIONS['3m'];
@@ -3011,12 +3049,30 @@ function renderFrame(dt) {
     if (isCrispr) {
       const stepIdx = tel.crisprPhase === 'hdr' ? 3 : tel.crisprPhase === 'cut' ? 2 : tel.crisprPhase === 'zip' ? 1 : 0;
       if (stepIdx !== state.lastCrisprStepIdx) {
+        const prevStep = state.lastCrisprStepIdx;
         state.lastCrisprStepIdx = stepIdx;
         for (let i = 0; i < crisprStepBtns.length; i++) {
           crisprStepBtns[i].classList.toggle('is-active', i === stepIdx);
           crisprStepBtns[i].classList.toggle('is-done', i < stepIdx);
         }
+        const shouldDwell =
+          state.autoTour &&
+          state.storySceneIdx === 6 &&
+          prevStep >= 0 &&
+          stepIdx > prevStep &&
+          state.playing &&
+          !state.suppressCaptionSwap;
+        showCrisprBanner(stepIdx, { dwell: shouldDwell });
       }
+      if (state.crisprBannerTimer > 0) {
+        state.crisprBannerTimer = Math.max(0, state.crisprBannerTimer - dt);
+        if (state.crisprBannerTimer <= 0 && crisprStageBanner) {
+          crisprStageBanner.classList.remove('is-visible');
+        }
+      }
+    } else if (state.lastCrisprStepIdx !== -1 || state.crisprBannerTimer > 0) {
+      state.lastCrisprStepIdx = -1;
+      hideCrisprBanner();
     }
   }
 
@@ -3635,6 +3691,8 @@ window.__DNA_APP__ = {
       ligaseFlash: sim.duplex.ligaseFlash,
       crisprPhase: sim.telemetry?.crisprPhase || '',
       crisprCutGap: sim.telemetry?.crisprCutGap ?? 0,
+      crisprStageIdx: state.lastCrisprStepIdx,
+      crisprBannerVisible: Boolean(crisprStageBanner && crisprStageBanner.classList.contains('is-visible')),
       deltaG: sim.folder.deltaG,
       rg: sim.folder.rg,
       stickyPatch: sim.folder.stickyPatch,

@@ -97,6 +97,12 @@ export const TRANSLATIONS = {
     },
     gestureHint: 'Drag to rotate · Pinch to zoom',
     crisprSteps: ['1. SCAN', '2. MATCH', '3. SNIP', '4. PASTE'],
+    crisprBanners: [
+      { step: 'STEP 1/4 · SCAN', desc: 'Finding the TGG address tag beside typo #20', tone: 'gold' },
+      { step: 'STEP 2/4 · MATCH', desc: 'RNA guide checks all 14 letters one by one', tone: 'violet' },
+      { step: 'STEP 3/4 · SNIP', desc: 'Twin blades cut both DNA rails open', tone: 'alert' },
+      { step: 'STEP 4/4 · PASTE', desc: 'Healthy A patch glides in & welds shut', tone: 'teal' },
+    ],
     handoff: {
       pluckPrompt: (n) => `⚡ Pluck DNA to Stress (${n}/3)`,
       ligasePrompt: '🧬 Snap! Tap to Seal (Ligase)',
@@ -511,8 +517,8 @@ export const TRANSLATIONS = {
           {
             at: 0.0,
             level: 1,
-            tag: '1 · KIT & SCAN',
-            text: 'CRISPR brings 3 tools: Cas9 scissors, an RNA guide, and a healthy A patch—first scanning DNA to lock onto tag TGG beside typo #20.',
+            tag: '1 · SCAN',
+            text: 'Step 1 of 4: Cas9 glides along the DNA scanning for a 3-letter TGG address tag right next to typo #20.',
           },
           {
             at: 0.16,
@@ -738,6 +744,12 @@ export const TRANSLATIONS = {
     },
     gestureHint: '拖曳旋轉 · 雙指縮放',
     crisprSteps: ['1. 掃描', '2. 配對', '3. 剪斷', '4. 貼上'],
+    crisprBanners: [
+      { step: '第 1/4 步 · 掃描', desc: '沿著 DNA 尋找錯字 #20 旁的 TGG 門牌', tone: 'gold' },
+      { step: '第 2/4 步 · 配對', desc: '紫色 RNA 導引鏈逐字核對 14 個字母', tone: 'violet' },
+      { step: '第 3/4 步 · 剪斷', desc: '雙剪刀同步切開兩側 DNA 骨架', tone: 'alert' },
+      { step: '第 4/4 步 · 貼上', desc: '翠綠健康 A 補丁滑入並無縫焊合', tone: 'teal' },
+    ],
     handoff: {
       pluckPrompt: (n) => `⚡ 撥動 DNA 感受張力 (${n}/3)`,
       ligasePrompt: '🧬 斷裂了！點此以連接酶縫合',
@@ -1149,8 +1161,8 @@ export const TRANSLATIONS = {
           {
             at: 0.0,
             level: 1,
-            tag: '1 · 三件組與掃描',
-            text: 'CRISPR 帶著三件組（剪刀、RNA 導引帶、左側健康模板）登場——先掃描鎖定錯字 #20 旁的標籤 TGG。',
+            tag: '1 · 掃描',
+            text: '第 1 步（共 4 步）：Cas9 先沿著 DNA 掃描，鎖定錯字 #20 旁的 3 字母 TGG 地址標籤。',
           },
           {
             at: 0.16,
