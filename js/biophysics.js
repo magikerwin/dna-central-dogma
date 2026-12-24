@@ -9,7 +9,7 @@
  *     patch detection, and optical tweezer pulling.
  */
 
-import { BASE_META, translateCodingSequence } from './biology.js?v=13';
+import { BASE_META, translateCodingSequence } from './biology.js?v=14';
 
 export const DUPLEX_N = 36;
 export const PROTEIN_MAX = 12;
@@ -50,6 +50,7 @@ export class DuplexPhysics {
     this.writhe = 0.0;
     this.braidAmount = 0.0;
     this.topoTimer = 0.0; // >0 while Topoisomerase II clamp is actively relaxing DNA
+    this.topoStoryStage = 0.0; // phase-driven Story Topo II progress in [0, 1]
 
     // Thermodynamic melting / PCR state
     this.tempC = 37.0;
@@ -95,6 +96,8 @@ export class DuplexPhysics {
 
     // Scratch vectors
     this._lastSeq = '';
+    this._spinPhase = 0.0;
+    this._theta = new Float32Array(n);
     this._tmpPrevT = new Float32Array(3);
     this._tmpCurT = new Float32Array(3);
     this._tmpAxis = new Float32Array(3);
@@ -221,6 +224,7 @@ export class DuplexPhysics {
   settleInstant(time = 1.2) {
     this.sigma = this.targetSigma;
     this.sigmaVel = 0;
+    this._spinPhase = 0.0;
     this.tempC = this.targetTempC;
     this.uWave.fill(0);
     this.vWave.fill(0);
@@ -263,8 +267,8 @@ export class DuplexPhysics {
       this.topoTimer = Math.max(0, this.topoTimer - clampedDt);
       this.targetSigma = 0.0;
     }
-    const sigStiff = this.topoTimer > 0 ? 52.0 : 34.0;
-    const sigDamp = this.topoTimer > 0 ? 9.5 : 8.2;
+    const sigStiff = this.topoTimer > 0 ? 52.0 : (this.topoStoryStage > 0 ? 26.0 : 34.0);
+    const sigDamp = this.topoTimer > 0 ? 9.5 : (this.topoStoryStage > 0 ? 9.0 : 8.2);
     const sigAcc = sigStiff * (this.targetSigma - this.sigma) - sigDamp * this.sigmaVel;
     this.sigmaVel += sigAcc * clampedDt;
     this.sigma = clamp(this.sigma + this.sigmaVel * clampedDt, -0.15, 0.17);
@@ -384,7 +388,7 @@ export class DuplexPhysics {
       if (prevOpen >= 0.36 && nextOpen < 0.36) {
         this.annealFlash[i] = 1.0;
       } else {
-        this.annealFlash[i] = Math.max(0, this.annealFlash[i] - clampedDt * 2.3);
+        this.annealFlash[i] = Math.max(0, this.annealFlash[i] - clampedDt * 1.1);
       }
 
       if (nextOpen < 0.42) intact += this._hBondCounts[i];
@@ -511,22 +515,38 @@ export class DuplexPhysics {
       this.binormal[o + 2] = this._tmpCurT[0] * this.normal[o + 1] - this._tmpCurT[1] * this.normal[o];
     }
 
-    // 7. Compute antiparallel B-DNA backbone positions (142° minor groove + twist + melting radial opening)
+    // 7. Compute antiparallel B-DNA backbone positions (142° minor groove + cumulative C1-smooth twist + eye bubble)
     const baseTwist = (34.3 * Math.PI) / 180;
     const extraTwistPerBp = (this.deltaTw * 2 * Math.PI) / Math.max(1, N - 1);
     const minorGroove = (142 * Math.PI) / 180;
-    const spin = time * 0.22;
+
+    // Smoothly turn face-on when melted so the eye bubble reads cleanly without spinning past the camera
+    const meltHold = smoothstep(0.08, 0.30, this.meltedFraction);
+    const wrapAngle = Math.atan2(Math.sin(this._spinPhase), Math.cos(this._spinPhase));
+    const spinRate = lerp(0.14, -wrapAngle * 1.8, meltHold);
+    this._spinPhase += spinRate * clampedDt;
+    const spin = this._spinPhase + Math.sin(time * 0.45) * 0.07 * meltHold;
+
+    // Cumulative twist integration prevents sawtooth zig-zag kinks at bubble edges
+    this._theta[0] = 0.0;
+    for (let i = 1; i < N; i++) {
+      const opAvg = 0.5 * (this.open[i - 1] + this.open[i]);
+      const stepTwist = baseTwist * (1.0 - 0.68 * Math.min(1.0, opAvg * 0.72)) + extraTwistPerBp;
+      this._theta[i] = this._theta[i - 1] + stepTwist;
+    }
+    const midTheta = 0.5 * (this._theta[Math.floor((N - 1) / 2)] + this._theta[Math.ceil((N - 1) / 2)]);
+    const baseRad = lerp(1.48, 1.08, this.braidAmount);
 
     for (let i = 0; i < N; i++) {
       const o = i * 3;
       const op = this.open[i];
-      const unwind = clamp(op * 0.36, 0, 0.72);
-      const theta = i * (baseTwist * (1 - unwind * 0.52) + extraTwistPerBp) + spin;
-      const rad = lerp(1.48, 1.08, this.braidAmount) + op * 0.96;
-      const jitter = op > 0.2 ? Math.sin(time * (7.5 + (i % 4) * 1.3) + i * 1.9) * 0.08 * op : 0;
+      const theta = (this._theta[i] - midTheta) + spin;
+      const sepAngle = lerp(minorGroove, Math.PI, smoothstep(0.15, 0.85, op));
+      const rad = baseRad + op * 0.64;
+      const jitter = op > 0.2 ? Math.sin(time * (5.2 + (i % 4) * 1.1) + i * 1.7) * 0.045 * op : 0;
 
       const cA = Math.cos(theta), sA = Math.sin(theta);
-      const cB = Math.cos(theta + minorGroove), sB = Math.sin(theta + minorGroove);
+      const cB = Math.cos(theta + sepAngle), sB = Math.sin(theta + sepAngle);
 
       this.strandA[o] = this.center[o] + (this.normal[o] * cA + this.binormal[o] * sA) * (rad + jitter);
       this.strandA[o + 1] = this.center[o + 1] + (this.normal[o + 1] * cA + this.binormal[o + 1] * sA) * (rad + jitter);

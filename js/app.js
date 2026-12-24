@@ -1,10 +1,10 @@
 /**
- * app.js — Interactive DNA-SIM / DNA-LAB v12 controller:
+ * app.js — Interactive DNA-SIM / DNA-LAB v14 controller:
  *   - Shared zero-duplication engine powering both Pure Visual Story (index.html)
  *     and Standalone Minimalist DNA Sandbox (lab.html)
  *   - English default + Traditional Chinese toggle, 3m / 5m / 7m Story Editions
  *   - 8-scene 3-Act guided visual story with Persistent 3-Node Live Chain Tracker
- *     (DNA #20 -> mRNA -> Protein), Cryo-EM Act/Scene interstitials & camera glides
+ *     (DNA #20 -> mRNA -> Protein), phase-locked Topo II & smooth SVG elbow pointers
  *   - Procedural Web Audio soundscape (default ON) + haptics, depth parallax & macro follow
  *   - Projected collision-free 3D landmark pins & Fullscreen Cinema Mode
  *   - Native 2-finger pinch-to-zoom + Optical Tweezers + live CRISPR HDR Repair
@@ -19,11 +19,11 @@ import {
   STORY_SCENES,
   analyzeMutations,
   translateCodingSequence,
-} from './biology.js?v=13';
-import { MolecularRenderer } from './gl-renderer.js?v=13';
-import { DnaSimulation } from './dna-sim.js?v=13';
-import { MolecularSoundscape } from './soundscape.js?v=13';
-import { detectInitialLang, getLangDict, persistLang } from './i18n.js?v=13';
+} from './biology.js?v=14';
+import { MolecularRenderer } from './gl-renderer.js?v=14';
+import { DnaSimulation } from './dna-sim.js?v=14';
+import { MolecularSoundscape } from './soundscape.js?v=14';
+import { detectInitialLang, getLangDict, persistLang } from './i18n.js?v=14';
 
 const PAGE_ROLE = document.body.dataset.page === 'lab' ? 'lab' : 'story';
 const MIN_CAM_DIST = 7.2;
@@ -361,10 +361,10 @@ function syncCrossPageLinks() {
   document.querySelectorAll('[data-nav-target]').forEach((el) => {
     const target = el.dataset.navTarget;
     if (target === 'lab') {
-      el.setAttribute('href', `lab.html?v=13${langQ}`);
+      el.setAttribute('href', `lab.html?v=14${langQ}`);
       if (el.dataset.navLabel === 'short' && d.navOpenLab) el.textContent = d.navOpenLab;
     } else if (target === 'story') {
-      el.setAttribute('href', `index.html?v=13${langQ}`);
+      el.setAttribute('href', `index.html?v=14${langQ}`);
       if (el.dataset.navLabel === 'short' && d.navBackStory) el.textContent = d.navBackStory;
     }
   });
@@ -407,10 +407,10 @@ function updateChainTracker() {
       dnaState = 'warn';
     }
   } else if (idx === 4) {
-    // Scene 5: The Typo Enters the Message
+    // Scene 5: The Typo Enters the Message (synced to polBp crossing Base #20 at 0.51)
     dnaText = c.dnaBug;
     dnaState = 'bug';
-    if (ph >= 0.44) {
+    if (ph >= 0.51) {
       mrnaText = c.mrnaBug;
       mrnaState = 'bug';
     } else {
@@ -603,17 +603,30 @@ function applyLanguage(nextLang, { persist = true } = {}) {
   renderOnce();
 }
 
-function measureViewport() {
-  const rect = viewportWrap.getBoundingClientRect();
-  state.cssW = Math.max(1, rect.width);
-  state.cssH = Math.max(1, rect.height);
-  renderer.resize(state.cssW, state.cssH);
+const pinMotion = new Map();
+
+function resetPinSmoothing() {
+  pinMotion.clear();
 }
 
-const ro = new ResizeObserver(() => measureViewport());
+function measureViewport(rerenderIfPaused = false) {
+  const rect = viewportWrap.getBoundingClientRect();
+  const nextW = Math.max(1, rect.width);
+  const nextH = Math.max(1, rect.height);
+  const changed = Math.abs(nextW - state.cssW) > 0.5 || Math.abs(nextH - state.cssH) > 0.5;
+  state.cssW = nextW;
+  state.cssH = nextH;
+  renderer.resize(state.cssW, state.cssH);
+  if (changed) {
+    resetPinSmoothing();
+    if (rerenderIfPaused && !state.playing) renderOnce();
+  }
+}
+
+const ro = new ResizeObserver(() => measureViewport(true));
 ro.observe(viewportWrap);
-window.addEventListener('resize', measureViewport, { passive: true });
-measureViewport();
+window.addEventListener('resize', () => measureViewport(true), { passive: true });
+measureViewport(false);
 
 const io = new IntersectionObserver(
   (entries) => {
@@ -885,16 +898,17 @@ function setCinema(val) {
     cinemaBtn.setAttribute('aria-pressed', state.cinema ? 'true' : 'false');
     cinemaBtn.textContent = state.cinema ? '✕' : '⛶';
   }
-  window.setTimeout(() => measureViewport(), 40);
+  measureViewport();
+  resetPinSmoothing();
+  if (!state.playing) renderOnce();
+  window.setTimeout(() => {
+    measureViewport();
+    if (!state.playing) renderOnce();
+  }, 40);
 }
 
 const pinProj = { x: 0, y: 0, depth: 0, visible: false };
 const pinUsedSlots = [];
-const pinMotion = new Map();
-
-function resetPinSmoothing() {
-  pinMotion.clear();
-}
 
 function resolvePinLabel(lm) {
   const d = t();
@@ -904,6 +918,9 @@ function resolvePinLabel(lm) {
       case 'codon7':
         return sp.codon7;
       case 'coil-form':
+        if (state.storySceneIdx === 1 && state.tourPhase >= 0.84 && Math.abs(sim.duplex.writhe) < 0.06) {
+          return sp.coilReady || sp.coilHelix;
+        }
         return Math.abs(sim.duplex.writhe) > 0.12 ? sp.coilLoop : sp.coilHelix;
       case 'topo':
         return sp.topo;
@@ -926,7 +943,12 @@ function resolvePinLabel(lm) {
       case 'slip-typo':
         return sp.slipTypo;
       case 'hybrid':
-        return state.storySceneIdx === 4 ? sp.hybridTypo : sp.hybridCopy;
+        if (state.storySceneIdx === 4) {
+          const st = lm.meta?.typoStage;
+          if (st === 'approaching') return sp.hybridApproaching || sp.hybridCopy;
+          if (st === 'copying') return sp.hybridTypo;
+        }
+        return sp.hybridCopy;
       case 'mrna-typo':
         return sp.mrnaTypo;
       case 'mrna':
@@ -1003,6 +1025,13 @@ function resolvePinLabel(lm) {
   }
 }
 
+function smooth01(e0, e1, x) {
+  const span = e1 - e0;
+  if (Math.abs(span) < 1e-6) return x >= e1 ? 1 : 0;
+  const t = clamp((x - e0) / span, 0, 1);
+  return t * t * (3 - 2 * t);
+}
+
 function updatePins(dt = 0.016) {
   if (!pinPool.length) return;
   if (!state.showPins) {
@@ -1021,7 +1050,7 @@ function updatePins(dt = 0.016) {
   const lms = sim.landmarks;
   pinUsedSlots.length = 0;
   let slot = 0;
-  const smoothAlpha = 1 - Math.exp(-10.0 * Math.max(dt, 0.016));
+  const pillAlpha = 1 - Math.exp(-6.5 * Math.max(dt, 0.016));
   const halfW = state.cssW * 0.5;
   const edgePad = 8;
   const minLead = state.cssW < 480 ? 20 : 34;
@@ -1063,7 +1092,6 @@ function updatePins(dt = 0.016) {
     const pillW = node.measuredW;
     const roomLeft = ax - edgePad;
     const roomRight = state.cssW - ax - edgePad;
-    const minNeeded = pillW + 14;
 
     // 2. Smart side selection: keep outer-rim anchors on their outer side (never flip inward across molecule!)
     let pm = pinMotion.get(lm.id);
@@ -1076,57 +1104,66 @@ function updatePins(dt = 0.016) {
       desiredSide = 'left';
     }
 
-    if (!pm) {
-      pm = { ly: clamp(ay, 20, maxY), side: desiredSide };
-      pinMotion.set(lm.id, pm);
-    } else {
-      const targetLy = clamp(ay, 20, maxY);
-      pm.ly += (targetLy - pm.ly) * smoothAlpha;
-      if (pm.side === 'left' && nearLeftWall && roomRight > roomLeft + 32) {
-        pm.side = 'right';
-      } else if (pm.side === 'right' && nearRightWall && roomLeft > roomRight + 32) {
-        pm.side = 'left';
-      } else if (lm.side && pm.side !== lm.side) {
+    let side = desiredSide;
+    if (pm) {
+      side = pm.side;
+      if (side === 'left' && nearLeftWall && roomRight > roomLeft + 32) {
+        side = 'right';
+      } else if (side === 'right' && nearRightWall && roomLeft > roomRight + 32) {
+        side = 'left';
+      } else if (lm.side && side !== lm.side) {
         if ((lm.side === 'left' && !nearLeftWall) || (lm.side === 'right' && !nearRightWall)) {
-          pm.side = lm.side;
+          side = lm.side;
         }
       }
     }
 
-    const placeLeft = pm.side === 'left';
+    const placeLeft = side === 'left';
 
-    // 3. Dock pill cleanly outside the 3D molecule silhouette into dark negative space
-    let pillLeft;
-    let tightElbowY = 0;
+    // 3. Target pill box outside the 3D molecule silhouette with continuous smoothstep tight-margin ramp
+    const maxPillLeft = Math.max(edgePad, state.cssW - pillW - edgePad);
+    let targetLeft;
+    let tightness;
     if (placeLeft) {
       let targetRight = ax - minLead;
       if (ax <= halfW + 26) {
         targetRight = Math.min(targetRight, halfW - centerClear);
       }
-      if (ax - edgePad < pillW + 10) {
-        // Tight outer margin: dock pill flush left and angle elbow cleanly below/above the anchor!
-        pillLeft = edgePad;
-        tightElbowY = ay > state.cssH * 0.52 ? -30 : 30;
-      } else {
-        pillLeft = clamp(targetRight - pillW, edgePad, Math.max(edgePad, Math.min(ax - 10 - pillW, state.cssW - pillW - edgePad)));
-      }
+      targetLeft = clamp(targetRight - pillW, edgePad, Math.max(edgePad, Math.min(ax - 10 - pillW, maxPillLeft)));
+      tightness = smooth01(pillW + 24, pillW + 4, ax - edgePad);
     } else {
-      let targetLeft = ax + minLead;
+      let targetL = ax + minLead;
       if (ax >= halfW - 26) {
-        targetLeft = Math.max(targetLeft, halfW + centerClear);
+        targetL = Math.max(targetL, halfW + centerClear);
       }
-      if (state.cssW - ax - edgePad < pillW + 10) {
-        pillLeft = Math.max(edgePad, state.cssW - pillW - edgePad);
-        tightElbowY = ay > state.cssH * 0.52 ? -30 : 30;
-      } else {
-        pillLeft = clamp(targetLeft, Math.min(state.cssW - pillW - edgePad, Math.max(edgePad, ax + 10)), Math.max(edgePad, state.cssW - pillW - edgePad));
-      }
+      targetLeft = clamp(targetL, Math.min(maxPillLeft, Math.max(edgePad, ax + 10)), maxPillLeft);
+      tightness = smooth01(pillW + 24, pillW + 4, state.cssW - ax - edgePad);
     }
+
+    // Sticky vertical escape direction with wide hysteresis (0.40..0.60) prevents sign flip-flopping!
+    const yNorm = ay / Math.max(1, state.cssH);
+    let tightDir = pm ? pm.tightDir : (yNorm > 0.5 ? -1 : 1);
+    if (yNorm > 0.60) tightDir = -1;
+    else if (yNorm < 0.40) tightDir = 1;
+
+    const targetLy = clamp(ay + tightDir * 30 * tightness, 20, maxY);
+
+    if (!pm) {
+      pm = { lx: targetLeft, ly: targetLy, side, tightDir };
+      pinMotion.set(lm.id, pm);
+    } else {
+      pm.side = side;
+      pm.tightDir = tightDir;
+      pm.lx += (targetLeft - pm.lx) * pillAlpha;
+      pm.ly += (targetLy - pm.ly) * pillAlpha;
+    }
+
+    const pillLeft = clamp(pm.lx, edgePad, maxPillLeft);
     const pillRight = pillLeft + pillW;
     const attachX = placeLeft ? pillRight : pillLeft;
 
     // 4. Smooth vertical collision avoidance ONLY on the pill (NEVER detaches the anchor dot!)
-    let ly = clamp(pm.ly + tightElbowY, 20, maxY);
+    let ly = clamp(pm.ly, 20, maxY);
     for (let u = 0; u < pinUsedSlots.length; u++) {
       const prev = pinUsedSlots[u];
       const xOverlap = !(pillRight + 8 < prev.left || pillLeft - 8 > prev.right);
@@ -1275,6 +1312,7 @@ function applyChapterImmediate(idx, resetProgress = true) {
 
   state.tourPhase = 0.0;
   state.tourTopoFired = false;
+  sim.duplex.topoStoryStage = 0.0;
   state.selectedBp = -1;
   sim.folder.clearGrab();
   if (bpInspector) bpInspector.classList.remove('is-visible');
@@ -1344,6 +1382,7 @@ function applyStorySceneSetup(targetIdx) {
   state.storyRepairFired = false;
   state.tourPhase = 0.0;
   state.tourTopoFired = false;
+  sim.duplex.topoStoryStage = 0.0;
   state.presetId = sc.preset;
   sim.duplex.breakBp = -1;
   sim.duplex.breakGap = 0.0;
@@ -1934,6 +1973,10 @@ document.addEventListener('fullscreenchange', () => {
   const fsActive = Boolean(document.fullscreenElement);
   if (!fsActive && state.cinema) {
     setCinema(false);
+  } else {
+    measureViewport(true);
+    resetPinSmoothing();
+    if (!state.playing) renderOnce();
   }
 });
 
@@ -2386,6 +2429,40 @@ window.addEventListener('keydown', (e) => {
   }
 });
 
+// ── Phase-locked Story Choreography Helpers (shared identically by stepStoryMode & startStory) ──
+function evalScene2(ph) {
+  let sigma = 0.0;
+  let topoStage = 0.0;
+  if (ph < 0.44) {
+    sigma = 0.155 * smooth01(0.0, 0.32, ph);
+    topoStage = 0.0;
+  } else if (ph < 0.56) {
+    sigma = 0.155 - 0.020 * ((ph - 0.44) / 0.12);
+    topoStage = 0.01 + 0.39 * ((ph - 0.44) / 0.12);
+  } else if (ph < 0.80) {
+    sigma = 0.135 * (1.0 - smooth01(0.56, 0.80, ph));
+    topoStage = 0.40 + 0.45 * ((ph - 0.56) / 0.24);
+  } else if (ph < 0.90) {
+    sigma = 0.0;
+    topoStage = 0.85 + 0.15 * ((ph - 0.80) / 0.10);
+  } else {
+    sigma = 0.0;
+    topoStage = 0.0;
+  }
+  return { sigma, topoStage };
+}
+
+function evalScene3Temp(ph) {
+  if (ph < 0.22) {
+    return 37 + (73 - 37) * (ph / 0.22);
+  } else if (ph < 0.58) {
+    return 73;
+  } else if (ph < 0.84) {
+    return 73 - (73 - 48) * ((ph - 0.58) / 0.26);
+  }
+  return 48;
+}
+
 // ── 3-Act Guided Visual Story Choreography (8 Scenes · 3m / 5m / 7m Editions) ──
 function stepStoryMode(dt) {
   if (state.transitionTimer) return;
@@ -2401,36 +2478,26 @@ function stepStoryMode(dt) {
 
   if (state.storySceneIdx === 0 && sc.straightIntro && ch.id === 'supercoil') {
     // Scene 1 (Meet DNA): keep calm straight B-DNA while highlighting Word #7 (G-A-G)
+    sim.duplex.topoStoryStage = 0.0;
     sim.duplex.setTargetSigma(0.0);
     setSigmaUI(0.0);
   } else if (state.storySceneIdx === 1 && ch.id === 'supercoil') {
-    // Scene 2 (Pack): wind up into plectoneme loops, then Topo II relieves tension
-    if (state.tourPhase < 0.56) {
-      const targetS = 0.14 * Math.sin((state.tourPhase / 0.56) * Math.PI * 0.5);
-      sim.duplex.setTargetSigma(targetS);
-      setSigmaUI(targetS);
-    } else if (!state.tourTopoFired) {
+    // Scene 2 (Pack): wind tight -> hold -> Topo II clamps & opens gate -> smooth unwind -> emerald reseal
+    const { sigma, topoStage } = evalScene2(state.tourPhase);
+    sim.duplex.setTargetSigma(sigma);
+    sim.duplex.topoStoryStage = topoStage;
+    setSigmaUI(sigma);
+    if (state.tourPhase >= 0.44 && !state.tourTopoFired) {
       state.tourTopoFired = true;
-      sim.duplex.triggerTopoisomerase();
       sound.playTopoRelax();
-      setSigmaUI(0.0);
     }
   } else if (state.storySceneIdx === 2 && ch.id === 'melt') {
-    // Scene 3 (Zipper): heat weak 2-bond A=T core open while 3-bond G≡C clamps stay locked
+    // Scene 3 (Zipper): warm -> hold HBB TATA eye bubble -> cool at SNAP SHUT (0.58) for cyan flashes
     if (sim.duplex.pcrCycling) {
       sim.duplex.pcrCycling = false;
       setPcrUI(false);
     }
-    let targetT = 37;
-    if (state.tourPhase < 0.28) {
-      targetT = 37 + (73 - 37) * (state.tourPhase / 0.28);
-    } else if (state.tourPhase < 0.56) {
-      targetT = 73;
-    } else if (state.tourPhase < 0.76) {
-      targetT = 73 + (93 - 73) * ((state.tourPhase - 0.56) / 0.20);
-    } else {
-      targetT = 93 - (93 - 50) * (Math.min(1, state.tourPhase) - 0.76) / 0.24;
-    }
+    const targetT = evalScene3Temp(state.tourPhase);
     sim.duplex.setTargetTemp(targetT);
     setTempUI(sim.duplex.tempC);
   } else if (typeof sc.startP === 'number' && typeof sc.endP === 'number') {
@@ -2829,6 +2896,7 @@ window.__DNA_APP__ = {
     state.spotStrength = 0.0;
     state.simTime = time;
     applyChapterImmediate(0, false);
+    sim.duplex.topoStoryStage = 0.0;
     sim.duplex.setTargetSigma(sigma);
     sim.duplex.topoTimer = topoActive ? 1.0 : 0.0;
     if (topoActive) {
@@ -2854,6 +2922,7 @@ window.__DNA_APP__ = {
     state.simTime = time;
     if (presetId) this.setPreset(presetId);
     applyChapterImmediate(1, false);
+    sim.duplex.topoStoryStage = 0.0;
     sim.duplex.pcrCycling = false;
     sim.duplex.setTargetTemp(tempC);
     sim.duplex.settleInstant(time);
@@ -2927,23 +2996,14 @@ window.__DNA_APP__ = {
       sim.duplex.settleInstant(state.simTime);
       setSigmaUI(0.0);
     } else if (idx === 1 && ch.id === 'supercoil') {
-      if (ph < 0.56) {
-        const s = 0.14 * Math.sin((ph / 0.56) * Math.PI * 0.5);
-        sim.duplex.setTargetSigma(s);
-        sim.duplex.settleInstant(state.simTime);
-        setSigmaUI(s);
-      } else {
-        state.tourTopoFired = true;
-        sim.duplex.sigma = 0.095;
-        sim.duplex.topoTimer = 1.0;
-        setSigmaUI(0.0);
-      }
+      const { sigma, topoStage } = evalScene2(ph);
+      state.tourTopoFired = ph >= 0.44;
+      sim.duplex.setTargetSigma(sigma);
+      sim.duplex.settleInstant(state.simTime);
+      sim.duplex.topoStoryStage = topoStage;
+      setSigmaUI(sigma);
     } else if (idx === 2 && ch.id === 'melt') {
-      let targetT = 37;
-      if (ph < 0.28) targetT = 37 + (73 - 37) * (ph / 0.28);
-      else if (ph < 0.56) targetT = 73;
-      else if (ph < 0.76) targetT = 73 + (93 - 73) * ((ph - 0.56) / 0.20);
-      else targetT = 93 - (93 - 50) * ((ph - 0.76) / 0.24);
+      const targetT = evalScene3Temp(ph);
       sim.duplex.pcrCycling = false;
       sim.duplex.setTargetTemp(targetT);
       sim.duplex.settleInstant(state.simTime);
@@ -3213,6 +3273,8 @@ window.__DNA_APP__ = {
       cylinders: renderer.cylCount,
       trans: renderer.transCount,
       sdfLobes: renderer.sdfCount,
+      topoStoryStage: sim.duplex.topoStoryStage,
+      codingSeq: state.codingSeq,
       sigma: sim.duplex.sigma,
       deltaLk: sim.duplex.deltaLk,
       deltaTw: sim.duplex.deltaTw,

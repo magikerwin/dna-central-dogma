@@ -8,8 +8,8 @@
  *   06 · crispr     — SpCas9 PAM lock, 14-nt sgRNA R-loop, dual cleavage & HDR repair
  */
 
-import { BASE_META, computeGcPercent, findCrisprTarget, translateCodingSequence } from './biology.js?v=13';
-import { DUPLEX_N, DuplexPhysics, ProteinFolder, WormChainRibbon } from './biophysics.js?v=13';
+import { BASE_META, computeGcPercent, findCrisprTarget, translateCodingSequence } from './biology.js?v=14';
+import { DUPLEX_N, DuplexPhysics, ProteinFolder, WormChainRibbon } from './biophysics.js?v=14';
 
 const HELIX_RISE = 0.44;
 const HELIX_TWIST = (34.3 * Math.PI) / 180;
@@ -297,12 +297,13 @@ function addSdfRnaPolymerase(r, cx, cy, cz, time) {
   r.addSphere(cx + 0.12, cy + 0.04, cz + 0.22, 0.13 + b * 0.4, 0.36, 0.98, 0.86, 0.1, 1.45);
 }
 
-function addSdfTopoisomerase(r, cx, cy, cz, time) {
-  const pulse = Math.sin(time * 5.0) * 0.08;
-  r.addSdfLobe(cx - 1.45, cy, cz + 0.25, 1.15 + pulse, COL_TOPO[0], COL_TOPO[1], COL_TOPO[2]);
-  r.addSdfLobe(cx + 1.45, cy, cz - 0.25, 1.15 + pulse, COL_TOPO[0], COL_TOPO[1], COL_TOPO[2]);
-  r.addSdfLobe(cx, cy + 1.15, cz, 0.98, 0.18, 0.88, 0.84);
-  r.addSdfLobe(cx, cy - 1.15, cz, 0.98, 0.18, 0.88, 0.84);
+function addSdfTopoisomerase(r, cx, cy, cz, time, scale = 1.0) {
+  const s = Math.max(0.15, Math.min(1.1, scale));
+  const pulse = Math.sin(time * 5.0) * 0.08 * s;
+  r.addSdfLobe(cx - 1.45, cy, cz + 0.25, 1.15 * s + pulse, COL_TOPO[0], COL_TOPO[1], COL_TOPO[2]);
+  r.addSdfLobe(cx + 1.45, cy, cz - 0.25, 1.15 * s + pulse, COL_TOPO[0], COL_TOPO[1], COL_TOPO[2]);
+  r.addSdfLobe(cx, cy + 1.15, cz, 0.98 * s, 0.18, 0.88, 0.84);
+  r.addSdfLobe(cx, cy - 1.15, cz, 0.98 * s, 0.18, 0.88, 0.84);
 }
 
 function addSdfRibosome(r, cx, cy, cz, time) {
@@ -566,46 +567,80 @@ export class DnaSimulation {
       r.addSphere(mx, my, mz, 0.48 + (1 - dp.ligaseFlash) * 0.32, 0.20, 0.96, 0.76, 0.18, 1.1, 0.36 * dp.ligaseFlash);
     }
 
-    // Summon Smooth-SDF Cryo-EM Topoisomerase II clamp during relaxation pulse
-    if (dp.topoTimer > 0.02) {
-      addSdfTopoisomerase(r, 0, 0, 0, time);
-      r.setSdfCutaway(0, 0, 0, 2.05 * xRayBlend, xRayBlend > 0.02);
+    // Phase-driven Cryo-EM Topoisomerase II clamp (Story Mode) or timed pulse (Lab Mode)
+    const storyTopo = dp.topoStoryStage || 0;
+    const labTopo = dp.topoTimer > 0.02 ? Math.min(1, dp.topoTimer / 0.35) : 0;
+    const topoPresence = storyTopo > 0.005
+      ? smoothstep(0.0, 0.14, storyTopo) * (1.0 - smoothstep(0.84, 1.0, storyTopo))
+      : labTopo;
+
+    if (topoPresence > 0.04) {
+      addSdfTopoisomerase(r, 0, 0, 0, time, 0.45 + 0.55 * topoPresence);
+      r.setSdfCutaway(0, 0, 0, 2.05 * xRayBlend * topoPresence, xRayBlend > 0.02);
+
+      if (storyTopo > 0.08 && storyTopo < 0.45) {
+        // Clamping & transient gate opening: pulsing golden-amber gate-snip spark
+        const gp = 0.85 + 0.30 * Math.sin(time * 9.5);
+        r.addSphere(0.0, 0.05, 0.35, 0.20 * gp, 1.0, 0.80, 0.18, 0.08, 1.65);
+        r.addSphere(0.0, 0.05, 0.35, 0.56 * gp, 1.0, 0.76, 0.16, 0.16, 1.10, 0.30 * topoPresence);
+      } else if (storyTopo >= 0.45 && storyTopo < 0.80) {
+        // Active untwisting: swirling cyan-teal tension-release sparks orbiting center
+        for (let q = 0; q < 6; q++) {
+          const qa = time * 4.2 + (q * Math.PI * 2) / 6;
+          const qr = 1.05 + 0.22 * Math.sin(time * 3.0 + q);
+          r.addSphere(
+            Math.cos(qa) * qr,
+            Math.sin(qa * 2.0) * 0.45,
+            Math.sin(qa) * qr,
+            0.095, 0.22, 0.90, 1.0, 0.10, 1.55
+          );
+        }
+      } else if (storyTopo >= 0.80 && storyTopo < 0.98) {
+        // Resealing flat: radiant emerald resealing halo around center
+        const rp = 0.90 + 0.18 * Math.sin(time * 6.0);
+        r.addSphere(0.0, 0.0, 0.0, 0.68 * rp, 0.16, 0.98, 0.70, 0.16, 1.18, 0.34 * topoPresence);
+      }
+    } else if (mode === 'supercoil' && Math.abs(dp.writhe) > 0.14) {
+      // Subtle warm-amber coiled-tension halo around plectoneme apex while packed tight
+      const aO = 17 * 3;
+      const ap = 0.88 + 0.18 * Math.sin(time * 4.8);
+      r.addSphere(
+        dp.center[aO],
+        dp.center[aO + 1],
+        dp.center[aO + 2],
+        0.72 * ap, 1.0, 0.72, 0.22, 0.16, 0.92, 0.18
+      );
     }
 
     const gcPct = computeGcPercent(data.coding);
     const activeBp = dp.breakBp >= 0 ? dp.breakBp : (selectedBp >= 0 ? selectedBp : Math.floor(N * 0.5));
     let maxOpen = 0;
-    let bestOpenIdx = 17;
     let annealPeak = 0;
     for (let i = 0; i < N; i++) {
       const oi = dp.open[i];
-      if (oi > maxOpen) {
-        maxOpen = oi;
-        bestOpenIdx = i;
-      }
+      if (oi > maxOpen) maxOpen = oi;
       if (dp.annealFlash[i] > annealPeak) annealPeak = dp.annealFlash[i];
     }
 
-    // Helper: pick full (x, y, z) of whichever strand (A or B) is further right or left
-    const pickStrandPt = (bpIdx, wantRight) => {
+    // Helper: steady midpoint of both strands at bpIdx (zero spin swing!)
+    const midBpPt = (bpIdx) => {
       const o = bpIdx * 3;
-      const useA = wantRight ? dp.strandA[o] >= dp.strandB[o] : dp.strandA[o] <= dp.strandB[o];
-      const arr = useA ? dp.strandA : dp.strandB;
-      return [arr[o], arr[o + 1], arr[o + 2]];
+      return [
+        (dp.strandA[o] + dp.strandB[o]) * 0.5,
+        (dp.strandA[o + 1] + dp.strandB[o + 1]) * 0.5,
+        (dp.strandA[o + 2] + dp.strandB[o + 2]) * 0.5,
+      ];
     };
 
     if (mode === 'supercoil') {
       const isCodeIntro = Boolean(spotlight && spotlight.highlightBp === 19 && Math.abs(dp.writhe) < 0.06);
-      const cO = 19 * 3;
-      const cMidX = (dp.strandA[cO] + dp.strandB[cO]) * 0.5;
-      const cMidY = (dp.strandA[cO + 1] + dp.strandB[cO + 1]) * 0.5;
-      const cMidZ = (dp.strandA[cO + 2] + dp.strandB[cO + 2]) * 0.5;
+      const cMid = midBpPt(19);
       if (isCodeIntro) {
         const pulse = 0.85 + 0.25 * Math.sin(time * 4.5);
-        r.addSphere(cMidX, cMidY, cMidZ, 0.58 * pulse, 0.22, 0.82, 0.98, 0.16, 0.85, 0.22);
+        r.addSphere(cMid[0], cMid[1], cMid[2], 0.58 * pulse, 0.22, 0.82, 0.98, 0.16, 0.85, 0.22);
       }
       if (dp.breakBp < 0) {
-        const coilPt = pickStrandPt(14, true);
+        const coilPt = midBpPt(14);
         this.landmarks.push({
           id: 'coil-form',
           label: Math.abs(dp.writhe) > 0.12
@@ -618,17 +653,17 @@ export class DnaSimulation {
           side: 'right',
         });
       }
-      const grPt = pickStrandPt(9, false);
+      const grPt = midBpPt(9);
       this.landmarks.push(
-        dp.topoTimer > 0.05
-          ? { id: 'topo', label: 'Topo II Gate', x: -0.78, y: 0.0, z: 0.0, tone: 'teal', side: 'left' }
+        topoPresence > 0.06
+          ? { id: 'topo', label: 'Topo II Gate', x: -1.22, y: 0.15, z: 0.05, tone: 'teal', side: 'left' }
           : isCodeIntro
             ? {
                 id: 'codon7',
                 label: 'Word #7 · G-A-G (Glu)',
-                x: cMidX,
-                y: cMidY,
-                z: cMidZ,
+                x: cMid[0],
+                y: cMid[1],
+                z: cMid[2],
                 tone: 'gold',
                 side: 'left',
               }
@@ -649,7 +684,7 @@ export class DnaSimulation {
           ? 'Mechanical Shear Break (DSB)'
           : dp.ligaseFlash > 0.1
             ? 'DNA Ligase Sealing Break'
-            : dp.topoTimer > 0.02
+            : topoPresence > 0.06
               ? 'Topoisomerase II Relaxing'
               : 'Topological B-DNA',
         detail: dp.breakBp >= 0
@@ -663,19 +698,39 @@ export class DnaSimulation {
         crisprPhase: 'scan',
       };
     } else {
+      // Static midpoint of the longest contiguous A/T run (zero noisy rung hopping!)
+      let bestStart = 12;
+      let bestLen = 0;
+      let curStart = -1;
+      let curLen = 0;
+      for (let i = 0; i < N; i++) {
+        const ch = data.coding[i];
+        if (ch === 'A' || ch === 'T') {
+          if (curStart < 0) curStart = i;
+          curLen++;
+          if (curLen > bestLen) {
+            bestLen = curLen;
+            bestStart = curStart;
+          }
+        } else {
+          curStart = -1;
+          curLen = 0;
+        }
+      }
+      const atCenterBp = bestLen > 0 ? Math.floor(bestStart + (bestLen - 1) * 0.5) : 17;
       if (maxOpen > 0.35 && dp.breakBp < 0) {
-        const bubblePt = pickStrandPt(bestOpenIdx, true);
+        const ao = atCenterBp * 3;
         this.landmarks.push({
           id: 'at-bubble',
           label: 'A=T Bubble (2 H-Bonds)',
-          x: bubblePt[0],
-          y: bubblePt[1],
-          z: bubblePt[2],
+          x: dp.strandA[ao],
+          y: dp.strandA[ao + 1],
+          z: dp.strandA[ao + 2],
           tone: 'alert',
           side: 'right',
         });
       }
-      const gcPt = pickStrandPt(5, false);
+      const gcPt = midBpPt(5);
       this.landmarks.push({
         id: 'gc-clamp',
         label: 'G≡C Clamp (3 H-Bonds)',
@@ -1378,6 +1433,17 @@ export class DnaSimulation {
     r.setSdfCutaway(duplexX + 0.45, polY - 0.12, 0.18, 2.38 * xRayBlend, xRayBlend > 0.02);
 
     const hybPt = hybridAnchor || [duplexX + 0.15, polY - 0.15, 0.2];
+    const hasHb = Boolean(spotlight && spotlight.highlightBp >= 0 && spotlight.highlightBp < N);
+    const hb = hasHb ? spotlight.highlightBp : -1;
+    const typoStage = !hasHb
+      ? 'none'
+      : polBp < hb - 1.2
+        ? 'approaching'
+        : polBp <= hb + 1.8
+          ? 'copying'
+          : 'copied';
+    const hybTone = typoStage === 'approaching' ? 'gold' : typoStage === 'copying' ? 'alert' : 'cyan';
+
     if (mrnaTypoPos) {
       this.landmarks.push({
         id: 'mrna-typo',
@@ -1394,8 +1460,9 @@ export class DnaSimulation {
         x: hybPt[0],
         y: hybPt[1],
         z: hybPt[2],
-        tone: 'cyan',
+        tone: hybTone,
         side: 'right',
+        meta: { typoStage },
       });
     } else {
       this.landmarks.push({
@@ -1404,8 +1471,9 @@ export class DnaSimulation {
         x: hybPt[0],
         y: hybPt[1],
         z: hybPt[2],
-        tone: 'cyan',
+        tone: hybTone,
         side: 'left',
+        meta: { typoStage },
       });
       if (mrnaPts.length > 6) {
         const tp = mrnaPts[Math.min(mrnaPts.length - 1, Math.max(2, Math.floor(mrnaPts.length * 0.35)))];
