@@ -1,5 +1,5 @@
 /**
- * app.js — Interactive DNA-SIM / DNA-LAB v14 controller:
+ * app.js — Interactive DNA-SIM / DNA-LAB v15 controller:
  *   - Shared zero-duplication engine powering both Pure Visual Story (index.html)
  *     and Standalone Minimalist DNA Sandbox (lab.html)
  *   - English default + Traditional Chinese toggle, 3m / 5m / 7m Story Editions
@@ -19,11 +19,11 @@ import {
   STORY_SCENES,
   analyzeMutations,
   translateCodingSequence,
-} from './biology.js?v=14';
-import { MolecularRenderer } from './gl-renderer.js?v=14';
-import { DnaSimulation } from './dna-sim.js?v=14';
-import { MolecularSoundscape } from './soundscape.js?v=14';
-import { detectInitialLang, getLangDict, persistLang } from './i18n.js?v=14';
+} from './biology.js?v=15';
+import { MolecularRenderer } from './gl-renderer.js?v=15';
+import { DnaSimulation } from './dna-sim.js?v=15';
+import { MolecularSoundscape } from './soundscape.js?v=15';
+import { detectInitialLang, getLangDict, persistLang } from './i18n.js?v=15';
 
 const PAGE_ROLE = document.body.dataset.page === 'lab' ? 'lab' : 'story';
 const MIN_CAM_DIST = 7.2;
@@ -361,10 +361,10 @@ function syncCrossPageLinks() {
   document.querySelectorAll('[data-nav-target]').forEach((el) => {
     const target = el.dataset.navTarget;
     if (target === 'lab') {
-      el.setAttribute('href', `lab.html?v=14${langQ}`);
+      el.setAttribute('href', `lab.html?v=15${langQ}`);
       if (el.dataset.navLabel === 'short' && d.navOpenLab) el.textContent = d.navOpenLab;
     } else if (target === 'story') {
-      el.setAttribute('href', `index.html?v=14${langQ}`);
+      el.setAttribute('href', `index.html?v=15${langQ}`);
       if (el.dataset.navLabel === 'short' && d.navBackStory) el.textContent = d.navBackStory;
     }
   });
@@ -962,14 +962,22 @@ function resolvePinLabel(lm) {
         return sp.helix;
       case 'decode':
         return sp.decode;
+      case 'pam-scan':
+        return sp.pamScan || lm.label;
+      case 'hdr-standby':
+        return sp.hdrStandby || lm.label;
       case 'pam':
         return sp.pam;
       case 'rloop':
-        return sp.rloop;
+        return lm.meta?.verified ? (sp.rloopLocked || sp.rloop) : sp.rloop;
       case 'dsb':
         return sp.dsb;
+      case 'crispr-typo':
+        return sp.crisprTypo || lm.label;
       case 'hdr':
-        return sp.hdr;
+        return lm.meta?.sealed ? (sp.hdrSealed || sp.hdr) : sp.hdr;
+      case 'crispr-healed':
+        return sp.crisprHealed || lm.label;
       default:
         return lm.label;
     }
@@ -1012,14 +1020,22 @@ function resolvePinLabel(lm) {
       return lp.helix;
     case 'decode':
       return lp.decode;
+    case 'pam-scan':
+      return lp.pamScan || lm.label;
+    case 'hdr-standby':
+      return lp.hdrStandby || lm.label;
     case 'pam':
       return lm.meta?.pamFound ? lp.pam(lm.meta.pamSeq) : lp.pamMissing;
     case 'rloop':
       return lp.rloop;
     case 'dsb':
       return lp.dsb;
+    case 'crispr-typo':
+      return lp.crisprTypo || lm.label;
     case 'hdr':
       return lp.hdr;
+    case 'crispr-healed':
+      return lp.crisprHealed || lm.label;
     default:
       return lm.label;
   }
@@ -2203,15 +2219,15 @@ quickExpBtns.forEach((btn) => {
   btn.addEventListener('click', () => runQuickExp(btn.dataset.quickExp, true));
 });
 
-const CRISPR_STEP_PROGRESS = [0.30, 0.62, 0.88];
+const CRISPR_STEP_PROGRESS = [0.12, 0.38, 0.62, 0.88];
 crisprStepBtns.forEach((btn, idx) => {
   btn.addEventListener('click', () => {
-    const pTarget = CRISPR_STEP_PROGRESS[idx] ?? 0.30;
+    const pTarget = CRISPR_STEP_PROGRESS[idx] ?? 0.12;
     if (state.autoTour && state.storySceneIdx === 6) {
       const sc = STORY_SCENES[6];
       state.tourPhase = clamp((pTarget - sc.startP) / Math.max(0.01, sc.endP - sc.startP), 0, 1);
       state.progress = pTarget;
-      if (idx === 2) {
+      if (idx === 3) {
         state.storyRepairFired = true;
         state.codingSeq = SEQUENCE_PRESETS[sc.preset].coding;
         renderMutationLab();
@@ -2559,7 +2575,7 @@ function renderFrame(dt) {
     : state.targetY;
   const macroZoomFactor =
     state.playing && !state.userOrbited && !state.macroBypass
-      ? (ch.id === 'crispr' && state.progress >= 0.54 && state.progress <= 0.8) ||
+      ? (ch.id === 'crispr' && state.progress >= 0.50 && state.progress <= 0.90) ||
         (ch.id === 'transcribe' && state.progress >= 0.35 && state.progress <= 0.65)
         ? 0.9
         : 1.0
@@ -2676,7 +2692,7 @@ function renderFrame(dt) {
       crisprPhaseBar.classList.toggle('is-visible', isCrispr);
     }
     if (isCrispr) {
-      const stepIdx = tel.crisprPhase === 'hdr' ? 2 : tel.crisprPhase === 'cut' ? 1 : 0;
+      const stepIdx = tel.crisprPhase === 'hdr' ? 3 : tel.crisprPhase === 'cut' ? 2 : tel.crisprPhase === 'zip' ? 1 : 0;
       if (stepIdx !== state.lastCrisprStepIdx) {
         state.lastCrisprStepIdx = stepIdx;
         for (let i = 0; i < crisprStepBtns.length; i++) {
@@ -3288,6 +3304,8 @@ window.__DNA_APP__ = {
       breakBp: sim.duplex.breakBp,
       breakGap: sim.duplex.breakGap,
       ligaseFlash: sim.duplex.ligaseFlash,
+      crisprPhase: sim.telemetry?.crisprPhase || '',
+      crisprCutGap: sim.telemetry?.crisprCutGap ?? 0,
       deltaG: sim.folder.deltaG,
       rg: sim.folder.rg,
       stickyPatch: sim.folder.stickyPatch,

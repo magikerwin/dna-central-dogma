@@ -3,7 +3,7 @@
 > Zero-dependency WebGL2 visual story & standalone biophysical DNA sandbox running at 60 FPS on phones and laptops.  
 > **8-Scene 3-Act Story** · **Live `DNA #20 → mRNA → Protein` Chain Tracker** · **3m / 5m / 7m Editions** · **English default & 繁體中文**
 >
-> 🚀 **[Watch Visual Story](https://magikerwin.github.io/dna-central-dogma/?v=14)** (`3m` · **[5m](https://magikerwin.github.io/dna-central-dogma/?v=14&pace=5m)** · **[7m](https://magikerwin.github.io/dna-central-dogma/?v=14&pace=7m)**) · 🧪 **[Open DNA Sandbox](https://magikerwin.github.io/dna-central-dogma/lab.html?v=14)** · **[繁體中文版](https://magikerwin.github.io/dna-central-dogma/?v=14&lang=zh-TW)**
+> 🚀 **[Watch Visual Story](https://magikerwin.github.io/dna-central-dogma/?v=15)** (`3m` · **[5m](https://magikerwin.github.io/dna-central-dogma/?v=15&pace=5m)** · **[7m](https://magikerwin.github.io/dna-central-dogma/?v=15&pace=7m)**) · 🧪 **[Open DNA Sandbox](https://magikerwin.github.io/dna-central-dogma/lab.html?v=15)** · **[繁體中文版](https://magikerwin.github.io/dna-central-dogma/?v=15&lang=zh-TW)**
 
 ![Inside DNA Guided 3D Visual Story](assets/web_demo.webp)
 
@@ -16,10 +16,10 @@
 | ![Mechanical Break](assets/gallery_snap.jpg) | ![TATA Thermal Bubble](assets/gallery_melt.jpg) |
 | **3× rapid plucks** snap both covalent backbones past ~1.5 nN; tap **Repair Break** for DNA Ligase | **2-bond A=T** opens first at 73°C while **3-bond G≡C** edges stay locked |
 
-| Sickle-Cell 1-Letter Protein Fold | CRISPR 3-Step Visual Surgery |
+| Sickle-Cell 1-Letter Protein Fold | CRISPR 4-Stage Visual Surgery |
 | :---: | :---: |
 | ![Sickle-Cell Fold](assets/gallery_fold.jpg) | ![CRISPR Dual Snip](assets/gallery_crispr.jpg) |
-| **A20T** swaps water-loving `Glu` for oily `Val`, exposing a pulsing sticky patch | **1. Tag (Gold)** → **2. Wide Dual Snip (Vermilion)** → **3. Emerald Repair Patch** |
+| **A20T** swaps water-loving `Glu` for oily `Val`, exposing a pulsing sticky patch | **1. Scan (Gold)** → **2. Match (Violet)** → **3. Snip (Vermilion)** → **4. Paste (Emerald)** |
 
 ---
 
@@ -35,14 +35,14 @@ Follow one single blood-gene letter (**Base #20**) from healthy code to copying 
 | **Act II · 1-Letter Bug** | **4. Slip** | Replication fork copies both strands—until a rare copying slip flips **#20 `A → T`** live! | `DNA #20 · A→T !` → `mRNA · …` → `Protein · …` |
 | | **5. Message** | RNA Pol II copies typo `#20` onto sky-blue `mRNA` (`GAG → GUG`) | `DNA #20 · T !` → `mRNA · GUG !` → `Protein · …` |
 | | **6. Fold** | Ribosome translates `GUG` into oily `Val7`, exposing the sickle-cell sticky patch | `DNA #20 · T !` → `mRNA · GUG !` → `Protein · Val ⚠` |
-| **Act III · The Cure** | **7. CRISPR** | SpCas9 locks golden tag `TGG`, snips both rails, and pastes emerald repair (`T → A`) | `DNA #20 · A ✓` → `mRNA · …` → `Protein · …` |
+| **Act III · The Cure** | **7. CRISPR** | 3-tool kit scans `TGG`, verifies 14/14 guide bases, snaps both rails, and streams emerald `A` repair (`T → A`) | `DNA #20 · A ✓` → `mRNA · …` → `Protein · …` |
 | | **8. Cured** | Ripple cure back at the Ribosome: sticky patch vanishes and the α-helix folds cleanly | `DNA #20 · A ✓` → `mRNA · GAG ✓` → `Protein · Glu ✓` |
 
 ---
 
 ## Standalone Interactive Sandbox (`lab.html`)
 
-Dedicated biophysical workbench sharing the exact same zero-dependency WebGL2 engine—supports direct deep links like [`lab.html?exp=sickle`](https://magikerwin.github.io/dna-central-dogma/lab.html?v=14&exp=sickle) or [`lab.html?mode=crispr`](https://magikerwin.github.io/dna-central-dogma/lab.html?v=14&mode=crispr):
+Dedicated biophysical workbench sharing the exact same zero-dependency WebGL2 engine—supports direct deep links like [`lab.html?exp=sickle`](https://magikerwin.github.io/dna-central-dogma/lab.html?v=15&exp=sickle) or [`lab.html?mode=crispr`](https://magikerwin.github.io/dna-central-dogma/lab.html?v=15&mode=crispr):
 
 | Mode | Key Visual & Physics Controls |
 | :--- | :--- |
@@ -51,7 +51,7 @@ Dedicated biophysical workbench sharing the exact same zero-dependency WebGL2 en
 | **03 · Copy** | Smooth Leading vs. Okazaki Lagging fork, `X-Ray` cutaway, live `Pol I` & `Ligase` |
 | **04 · mRNA** | Self-closing transcription bubble, continuous Verlet `mRNA` tail, Base #20 highlight |
 | **05 · Fold** | L-shaped `tRNA`s (`A → P → E`), right-handed α-helix MD, `Pull Fold` & Optical Tweezers |
-| **06 · CRISPR** | Clickable **`1. TAG` → `2. SNIP` → `3. PASTE`** bar, `HDR Repair WT`, Fullscreen Cinema (`⛶`) |
+| **06 · CRISPR** | Clickable **`1. SCAN` → `2. MATCH` → `3. SNIP` → `4. PASTE`** bar, `HDR Repair WT`, Fullscreen Cinema (`⛶`) |
 
 **1-Tap Sandbox Demos:** `⚠ Sickle-Cell Patch` · `🔥 A=T Eye Bubble` · `✂ Early STOP Cut` · `🧬 Cure Typo (CRISPR)`
 

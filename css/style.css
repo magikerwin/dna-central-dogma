@@ -366,6 +366,7 @@ h1 {
 .eq-verm  { color: #ff8b6a; }
 .eq-amber { color: #fbbf24; }
 .eq-teal  { color: #2dd4bf; }
+.eq-violet { color: #e879f9; }
 
 /* ── Molded Putty Chapter Selector ── */
 
@@ -711,6 +712,10 @@ h1 {
 .pin-svg-group[data-tone="alert"] .pin-anchor-ring { fill: rgba(241, 77, 36, 0.32); stroke: rgba(249, 115, 22, 0.9); }
 .pin-svg-group[data-tone="alert"] .pin-anchor-dot { fill: #ffedd5; stroke: #f14d24; }
 
+.pin-svg-group[data-tone="violet"] .pin-elbow { stroke: rgba(232, 121, 249, 0.88); }
+.pin-svg-group[data-tone="violet"] .pin-anchor-ring { fill: rgba(192, 132, 252, 0.28); stroke: rgba(232, 121, 249, 0.84); }
+.pin-svg-group[data-tone="violet"] .pin-anchor-dot { fill: #fae8ff; stroke: #c026d3; }
+
 .pin-pill {
   padding: 2.5px 7px;
   border-radius: 6px;
@@ -728,6 +733,7 @@ h1 {
 .pin-callout[data-tone="teal"] .pin-pill { border-color: rgba(45, 212, 191, 0.54); color: #ccfbf1; }
 .pin-callout[data-tone="gold"] .pin-pill { border-color: rgba(250, 204, 21, 0.56); color: #fef3c7; }
 .pin-callout[data-tone="alert"] .pin-pill { border-color: rgba(249, 115, 22, 0.68); color: #ffedd5; background: rgba(24, 10, 12, 0.92); }
+.pin-callout[data-tone="violet"] .pin-pill { border-color: rgba(232, 121, 249, 0.58); color: #fae8ff; }
 
 .gesture-hint {
   position: absolute;
@@ -792,6 +798,12 @@ h1 {
   background: rgba(234, 179, 8, 0.24);
   border-color: rgba(234, 179, 8, 0.72);
   color: #fef08a;
+}
+
+.crispr-step-pill.is-active[data-tone="violet"] {
+  background: rgba(192, 132, 252, 0.24);
+  border-color: rgba(232, 121, 249, 0.78);
+  color: #fae8ff;
 }
 
 .crispr-step-pill.is-active[data-tone="alert"] {
@@ -1787,8 +1799,8 @@ h2 {
   .bp-inspector { bottom: 9px; left: 9px; font-size: 9.5px; }
   .gesture-hint { right: 9px; bottom: 8px; font-size: 8.4px; padding: 3px 7px; }
   .crispr-phase-bar.is-visible ~ .gesture-hint { display: none; }
-  .crispr-phase-bar { left: 50%; transform: translateX(-50%); bottom: 8px; padding: 2.5px 5px; gap: 3px; }
-  .crispr-step-pill { font-size: 8.5px; padding: 2px 6px; }
+  .crispr-phase-bar { left: 50%; transform: translateX(-50%); bottom: 8px; padding: 2.5px 4.5px; gap: 2.5px; max-width: calc(100% - 12px); }
+  .crispr-step-pill { font-size: 8.2px; padding: 2px 5px; }
 
   .stage-caption { padding: 9px 11px; align-items: flex-start; gap: 8px; }
   .stage-caption.is-story-caption { gap: 7px; padding: 8px 11px 9px; }
