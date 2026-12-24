@@ -1588,7 +1588,7 @@ h1 {
 }
 
 .focus-col.is-aa {
-  flex: 1 1 0;
+  flex: 0 1 220px;
 }
 
 .focus-col-label {
@@ -1612,7 +1612,7 @@ h1 {
 .focus-base-row {
   display: flex;
   align-items: flex-start;
-  gap: 7px;
+  gap: 8px;
 }
 
 .focus-base-slot {
@@ -1647,11 +1647,11 @@ h1 {
 .focus-base-btn[data-base="C"] { background: var(--base-C); }
 
 .focus-base-btn.is-hint {
-  box-shadow: 0 0 0 2.5px var(--card), 0 0 0 4.5px var(--accent);
+  box-shadow: 0 0 0 1.8px var(--bg), 0 0 0 3.5px var(--accent);
 }
 
 .focus-base-btn.is-mutated {
-  box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--obsidian);
+  box-shadow: 0 0 0 1.8px var(--bg), 0 0 0 3.5px var(--obsidian);
 }
 
 .focus-base-pos {
@@ -1875,10 +1875,11 @@ h1 {
   .focus-title { font-size: 9.6px; }
   .mut-badge { font-size: 8.6px; padding: 2.5px 6px; }
   .focus-equation { gap: 5px; }
+  .focus-col.is-aa { flex: 1 1 0; }
   .focus-col-label { font-size: 8.2px; }
   .focus-arrow { font-size: 11px; padding-top: 12px; }
-  .focus-base-row { gap: 4px; }
-  .focus-base-btn { width: 36px; height: 38px; border-radius: 9px; font-size: 15px; }
+  .focus-base-row { gap: 6px; }
+  .focus-base-btn { width: 35px; height: 37px; border-radius: 9px; font-size: 15px; }
   .focus-base-pos { font-size: 8.2px; }
   .focus-rna-chip { height: 38px; padding: 0 7px; font-size: 12px; letter-spacing: 0.06em; border-radius: 9px; }
   .focus-aa-pill { min-height: 38px; padding: 4px 8px; border-radius: 9px; }
