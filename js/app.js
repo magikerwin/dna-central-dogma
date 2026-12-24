@@ -1,5 +1,5 @@
 /**
- * app.js — Interactive DNA-SIM / DNA-LAB v18 controller:
+ * app.js — Interactive DNA-SIM / DNA-LAB v19 controller:
  *   - Shared zero-duplication engine powering both Pure Visual Story (index.html)
  *     and Standalone Minimalist DNA Sandbox (lab.html)
  *   - English default + Traditional Chinese toggle, 3m / 5m / 7m Story Editions
@@ -19,11 +19,11 @@ import {
   STORY_SCENES,
   analyzeMutations,
   translateCodingSequence,
-} from './biology.js?v=18';
-import { MolecularRenderer } from './gl-renderer.js?v=18';
-import { DnaSimulation } from './dna-sim.js?v=18';
-import { MolecularSoundscape } from './soundscape.js?v=18';
-import { detectInitialLang, getLangDict, persistLang } from './i18n.js?v=18';
+} from './biology.js?v=19';
+import { MolecularRenderer } from './gl-renderer.js?v=19';
+import { DnaSimulation } from './dna-sim.js?v=19';
+import { MolecularSoundscape } from './soundscape.js?v=19';
+import { detectInitialLang, getLangDict, persistLang } from './i18n.js?v=19';
 
 const PAGE_ROLE = document.body.dataset.page === 'lab' ? 'lab' : 'story';
 const MIN_CAM_DIST = 7.2;
@@ -383,10 +383,10 @@ function syncCrossPageLinks() {
   document.querySelectorAll('[data-nav-target]').forEach((el) => {
     const target = el.dataset.navTarget;
     if (target === 'lab') {
-      el.setAttribute('href', `lab.html?v=18${langQ}`);
+      el.setAttribute('href', `lab.html?v=19${langQ}`);
       if (el.dataset.navLabel === 'short' && d.navOpenLab) el.textContent = d.navOpenLab;
     } else if (target === 'story') {
-      el.setAttribute('href', `index.html?v=18${langQ}`);
+      el.setAttribute('href', `index.html?v=19${langQ}`);
       if (el.dataset.navLabel === 'short' && d.navBackStory) el.textContent = d.navBackStory;
     }
   });
@@ -500,7 +500,7 @@ let shareResetTimer = 0;
 
 function buildMomentUrl() {
   const url = new URL(window.location.href);
-  const currentV = url.searchParams.get('v') || '18';
+  const currentV = url.searchParams.get('v') || '19';
   const next = new URL(`${url.origin}${url.pathname}`);
   next.searchParams.set('v', currentV);
 

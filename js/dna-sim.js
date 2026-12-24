@@ -8,8 +8,8 @@
  *   06 · crispr     — SpCas9 PAM lock, 14-nt sgRNA R-loop, dual cleavage & HDR repair
  */
 
-import { BASE_META, computeGcPercent, findCrisprTarget, translateCodingSequence } from './biology.js?v=18';
-import { DUPLEX_N, DuplexPhysics, ProteinFolder, WormChainRibbon } from './biophysics.js?v=18';
+import { BASE_META, computeGcPercent, findCrisprTarget, translateCodingSequence } from './biology.js?v=19';
+import { DUPLEX_N, DuplexPhysics, ProteinFolder, WormChainRibbon } from './biophysics.js?v=19';
 
 const HELIX_RISE = 0.44;
 const HELIX_TWIST = (34.3 * Math.PI) / 180;
@@ -1814,7 +1814,7 @@ export class DnaSimulation {
     const scissorIn = target.pamFound ? smoothstep(0.50, 0.57, p) : 0.0;
     const scissorOut = target.pamFound ? smoothstep(0.66, 0.72, p) : 0.0;
     const scissorApproach = scissorIn * (1.0 - scissorOut);
-    const cutP = target.pamFound ? smoothstep(0.53, 0.63, p) : 0.0;
+    const cutP = target.pamFound ? smoothstep(0.52, 0.61, p) : 0.0;
     const hdrAppear = target.pamFound ? smoothstep(0.73, 0.78, p) : 0.0;
     const hdrDock = target.pamFound ? smoothstep(0.74, 0.83, p) : 0.0;
     const hdrCopy = target.pamFound ? smoothstep(0.82, 0.90, p) : 0.0;
