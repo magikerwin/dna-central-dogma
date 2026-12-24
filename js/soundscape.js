@@ -22,6 +22,8 @@ export class MolecularSoundscape {
     this.droneOscB = null;
     this.lastBaseMs = 0;
     this.lastAnnealMs = 0;
+    this.lastGuideMs = 0;
+    this.lastHealthState = 'healthy';
   }
 
   _ensureContext() {
@@ -133,7 +135,8 @@ export class MolecularSoundscape {
     return this.setEnabled(!this.enabled, { chime: true });
   }
 
-  updateContinuous({ playing = true, sigma = 0, tempNorm = 0.2, mode = 'supercoil' } = {}) {
+  updateContinuous({ playing = true, sigma = 0, tempNorm = 0.2, mode = 'supercoil', healthState = 'healthy', stickyPatch = false } = {}) {
+    this.lastHealthState = healthState;
     if (!this.ctx || !this.droneGain || !this.droneFilter || !this.droneOscA || !this.droneOscB) return;
     const now = this.ctx.currentTime;
     if (!this.enabled || !playing) {
@@ -143,9 +146,11 @@ export class MolecularSoundscape {
     const tension = Math.min(1, Math.abs(sigma) / 0.14);
     const heat = mode === 'melt' ? tempNorm : tempNorm * 0.35;
     const baseHz = 55.0 + tension * 11.0 + heat * 8.0;
+    const ratio = healthState === 'mutated' ? 1.414 : healthState === 'warn' ? 1.46 : 1.5;
+    const throb = healthState === 'mutated' && stickyPatch ? Math.sin(now * Math.PI * 4.4) * 32 : 0;
     this.droneOscA.frequency.setTargetAtTime(baseHz, now, 0.15);
-    this.droneOscB.frequency.setTargetAtTime(baseHz * 1.5, now, 0.15);
-    this.droneFilter.frequency.setTargetAtTime(160 + tension * 160 + heat * 240, now, 0.15);
+    this.droneOscB.frequency.setTargetAtTime(baseHz * ratio, now, 0.22);
+    this.droneFilter.frequency.setTargetAtTime(Math.max(90, 160 + tension * 160 + heat * 240 + throb), now, 0.15);
     this.droneGain.gain.setTargetAtTime(0.022 + tension * 0.008 + heat * 0.008, now, 0.20);
   }
 
@@ -157,6 +162,29 @@ export class MolecularSoundscape {
     const f = BASE_FREQS[baseChar] || 440.0;
     this._tone(f, { type: 'sine', gain: 0.052, attack: 0.006, decay: 0.18 });
     this._tone(f * 2.0, { type: 'sine', gain: 0.014, attack: 0.005, decay: 0.11 });
+  }
+
+  playSlipGlitch() {
+    if (!this.enabled) return;
+    this._tone(523.25, { type: 'triangle', gain: 0.055, attack: 0.004, decay: 0.22, endFreq: 466.16 });
+    this._tone(293.66, { type: 'triangle', gain: 0.046, attack: 0.006, decay: 0.24, delay: 0.02, endFreq: 277.18 });
+    this._vibrate([12, 24, 14]);
+  }
+
+  playGuideTick(idx = 0) {
+    if (!this.enabled) return;
+    const nowMs = performance.now();
+    if (nowMs - this.lastGuideMs < 65) return;
+    this.lastGuideMs = nowMs;
+    const freq = 620 + Math.min(14, Math.max(0, idx)) * 34;
+    this._tone(freq, { type: 'sine', gain: 0.022, attack: 0.003, decay: 0.075 });
+  }
+
+  playLigaseWeld() {
+    if (!this.enabled) return;
+    this._tone(330, { type: 'sine', gain: 0.048, attack: 0.012, decay: 0.34, endFreq: 660 });
+    this._tone(495, { type: 'sine', gain: 0.032, attack: 0.014, decay: 0.36, delay: 0.045, endFreq: 990 });
+    this._vibrate([10, 18, 16]);
   }
 
   playPluck(sigma = 0) {

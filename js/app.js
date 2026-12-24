@@ -283,6 +283,8 @@ const state = {
   lastSoundCodon: -1,
   lastCrisprPhase: '',
   lastCrisprStepIdx: -1,
+  lastGuideCount: 0,
+  lastCrisprSealFired: false,
   visiblePinCount: 0,
   fpsFrames: 0,
   fpsAccum: 0,
@@ -1304,12 +1306,39 @@ function transitionToChapter(nextIdx, resetProgress = true, instant = false, onA
   }, fadeInMs);
 }
 
+function getNarrativeHealthState() {
+  if (state.uiMode === 'story') {
+    const s6Repair = STORY_SCENES[6]?.repairAt ?? 0.84;
+    if (
+      state.storySceneIdx === 7 ||
+      (state.storySceneIdx === 6 && (state.storyRepairFired || state.tourPhase >= s6Repair))
+    ) {
+      return 'cured';
+    }
+    const s3Warn = STORY_SCENES[3]?.warnAt ?? 0.44;
+    const s3Slip = STORY_SCENES[3]?.slipAt ?? 0.72;
+    if (
+      state.storySceneIdx === 3 &&
+      !state.storySlipFired &&
+      state.tourPhase >= s3Warn &&
+      state.tourPhase < s3Slip
+    ) {
+      return 'warn';
+    }
+  }
+  const preset = SEQUENCE_PRESETS[state.presetId];
+  if (preset && state.codingSeq !== preset.coding) return 'mutated';
+  return 'healthy';
+}
+
 function applyChapterImmediate(idx, resetProgress = true) {
   state.chapterIdx = (idx + CHAPTERS.length) % CHAPTERS.length;
   const ch = CHAPTERS[state.chapterIdx];
   state.lastSoundBp = -1;
   state.lastSoundCodon = -1;
   state.lastCrisprPhase = '';
+  state.lastGuideCount = 0;
+  state.lastCrisprSealFired = false;
   state.macroBypass = false;
 
   if (resetProgress) {
@@ -2079,7 +2108,7 @@ if (topoBtn) {
 function handlePluckOrRepair(strength) {
   if (sim.duplex.breakBp >= 0) {
     sim.duplex.repairBreak();
-    sound.playHdrRepair();
+    sound.playLigaseWeld();
     syncPluckButtons();
     updateCaptionAndScrubber();
     renderOnce();
@@ -2527,7 +2556,7 @@ function stepStoryMode(dt) {
       const mp = preset && preset.mutationPreset;
       if (preset && mp) {
         state.codingSeq = preset.coding.slice(0, mp.index) + mp.base + preset.coding.slice(mp.index + 1);
-        sound.playBase(mp.base, true);
+        sound.playSlipGlitch();
         renderMutationLab();
       }
     }
@@ -2708,6 +2737,8 @@ function renderFrame(dt) {
     sigma: sim.duplex.sigma,
     tempNorm: clamp((sim.duplex.tempC - 20) / 78, 0, 1),
     mode: ch.id,
+    healthState: getNarrativeHealthState(),
+    stickyPatch: Boolean(sim.folder.stickyPatch),
   });
 
   if (sim.duplex.justSnapped) {
@@ -2719,7 +2750,7 @@ function renderFrame(dt) {
   }
   if (sim.duplex.justRepaired) {
     sim.duplex.justRepaired = false;
-    sound.playHdrRepair();
+    sound.playLigaseWeld();
     syncPluckButtons();
     updateCaptionAndScrubber();
   }
@@ -2744,13 +2775,23 @@ function renderFrame(dt) {
       const c = tr.codons[tel.activeCodon];
       if (c) sound.playBase(c.codon[0]);
       state.lastSoundCodon = tel.activeCodon;
-    } else if (ch.id === 'crispr' && tel.crisprPhase && tel.crisprPhase !== state.lastCrisprPhase) {
-      if (state.lastCrisprPhase !== '') {
-        if (tel.crisprPhase === 'lock') sound.playCrisprLock();
-        else if (tel.crisprPhase === 'cut') sound.playCrisprCut();
-        else if (tel.crisprPhase === 'hdr') sound.playHdrRepair();
+    } else if (ch.id === 'crispr') {
+      if (tel.crisprPhase === 'zip' && tel.crisprMatchedCount > state.lastGuideCount) {
+        sound.playGuideTick(tel.crisprMatchedCount);
+        state.lastGuideCount = tel.crisprMatchedCount;
       }
-      state.lastCrisprPhase = tel.crisprPhase;
+      if (tel.crisprSealing && !state.lastCrisprSealFired) {
+        state.lastCrisprSealFired = true;
+        sound.playLigaseWeld();
+      }
+      if (tel.crisprPhase && tel.crisprPhase !== state.lastCrisprPhase) {
+        if (state.lastCrisprPhase !== '') {
+          if (tel.crisprPhase === 'lock') sound.playCrisprLock();
+          else if (tel.crisprPhase === 'cut') sound.playCrisprCut();
+          else if (tel.crisprPhase === 'hdr') sound.playHdrRepair();
+        }
+        state.lastCrisprPhase = tel.crisprPhase;
+      }
     }
   }
 
@@ -3312,6 +3353,7 @@ window.__DNA_APP__ = {
       targetDist: state.targetDist,
       showPins: state.showPins,
       soundOn: sound.enabled,
+      healthState: sound.lastHealthState,
       cinema: state.cinema,
       visiblePinCount: state.visiblePinCount,
     };

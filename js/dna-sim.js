@@ -2328,6 +2328,8 @@ export class DnaSimulation {
       annealPeak: 0,
       crisprPhase,
       crisprCutGap: cutGap,
+      crisprMatchedCount: target.pamFound ? Math.round(zipP * protoLen) : 0,
+      crisprSealing: hdrSeal > 0.25,
     };
   }
 }
