@@ -1,8 +1,9 @@
 /**
- * app.js — Interactive DNA-SIM v10 controller:
+ * app.js — Interactive DNA-SIM / DNA-LAB v11 controller:
+ *   - Shared zero-duplication engine powering both Pure Visual Story (index.html)
+ *     and Standalone Minimalist DNA Sandbox (lab.html)
  *   - English default + Traditional Chinese toggle, 3m / 5m / 7m Story Editions
  *   - 7-scene 3-Act guided visual story with Cryo-EM Act/Scene interstitials & camera glides
- *   - Minimalist 3-layer Lab sandbox with 1-tap demos & collapsible Gene Presets drawer
  *   - Procedural Web Audio soundscape (default ON) + haptics, depth parallax & macro follow
  *   - Projected collision-free 3D landmark pins & Fullscreen Cinema Mode
  *   - Native 2-finger pinch-to-zoom + Optical Tweezers + live CRISPR HDR Repair
@@ -17,12 +18,13 @@ import {
   STORY_SCENES,
   analyzeMutations,
   translateCodingSequence,
-} from './biology.js?v=10';
-import { MolecularRenderer } from './gl-renderer.js?v=10';
-import { DnaSimulation } from './dna-sim.js?v=10';
-import { MolecularSoundscape } from './soundscape.js?v=10';
-import { detectInitialLang, getLangDict, persistLang } from './i18n.js?v=10';
+} from './biology.js?v=11';
+import { MolecularRenderer } from './gl-renderer.js?v=11';
+import { DnaSimulation } from './dna-sim.js?v=11';
+import { MolecularSoundscape } from './soundscape.js?v=11';
+import { detectInitialLang, getLangDict, persistLang } from './i18n.js?v=11';
 
+const PAGE_ROLE = document.body.dataset.page === 'lab' ? 'lab' : 'story';
 const MIN_CAM_DIST = 7.2;
 const MAX_CAM_DIST = 32.0;
 
@@ -289,12 +291,44 @@ function setTextById(id, text) {
   if (el && el.textContent !== text) el.textContent = text;
 }
 
+function setSigmaUI(s) {
+  if (sigmaSlider) sigmaSlider.value = String(Math.round(s * 1000));
+  if (sigmaReadout) sigmaReadout.textContent = `${s >= 0 ? '+' : ''}${s.toFixed(3)}`;
+}
+
+function setTempUI(tempC) {
+  const rT = Math.round(tempC);
+  if (tempSlider) tempSlider.value = String(rT);
+  if (tempReadout) tempReadout.textContent = `${rT}°C`;
+}
+
+function setPcrUI(on) {
+  if (!pcrBtn) return;
+  pcrBtn.classList.toggle('is-on', on);
+  pcrBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+}
+
+function syncCrossPageLinks() {
+  const d = t();
+  const langQ = state.lang === 'zh-TW' ? '&lang=zh-TW' : '';
+  document.querySelectorAll('[data-nav-target]').forEach((el) => {
+    const target = el.dataset.navTarget;
+    if (target === 'lab') {
+      el.setAttribute('href', `lab.html?v=11${langQ}`);
+      if (el.dataset.navLabel === 'short' && d.navOpenLab) el.textContent = d.navOpenLab;
+    } else if (target === 'story') {
+      el.setAttribute('href', `index.html?v=11${langQ}`);
+      if (el.dataset.navLabel === 'short' && d.navBackStory) el.textContent = d.navBackStory;
+    }
+  });
+}
+
 function applyLanguage(nextLang, { persist = true } = {}) {
   state.lang = nextLang === 'zh-TW' ? 'zh-TW' : 'en';
   if (persist) persistLang(state.lang);
   document.documentElement.lang = state.lang;
   const d = t();
-  document.title = d.docTitle;
+  document.title = PAGE_ROLE === 'lab' ? (d.labDocTitle || d.docTitle) : d.docTitle;
 
   if (langToggleBtn) {
     langToggleBtn.textContent = d.langToggleLabel;
@@ -302,8 +336,9 @@ function applyLanguage(nextLang, { persist = true } = {}) {
   }
   if (modeStoryBtn) modeStoryBtn.textContent = d.modeStory;
   if (modeLabBtn) modeLabBtn.textContent = d.modeLab;
-  setTextById('hero-heading', d.heroTitle);
-  setTextById('hero-sub', d.heroSub);
+  setTextById('hero-heading', PAGE_ROLE === 'lab' ? (d.labHeroTitle || d.heroTitle) : d.heroTitle);
+  setTextById('hero-sub', PAGE_ROLE === 'lab' ? (d.labHeroSub || d.heroSub) : d.heroSub);
+  syncCrossPageLinks();
   syncPaceButtons();
 
   chapterBtns.forEach((btn, i) => {
@@ -469,11 +504,11 @@ function syncCrisprButton() {
 
 function syncDeckPanels() {
   const id = CHAPTERS[state.chapterIdx].id;
-  deckSupercoil.classList.toggle('is-visible', id === 'supercoil');
-  deckMelt.classList.toggle('is-visible', id === 'melt');
-  deckTimeline.classList.toggle('is-visible', id !== 'supercoil' && id !== 'melt');
+  if (deckSupercoil) deckSupercoil.classList.toggle('is-visible', id === 'supercoil');
+  if (deckMelt) deckMelt.classList.toggle('is-visible', id === 'melt');
+  if (deckTimeline) deckTimeline.classList.toggle('is-visible', id !== 'supercoil' && id !== 'melt');
   const showPullFold = id === 'translate' && state.uiMode === 'lab' && !hasEarlyStopCodon();
-  unfoldBtn.style.display = showPullFold ? 'inline-flex' : 'none';
+  if (unfoldBtn) unfoldBtn.style.display = showPullFold ? 'inline-flex' : 'none';
   if (crisprRepairBtn) {
     crisprRepairBtn.style.display = id === 'crispr' ? 'inline-flex' : 'none';
     syncCrisprButton();
@@ -1007,30 +1042,25 @@ function applyChapterImmediate(idx, resetProgress = true) {
   state.tourTopoFired = false;
   state.selectedBp = -1;
   sim.folder.clearGrab();
-  bpInspector.classList.remove('is-visible');
+  if (bpInspector) bpInspector.classList.remove('is-visible');
 
   // Smooth biophysical handoffs between Twist <-> Melt -> Machinery
   if (ch.id === 'melt') {
     // Unwind any supercoiling smoothly when entering Melt so TATA bubbles open cleanly
     sim.duplex.setTargetSigma(0.0);
-    sigmaSlider.value = '0';
-    sigmaReadout.textContent = '+0.000';
+    setSigmaUI(0.0);
     if (!state.autoTour && sim.duplex.targetTempC < 42 && !sim.duplex.pcrCycling) {
       sim.duplex.setTargetTemp(72);
-      tempSlider.value = '72';
-      tempReadout.textContent = '72°C';
+      setTempUI(72);
     }
   } else if (ch.id === 'supercoil') {
     sim.duplex.pcrCycling = false;
-    pcrBtn.classList.remove('is-on');
-    pcrBtn.setAttribute('aria-pressed', 'false');
+    setPcrUI(false);
     sim.duplex.setTargetTemp(37.0);
-    tempSlider.value = '37';
-    tempReadout.textContent = '37°C';
+    setTempUI(37);
   } else {
     sim.duplex.pcrCycling = false;
-    pcrBtn.classList.remove('is-on');
-    pcrBtn.setAttribute('aria-pressed', 'false');
+    setPcrUI(false);
     sim.duplex.setTargetSigma(0.0);
     sim.duplex.setTargetTemp(37.0);
     sim.duplex.breakBp = -1;
@@ -1058,7 +1088,7 @@ function applyChapterImmediate(idx, resetProgress = true) {
     renderStoryHeader(state.storySceneIdx);
   } else {
     buildEquationKicker(ch.id);
-    hudTitle.textContent = `${ch.num} · ${t().chapters[ch.id].title}`;
+    if (hudTitle) hudTitle.textContent = `${ch.num} · ${t().chapters[ch.id].title}`;
   }
   state.lastStepLabel = '';
   syncDeckPanels();
@@ -1114,15 +1144,12 @@ function applyStorySceneSetup(targetIdx) {
     }
   } else if (ch.id === 'melt') {
     sim.duplex.pcrCycling = false;
-    pcrBtn.classList.remove('is-on');
-    pcrBtn.setAttribute('aria-pressed', 'false');
+    setPcrUI(false);
     sim.duplex.setTargetTemp(37.0);
-    tempSlider.value = '37';
-    tempReadout.textContent = '37°C';
+    setTempUI(37);
   } else if (ch.id === 'supercoil') {
     sim.duplex.setTargetSigma(0.0);
-    sigmaSlider.value = '0';
-    sigmaReadout.textContent = '+0.000';
+    setSigmaUI(0.0);
   }
 
   if (state.uiMode === 'story') {
@@ -1254,14 +1281,14 @@ function updateCaptionAndScrubber() {
     }
   }
   if (stepLabel !== state.lastStepLabel) {
-    captionStep.textContent = stepLabel;
+    if (captionStep) captionStep.textContent = stepLabel;
     state.lastStepLabel = stepLabel;
   }
 
   const pct = Math.round(state.progress * 100);
   if (pct !== state.lastPct) {
-    scrubber.value = String(Math.round(state.progress * 1000));
-    timeReadout.textContent = `${pct}%`;
+    if (scrubber) scrubber.value = String(Math.round(state.progress * 1000));
+    if (timeReadout) timeReadout.textContent = `${pct}%`;
     state.lastPct = pct;
   }
 }
@@ -1274,29 +1301,41 @@ function renderMutationLab() {
   const data = translateCodingSequence(state.codingSeq);
   const analysis = analyzeMutations(preset.coding, state.codingSeq);
 
-  mutBadge.textContent = d.mutStatus[analysis.status] || analysis.status;
-  mutBadge.setAttribute('data-tone', analysis.badgeTone);
+  state.mutStatusText = d.mutStatus[analysis.status] || analysis.status;
 
-  if (analysis.status === 'WILD-TYPE') {
-    mutSummary.textContent = d.mutSummary.wild();
-  } else if (analysis.status === 'NONSENSE') {
-    const first = analysis.aaDiffs.find((diff) => diff.to === 'STOP') || analysis.aaDiffs[0];
-    mutSummary.textContent = d.mutSummary.nonsense(first);
-  } else if (analysis.status === 'MISSENSE') {
-    mutSummary.textContent = d.mutSummary.missense(analysis.aaDiffs[0], analysis.baseDiffs.length);
-  } else {
-    mutSummary.textContent = d.mutSummary.silent(analysis.baseDiffs.length);
+  sim.duplex.setSequence(state.codingSeq);
+  sim.folder.setSequence(state.codingSeq);
+
+  if (mutBadge) {
+    mutBadge.textContent = state.mutStatusText;
+    mutBadge.setAttribute('data-tone', analysis.badgeTone);
   }
 
-  geneNote.textContent = `${pLoc.gene} — ${pLoc.note}`;
-  mutatePresetBtn.textContent = pLoc.mutBtn;
+  if (mutSummary) {
+    if (analysis.status === 'WILD-TYPE') {
+      mutSummary.textContent = d.mutSummary.wild();
+    } else if (analysis.status === 'NONSENSE') {
+      const first = analysis.aaDiffs.find((diff) => diff.to === 'STOP') || analysis.aaDiffs[0];
+      mutSummary.textContent = d.mutSummary.nonsense(first);
+    } else if (analysis.status === 'MISSENSE') {
+      mutSummary.textContent = d.mutSummary.missense(analysis.aaDiffs[0], analysis.baseDiffs.length);
+    } else {
+      mutSummary.textContent = d.mutSummary.silent(analysis.baseDiffs.length);
+    }
+  }
+
+  if (geneNote) geneNote.textContent = `${pLoc.gene} — ${pLoc.note}`;
+  if (mutatePresetBtn) mutatePresetBtn.textContent = pLoc.mutBtn;
 
   presetBtns.forEach((btn) => {
     btn.classList.toggle('is-active', btn.dataset.preset === state.presetId);
   });
 
-  sim.duplex.setSequence(state.codingSeq);
-  sim.folder.setSequence(state.codingSeq);
+  if (!codonStrip) {
+    syncCrisprButton();
+    syncDeckPanels();
+    return;
+  }
 
   codonStrip.textContent = '';
   codonCells = [];
@@ -1452,8 +1491,10 @@ canvas.addEventListener('pointerdown', (e) => {
     grabOrigin = [best.x, best.y, best.z];
     sim.folder.setGrab(grabIndex, best.x, best.y, best.z);
     sound.playTweezerGrab();
-    bpInspector.textContent = `OPTICAL TWEEZER · ${best.label}`;
-    bpInspector.classList.add('is-visible');
+    if (bpInspector) {
+      bpInspector.textContent = `OPTICAL TWEEZER · ${best.label}`;
+      bpInspector.classList.add('is-visible');
+    }
   } else if (isLab && best && best.kind === 'bp' && e.pointerType !== 'touch' && (chIdDown === 'supercoil' || chIdDown === 'melt')) {
     dragMode = 'pluck';
     grabIndex = best.bpIndex;
@@ -1550,19 +1591,23 @@ function releasePointer(e) {
       state.selectedBp = best.bpIndex;
       const pairChar = best.hBonds === 3 ? '≡' : '=';
       const openTxt = best.open > 0.45 ? ' · MELTED' : '';
-      bpInspector.textContent = `BP #${best.bpIndex + 1} · ${best.baseA}${pairChar}${best.baseB} (${best.hBonds}H) · C${best.codonIndex + 1}${openTxt}`;
-      bpInspector.classList.add('is-visible');
+      if (bpInspector) {
+        bpInspector.textContent = `BP #${best.bpIndex + 1} · ${best.baseA}${pairChar}${best.baseB} (${best.hBonds}H) · C${best.codonIndex + 1}${openTxt}`;
+        bpInspector.classList.add('is-visible');
+      }
       sound.playBase(best.baseA, true);
       if (allowPluck) {
         sim.duplex.pluckImpulse(best.bpIndex, 1.15);
         sound.playPluck(sim.duplex.sigma);
       }
     } else if (best && best.kind === 'residue') {
-      bpInspector.textContent = `RESIDUE ${best.label}`;
-      bpInspector.classList.add('is-visible');
+      if (bpInspector) {
+        bpInspector.textContent = `RESIDUE ${best.label}`;
+        bpInspector.classList.add('is-visible');
+      }
     } else {
       state.selectedBp = -1;
-      bpInspector.classList.remove('is-visible');
+      if (bpInspector) bpInspector.classList.remove('is-visible');
     }
   }
 
@@ -1601,12 +1646,14 @@ chapterBtns.forEach((btn, i) => {
   });
 });
 
-xRayBtn.addEventListener('click', () => {
-  state.xRay = !state.xRay;
-  xRayBtn.classList.toggle('is-xray-on', state.xRay);
-  xRayBtn.setAttribute('aria-pressed', state.xRay ? 'true' : 'false');
-  renderOnce();
-});
+if (xRayBtn) {
+  xRayBtn.addEventListener('click', () => {
+    state.xRay = !state.xRay;
+    xRayBtn.classList.toggle('is-xray-on', state.xRay);
+    xRayBtn.setAttribute('aria-pressed', state.xRay ? 'true' : 'false');
+    renderOnce();
+  });
+}
 
 if (pinsBtn) {
   pinsBtn.addEventListener('click', () => {
@@ -1682,43 +1729,52 @@ window.addEventListener(
   { passive: true }
 );
 
-zoomInBtn.addEventListener('click', () => {
-  state.targetDist = clamp(state.targetDist - 2.6, MIN_CAM_DIST, MAX_CAM_DIST);
-  renderOnce();
-});
+if (zoomInBtn) {
+  zoomInBtn.addEventListener('click', () => {
+    state.targetDist = clamp(state.targetDist - 2.6, MIN_CAM_DIST, MAX_CAM_DIST);
+    renderOnce();
+  });
+}
 
-zoomOutBtn.addEventListener('click', () => {
-  state.targetDist = clamp(state.targetDist + 2.6, MIN_CAM_DIST, MAX_CAM_DIST);
-  renderOnce();
-});
+if (zoomOutBtn) {
+  zoomOutBtn.addEventListener('click', () => {
+    state.targetDist = clamp(state.targetDist + 2.6, MIN_CAM_DIST, MAX_CAM_DIST);
+    renderOnce();
+  });
+}
 
-resetCamBtn.addEventListener('click', () => {
-  const ch = CHAPTERS[state.chapterIdx];
-  state.targetYaw = ch.camera.yaw;
-  state.targetPitch = ch.camera.pitch;
-  state.targetDist = state.cssW < 520 ? ch.camera.dist * 1.15 : ch.camera.dist;
-  state.targetY = ch.camera.targetY;
-  state.userOrbited = false;
-  state.macroBypass = false;
-  renderOnce();
-});
+if (resetCamBtn) {
+  resetCamBtn.addEventListener('click', () => {
+    const ch = CHAPTERS[state.chapterIdx];
+    state.targetYaw = ch.camera.yaw;
+    state.targetPitch = ch.camera.pitch;
+    state.targetDist = state.cssW < 520 ? ch.camera.dist * 1.15 : ch.camera.dist;
+    state.targetY = ch.camera.targetY;
+    state.userOrbited = false;
+    state.macroBypass = false;
+    renderOnce();
+  });
+}
 
-sigmaSlider.addEventListener('input', () => {
-  state.autoTour = false;
-  syncTourButtons();
-  const s = Number(sigmaSlider.value) / 1000;
-  sim.duplex.setTargetSigma(s);
-  sigmaReadout.textContent = `${s >= 0 ? '+' : ''}${s.toFixed(3)}`;
-  updateCaptionAndScrubber();
-});
+if (sigmaSlider) {
+  sigmaSlider.addEventListener('input', () => {
+    state.autoTour = false;
+    syncTourButtons();
+    const s = Number(sigmaSlider.value) / 1000;
+    sim.duplex.setTargetSigma(s);
+    setSigmaUI(s);
+    updateCaptionAndScrubber();
+  });
+}
 
-topoBtn.addEventListener('click', () => {
-  sim.duplex.triggerTopoisomerase();
-  sound.playTopoRelax();
-  sigmaSlider.value = '0';
-  sigmaReadout.textContent = '+0.000';
-  updateCaptionAndScrubber();
-});
+if (topoBtn) {
+  topoBtn.addEventListener('click', () => {
+    sim.duplex.triggerTopoisomerase();
+    sound.playTopoRelax();
+    setSigmaUI(0.0);
+    updateCaptionAndScrubber();
+  });
+}
 
 function handlePluckOrRepair(strength) {
   if (sim.duplex.breakBp >= 0) {
@@ -1733,8 +1789,7 @@ function handlePluckOrRepair(strength) {
   if (sim.duplex.justSnapped) {
     sim.duplex.justSnapped = false;
     sound.playCrisprCut();
-    sigmaSlider.value = '0';
-    sigmaReadout.textContent = '+0.000';
+    setSigmaUI(0.0);
     syncPluckButtons();
     updateCaptionAndScrubber();
   } else {
@@ -1742,30 +1797,36 @@ function handlePluckOrRepair(strength) {
   }
 }
 
-pluckCoilBtn.addEventListener('click', () => {
-  handlePluckOrRepair(1.8);
-});
-pluckMeltBtn.addEventListener('click', () => {
-  handlePluckOrRepair(1.65);
-});
+if (pluckCoilBtn) {
+  pluckCoilBtn.addEventListener('click', () => {
+    handlePluckOrRepair(1.8);
+  });
+}
+if (pluckMeltBtn) {
+  pluckMeltBtn.addEventListener('click', () => {
+    handlePluckOrRepair(1.65);
+  });
+}
 
-tempSlider.addEventListener('input', () => {
-  state.autoTour = false;
-  syncTourButtons();
-  const t = Number(tempSlider.value);
-  sim.duplex.pcrCycling = false;
-  pcrBtn.classList.remove('is-on');
-  pcrBtn.setAttribute('aria-pressed', 'false');
-  sim.duplex.setTargetTemp(t);
-  tempReadout.textContent = `${t}°C`;
-});
+if (tempSlider) {
+  tempSlider.addEventListener('input', () => {
+    state.autoTour = false;
+    syncTourButtons();
+    const tempVal = Number(tempSlider.value);
+    sim.duplex.pcrCycling = false;
+    setPcrUI(false);
+    sim.duplex.setTargetTemp(tempVal);
+    setTempUI(tempVal);
+  });
+}
 
-pcrBtn.addEventListener('click', () => {
-  sim.duplex.pcrCycling = !sim.duplex.pcrCycling;
-  pcrBtn.classList.toggle('is-on', sim.duplex.pcrCycling);
-  pcrBtn.setAttribute('aria-pressed', sim.duplex.pcrCycling ? 'true' : 'false');
-  updateCaptionAndScrubber();
-});
+if (pcrBtn) {
+  pcrBtn.addEventListener('click', () => {
+    sim.duplex.pcrCycling = !sim.duplex.pcrCycling;
+    setPcrUI(sim.duplex.pcrCycling);
+    updateCaptionAndScrubber();
+  });
+}
 
 function setPlaying(val) {
   state.playing = val;
@@ -1815,12 +1876,10 @@ function runQuickExp(key, scroll = true) {
     renderMutationLab();
     transitionToChapter(1, false, true);
     sim.duplex.pcrCycling = false;
-    pcrBtn.classList.remove('is-on');
-    pcrBtn.setAttribute('aria-pressed', 'false');
+    setPcrUI(false);
     sim.duplex.setTargetTemp(73);
     sim.duplex.settleInstant(state.simTime);
-    tempSlider.value = '73';
-    tempReadout.textContent = '73°C';
+    setTempUI(73);
     setPlaying(true);
   } else if (key === 'stop') {
     const preset = SEQUENCE_PRESETS.gfp;
@@ -1909,8 +1968,12 @@ const openLabAndScroll = () => {
     stageModule.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 };
-if (openLabInlineBtn) openLabInlineBtn.addEventListener('click', openLabAndScroll);
-if (openLabCardBtn) openLabCardBtn.addEventListener('click', openLabAndScroll);
+if (openLabInlineBtn && openLabInlineBtn.tagName !== 'A') {
+  openLabInlineBtn.addEventListener('click', openLabAndScroll);
+}
+if (openLabCardBtn && openLabCardBtn.tagName !== 'A') {
+  openLabCardBtn.addEventListener('click', openLabAndScroll);
+}
 
 if (storyPrevBtn) {
   storyPrevBtn.addEventListener('click', () => {
@@ -1932,27 +1995,33 @@ stepDots.forEach((dot) => {
   });
 });
 
-playBtn.addEventListener('click', () => setPlaying(!state.playing));
-prevBtn.addEventListener('click', () => {
-  if (state.autoTour) enterStoryScene(state.storySceneIdx - 1, false);
-  else transitionToChapter(state.chapterIdx - 1, true, false);
-});
-nextBtn.addEventListener('click', () => {
-  if (state.autoTour) enterStoryScene(state.storySceneIdx + 1, false);
-  else transitionToChapter(state.chapterIdx + 1, true, false);
-});
+if (playBtn) playBtn.addEventListener('click', () => setPlaying(!state.playing));
+if (prevBtn) {
+  prevBtn.addEventListener('click', () => {
+    if (state.autoTour) enterStoryScene(state.storySceneIdx - 1, false);
+    else transitionToChapter(state.chapterIdx - 1, true, false);
+  });
+}
+if (nextBtn) {
+  nextBtn.addEventListener('click', () => {
+    if (state.autoTour) enterStoryScene(state.storySceneIdx + 1, false);
+    else transitionToChapter(state.chapterIdx + 1, true, false);
+  });
+}
 
-scrubber.addEventListener('input', () => {
-  if (state.autoTour) {
-    state.autoTour = false;
-    state.lastStepLabel = '';
-    syncTourButtons();
-  }
-  state.progress = Number(scrubber.value) / 1000;
-  state.lastPct = -1;
-  updateCaptionAndScrubber();
-  renderOnce();
-});
+if (scrubber) {
+  scrubber.addEventListener('input', () => {
+    if (state.autoTour) {
+      state.autoTour = false;
+      state.lastStepLabel = '';
+      syncTourButtons();
+    }
+    state.progress = Number(scrubber.value) / 1000;
+    state.lastPct = -1;
+    updateCaptionAndScrubber();
+    renderOnce();
+  });
+}
 
 speedBtns.forEach((btn) => {
   btn.addEventListener('click', () => {
@@ -1974,8 +2043,7 @@ tourBtns.forEach((btn) => {
     state.storyRepairFired = false;
     if (turningOn) {
       sim.duplex.pcrCycling = false;
-      pcrBtn.classList.remove('is-on');
-      pcrBtn.setAttribute('aria-pressed', 'false');
+      setPcrUI(false);
       enterStoryScene(0, false);
       if (!state.playing) setPlaying(true);
     } else {
@@ -1988,10 +2056,21 @@ tourBtns.forEach((btn) => {
   });
 });
 
-unfoldBtn.addEventListener('click', () => {
-  sim.folder.unfoldPulse();
-  sound.playTweezerGrab();
-});
+if (unfoldBtn) {
+  unfoldBtn.addEventListener('click', () => {
+    sim.folder.unfoldPulse();
+    sound.playTweezerGrab();
+  });
+}
+
+function injectPresetMutation() {
+  const preset = SEQUENCE_PRESETS[state.presetId];
+  const mp = preset.mutationPreset;
+  state.codingSeq = preset.coding.slice(0, mp.index) + mp.base + preset.coding.slice(mp.index + 1);
+  state.selectedBp = mp.index;
+  renderMutationLab();
+  renderOnce();
+}
 
 if (crisprRepairBtn) {
   crisprRepairBtn.addEventListener('click', () => {
@@ -2008,7 +2087,7 @@ if (crisprRepairBtn) {
       updateCaptionAndScrubber();
       renderOnce();
     } else {
-      mutatePresetBtn.click();
+      injectPresetMutation();
       state.progress = 0.68;
       state.lastPct = -1;
       sound.playCrisprLock();
@@ -2029,14 +2108,9 @@ presetBtns.forEach((btn) => {
   });
 });
 
-mutatePresetBtn.addEventListener('click', () => {
-  const preset = SEQUENCE_PRESETS[state.presetId];
-  const mp = preset.mutationPreset;
-  state.codingSeq = preset.coding.slice(0, mp.index) + mp.base + preset.coding.slice(mp.index + 1);
-  state.selectedBp = mp.index;
-  renderMutationLab();
-  renderOnce();
-});
+if (mutatePresetBtn) {
+  mutatePresetBtn.addEventListener('click', injectPresetMutation);
+}
 
 paceBtns.forEach((btn) => {
   btn.addEventListener('click', () => {
@@ -2044,13 +2118,15 @@ paceBtns.forEach((btn) => {
   });
 });
 
-resetSeqBtn.addEventListener('click', () => {
-  state.codingSeq = SEQUENCE_PRESETS[state.presetId].coding;
-  state.selectedBp = -1;
-  quickExpBtns.forEach((b) => b.classList.remove('is-active'));
-  renderMutationLab();
-  renderOnce();
-});
+if (resetSeqBtn) {
+  resetSeqBtn.addEventListener('click', () => {
+    state.codingSeq = SEQUENCE_PRESETS[state.presetId].coding;
+    state.selectedBp = -1;
+    quickExpBtns.forEach((b) => b.classList.remove('is-active'));
+    renderMutationLab();
+    renderOnce();
+  });
+}
 
 window.addEventListener('keydown', (e) => {
   if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
@@ -2062,7 +2138,10 @@ window.addEventListener('keydown', (e) => {
     e.preventDefault();
     setPlaying(!state.playing);
   } else if (e.key >= '1' && e.key <= '6') {
-    transitionToChapter(Number(e.key) - 1, true, false);
+    if (PAGE_ROLE === 'story') enterStoryScene(Number(e.key) - 1, false);
+    else transitionToChapter(Number(e.key) - 1, true, false);
+  } else if (e.key === '7' && PAGE_ROLE === 'story') {
+    enterStoryScene(6, false);
   }
 });
 
@@ -2083,20 +2162,17 @@ function stepStoryMode(dt) {
     if (state.tourPhase < 0.56) {
       const targetS = 0.14 * Math.sin((state.tourPhase / 0.56) * Math.PI * 0.5);
       sim.duplex.setTargetSigma(targetS);
-      sigmaSlider.value = String(Math.round(targetS * 1000));
-      sigmaReadout.textContent = `${targetS >= 0 ? '+' : ''}${targetS.toFixed(3)}`;
+      setSigmaUI(targetS);
     } else if (!state.tourTopoFired) {
       state.tourTopoFired = true;
       sim.duplex.triggerTopoisomerase();
       sound.playTopoRelax();
-      sigmaSlider.value = '0';
-      sigmaReadout.textContent = '+0.000';
+      setSigmaUI(0.0);
     }
   } else if (state.storySceneIdx === 1 && ch.id === 'melt') {
     if (sim.duplex.pcrCycling) {
       sim.duplex.pcrCycling = false;
-      pcrBtn.classList.remove('is-on');
-      pcrBtn.setAttribute('aria-pressed', 'false');
+      setPcrUI(false);
     }
     let targetT = 37;
     if (state.tourPhase < 0.28) {
@@ -2109,9 +2185,7 @@ function stepStoryMode(dt) {
       targetT = 93 - (93 - 50) * (Math.min(1, state.tourPhase) - 0.76) / 0.24;
     }
     sim.duplex.setTargetTemp(targetT);
-    const rT = Math.round(sim.duplex.tempC);
-    tempSlider.value = String(rT);
-    tempReadout.textContent = `${rT}°C`;
+    setTempUI(sim.duplex.tempC);
   } else if (typeof sc.startP === 'number' && typeof sc.endP === 'number') {
     const t = Math.min(1, Math.max(0, state.tourPhase));
     state.progress = sc.startP + (sc.endP - sc.startP) * t;
@@ -2281,8 +2355,7 @@ function renderFrame(dt) {
   if (sim.duplex.justSnapped) {
     sim.duplex.justSnapped = false;
     sound.playCrisprCut();
-    sigmaSlider.value = '0';
-    sigmaReadout.textContent = '+0.000';
+    setSigmaUI(0.0);
     syncPluckButtons();
     updateCaptionAndScrubber();
   }
@@ -2325,18 +2398,16 @@ function renderFrame(dt) {
 
   const detailLine = `${tel.enzyme} · ${tel.detail}`;
   if (detailLine !== state.lastDetail) {
-    hudDetail.textContent = detailLine;
+    if (hudDetail) hudDetail.textContent = detailLine;
     state.lastDetail = detailLine;
   }
 
   if (ch.id === 'supercoil') {
-    topoTelemetry.textContent = `ΔTw ${sim.duplex.deltaTw.toFixed(2)} · Wr ${sim.duplex.writhe.toFixed(2)}`;
+    if (topoTelemetry) topoTelemetry.textContent = `ΔTw ${sim.duplex.deltaTw.toFixed(2)} · Wr ${sim.duplex.writhe.toFixed(2)}`;
   } else if (ch.id === 'melt') {
-    meltTelemetry.textContent = `${Math.round(sim.duplex.meltedFraction * 100)}${t().deck.meltedSuffix}`;
+    if (meltTelemetry) meltTelemetry.textContent = `${Math.round(sim.duplex.meltedFraction * 100)}${t().deck.meltedSuffix}`;
     if (sim.duplex.pcrCycling) {
-      const rT = Math.round(sim.duplex.tempC);
-      tempSlider.value = String(rT);
-      tempReadout.textContent = `${rT}°C`;
+      setTempUI(sim.duplex.tempC);
     }
   }
 
@@ -2473,7 +2544,7 @@ window.__DNA_APP__ = {
     renderMutationLab();
   },
   applyPresetMutation() {
-    mutatePresetBtn.click();
+    injectPresetMutation();
   },
   setSupercoil(sigma, time = 1.4, topoActive = false) {
     cancelTransitionVeil();
@@ -2491,8 +2562,7 @@ window.__DNA_APP__ = {
     } else {
       sim.duplex.settleInstant(time);
     }
-    sigmaSlider.value = String(Math.round(sigma * 1000));
-    sigmaReadout.textContent = `${sigma >= 0 ? '+' : ''}${sigma.toFixed(3)}`;
+    setSigmaUI(sigma);
     this.snapCamera();
     state.lastCaptionTag = null;
     state.lastCaption = '';
@@ -2512,8 +2582,7 @@ window.__DNA_APP__ = {
     sim.duplex.pcrCycling = false;
     sim.duplex.setTargetTemp(tempC);
     sim.duplex.settleInstant(time);
-    tempSlider.value = String(Math.round(tempC));
-    tempReadout.textContent = `${Math.round(tempC)}°C`;
+    setTempUI(tempC);
     this.snapCamera();
     state.lastCaptionTag = null;
     state.lastCaption = '';
@@ -2530,7 +2599,7 @@ window.__DNA_APP__ = {
     state.simTime = simTime;
     state.xRay = xRay;
     state.xRayBlend = xRay ? 1.0 : 0.0;
-    xRayBtn.classList.toggle('is-xray-on', xRay);
+    if (xRayBtn) xRayBtn.classList.toggle('is-xray-on', xRay);
     applyChapterImmediate(chapterIdx, false);
     state.progress = progress;
     if (CHAPTERS[chapterIdx].id === 'transcribe') {
@@ -2574,7 +2643,7 @@ window.__DNA_APP__ = {
     const ph = clamp(phase, 0.0, 1.0);
     state.xRay = true;
     state.xRayBlend = 1.0;
-    xRayBtn.classList.toggle('is-xray-on', true);
+    if (xRayBtn) xRayBtn.classList.toggle('is-xray-on', true);
     enterStoryScene(idx, true);
     state.tourPhase = ph;
 
@@ -2583,14 +2652,12 @@ window.__DNA_APP__ = {
         const s = 0.14 * Math.sin((ph / 0.56) * Math.PI * 0.5);
         sim.duplex.setTargetSigma(s);
         sim.duplex.settleInstant(state.simTime);
-        sigmaSlider.value = String(Math.round(s * 1000));
-        sigmaReadout.textContent = `${s >= 0 ? '+' : ''}${s.toFixed(3)}`;
+        setSigmaUI(s);
       } else {
         state.tourTopoFired = true;
         sim.duplex.sigma = 0.095;
         sim.duplex.topoTimer = 1.0;
-        sigmaSlider.value = '0';
-        sigmaReadout.textContent = '+0.000';
+        setSigmaUI(0.0);
       }
     } else if (idx === 1 && ch.id === 'melt') {
       let targetT = 37;
@@ -2601,8 +2668,7 @@ window.__DNA_APP__ = {
       sim.duplex.pcrCycling = false;
       sim.duplex.setTargetTemp(targetT);
       sim.duplex.settleInstant(state.simTime);
-      tempSlider.value = String(Math.round(targetT));
-      tempReadout.textContent = `${Math.round(targetT)}°C`;
+      setTempUI(targetT);
     } else if (typeof sc.startP === 'number' && typeof sc.endP === 'number') {
       state.progress = sc.startP + (sc.endP - sc.startP) * ph;
       if (typeof sc.repairAt === 'number' && ph >= sc.repairAt) {
@@ -2670,7 +2736,7 @@ window.__DNA_APP__ = {
       replicate: sim.lastReplicateSnapshot,
       crispr: sim.lastCrisprTarget,
       codingSeq: state.codingSeq,
-      mutStatus: mutBadge.textContent,
+      mutStatus: (mutBadge ? mutBadge.textContent : state.mutStatusText) || 'WILD-TYPE',
     };
   },
   snapCamera() {
@@ -2804,6 +2870,7 @@ window.__DNA_APP__ = {
   },
   getInfo() {
     return {
+      pageRole: PAGE_ROLE,
       lang: state.lang,
       storyEdition: state.storyEdition,
       activeBeatCount: getActiveStoryBeats(state.storySceneIdx).length,
@@ -2816,7 +2883,7 @@ window.__DNA_APP__ = {
       autoTour: state.autoTour,
       storySceneIdx: state.storySceneIdx,
       spotStrength: state.spotStrength,
-      mutStatus: mutBadge.textContent,
+      mutStatus: (mutBadge ? mutBadge.textContent : state.mutStatusText) || 'WILD-TYPE',
       spheres: renderer.sphereCount,
       cylinders: renderer.cylCount,
       trans: renderer.transCount,
@@ -2846,16 +2913,44 @@ window.__DNA_APP__ = {
   },
 };
 
-// Boot calmly into Scene 1 of the guided 3-Act Visual Story
+// Boot according to dedicated page role: Pure Visual Story (index.html) vs Standalone Sandbox (lab.html)
 applyLanguage(state.lang, { persist: false });
-setUiMode('story', { keepScene: false, autoPlay: true });
-sim.duplex.setTargetSigma(0.085);
-sim.duplex.settleInstant(1.0);
-sigmaSlider.value = '85';
-sigmaReadout.textContent = '+0.085';
-state.tourPhase = 0.22;
-syncStoryStepper();
-updateCaptionAndScrubber();
-resetPinSmoothing();
-renderOnce();
-syncLoopState();
+if (PAGE_ROLE === 'lab') {
+  setUiMode('lab');
+  let bootedFromQuery = false;
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const exp = (params.get('exp') || '').trim().toLowerCase();
+    const mode = (params.get('mode') || '').trim().toLowerCase();
+    const modeMap = { twist: 0, supercoil: 0, melt: 1, copy: 2, replicate: 2, mrna: 3, transcribe: 3, fold: 4, translate: 4, crispr: 5 };
+    if (exp === 'sickle' || exp === 'tata' || exp === 'stop' || exp === 'crispr') {
+      runQuickExp(exp, false);
+      bootedFromQuery = true;
+    } else if (Object.prototype.hasOwnProperty.call(modeMap, mode)) {
+      applyChapterImmediate(modeMap[mode], true);
+      bootedFromQuery = true;
+    }
+  } catch (_) {}
+
+  if (!bootedFromQuery) {
+    applyChapterImmediate(0, true);
+    sim.duplex.setTargetSigma(0.085);
+    sim.duplex.settleInstant(1.0);
+    setSigmaUI(0.085);
+    updateCaptionAndScrubber();
+  }
+  resetPinSmoothing();
+  renderOnce();
+  syncLoopState();
+} else {
+  setUiMode('story', { keepScene: false, autoPlay: true });
+  sim.duplex.setTargetSigma(0.085);
+  sim.duplex.settleInstant(1.0);
+  setSigmaUI(0.085);
+  state.tourPhase = 0.22;
+  syncStoryStepper();
+  updateCaptionAndScrubber();
+  resetPinSmoothing();
+  renderOnce();
+  syncLoopState();
+}

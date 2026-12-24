@@ -32,14 +32,20 @@ export function persistLang(lang) {
 
 export const TRANSLATIONS = {
   en: {
-    docTitle: 'DNA-SIM v10 — Inside DNA: Interactive 3D Visual Story · Kerwin Studio',
+    docTitle: 'DNA-SIM v11 — Inside DNA: Interactive 3D Visual Story · Kerwin Studio',
+    labDocTitle: 'DNA-LAB v11 — Interactive 3D DNA Sandbox · Kerwin Studio',
     langToggleLabel: '繁中',
     langToggleTitle: '切換為繁體中文',
     modeStory: 'Story',
     modeLab: 'Lab',
+    navBackStory: '← Story',
+    navOpenLab: 'Sandbox ↗',
     heroTitle: 'Inside DNA',
     heroSub:
       'Follow one molecule from tight coils to a 1-letter genetic typo—and watch CRISPR cure it live in 3D.',
+    labHeroTitle: 'DNA Sandbox',
+    labHeroSub:
+      'Twist, heat, pluck, or mutate 36 real bases—watch 3D physics, folding, and CRISPR react live.',
     storyPace: {
       label: 'STORY',
       editions: {
@@ -78,7 +84,7 @@ export const TRANSLATIONS = {
       pause: 'Pause',
       prev: 'Prev',
       next: 'Next',
-      tryLab: 'Try Lab ↗',
+      tryLab: 'Sandbox ↗',
       torqueLabel: 'Torque σ',
       topoRelax: 'Topo II Relax',
       pluckWave: 'Pluck Wave',
@@ -93,9 +99,9 @@ export const TRANSLATIONS = {
     foldStopCaption:
       'Early STOP codon hit! Release Factor halts the Ribosome immediately, cutting the 3D protein chain short.',
     exploreCard: {
-      kicker: 'HANDS-ON SANDBOX',
-      title: 'Open Interactive Lab & Edit Live DNA',
-      desc: 'Control torque, heat, PCR cycles, optical tweezers, and mutate 36 real bases.',
+      kicker: 'STANDALONE SANDBOX',
+      title: 'Launch Interactive DNA Sandbox',
+      desc: 'Open the dedicated workbench to control torque, heat, optical tweezers, and edit 36 real bases.',
     },
     labSection: {
       kicker: '02 · LIVE DNA SANDBOX',
@@ -573,13 +579,18 @@ export const TRANSLATIONS = {
   },
 
   'zh-TW': {
-    docTitle: 'DNA-SIM v10 — 走進 DNA：互動 3D 分子視覺故事 · Kerwin Studio',
+    docTitle: 'DNA-SIM v11 — 走進 DNA：互動 3D 分子視覺故事 · Kerwin Studio',
+    labDocTitle: 'DNA-LAB v11 — 互動 3D DNA 實驗沙盒 · Kerwin Studio',
     langToggleLabel: 'EN',
     langToggleTitle: 'Switch to English',
     modeStory: '故事',
     modeLab: '實驗室',
+    navBackStory: '← 看故事',
+    navOpenLab: '互動沙盒 ↗',
     heroTitle: '走進 DNA',
     heroSub: '跟著一條 DNA 從緊密盤繞、單一字母錯字，一路看見 CRISPR 如何在 3D 現場精準修復。',
+    labHeroTitle: 'DNA 互動沙盒',
+    labHeroSub: '親手調整扭力、溫度、撥動彈性波或改寫 36 個真實鹼基，即時觀察 3D 物理與 CRISPR 反應。',
     storyPace: {
       label: '故事版',
       editions: {
@@ -618,7 +629,7 @@ export const TRANSLATIONS = {
       pause: '暫停',
       prev: '上一段',
       next: '下一段',
-      tryLab: '體驗實驗室 ↗',
+      tryLab: '互動沙盒 ↗',
       torqueLabel: '扭力 σ',
       topoRelax: '拓撲酶釋放',
       pluckWave: '撥動彈性波',
@@ -632,9 +643,9 @@ export const TRANSLATIONS = {
     },
     foldStopCaption: '提早遇見終止密碼子！釋放因子立刻中止轉譯，3D 蛋白鏈被截斷。',
     exploreCard: {
-      kicker: '互動實驗沙盒',
-      title: '開啟互動實驗室 · 即時改寫 DNA',
-      desc: '親手調整扭力、溫度、PCR 循環、光鑷拉扯，還能即時突變 36 個真實鹼基。',
+      kicker: '獨立互動沙盒',
+      title: '前往獨立 DNA 實驗沙盒',
+      desc: '開啟專屬實驗台，親手調整扭力、溫度、光鑷拉扯，還能即時突變 36 個真實鹼基。',
     },
     labSection: {
       kicker: '02 · 即時 DNA 實驗沙盒',

@@ -95,6 +95,30 @@ a {
   border-color: rgba(20, 21, 26, 0.25);
 }
 
+.nav-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5.5px 12px;
+  border-radius: var(--r-pill);
+  background: var(--obsidian);
+  color: var(--ink-inv);
+  border: 1px solid rgba(20, 21, 26, 0.16);
+  font-family: var(--mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  box-shadow: 0 2px 6px rgba(10, 16, 28, 0.2);
+  transition: background 140ms ease, transform 100ms ease;
+}
+
+.nav-pill:hover {
+  background: #1f293a;
+  transform: translateY(-1px);
+}
+
 .mode-switch {
   display: inline-flex;
   align-items: center;
@@ -138,6 +162,7 @@ html[lang="zh-TW"] body {
 
 html[lang="zh-TW"] .mode-switch-btn,
 html[lang="zh-TW"] .lang-toggle-btn,
+html[lang="zh-TW"] .nav-pill,
 html[lang="zh-TW"] .pace-pill,
 html[lang="zh-TW"] .pace-label,
 html[lang="zh-TW"] .tab-btn,
@@ -1604,6 +1629,7 @@ h2 {
   .brand-mark { width: 25px; height: 25px; }
   .topbar-controls { gap: 4px; }
   .lang-toggle-btn { padding: 4.5px 8px; font-size: 9.6px; }
+  .nav-pill { padding: 4.5px 10px; font-size: 9.6px; }
   .mode-switch-btn { padding: 4.5px 9.5px; font-size: 9.6px; }
   .page { padding: 2px 14px 40px; }
   .hero-header { margin: 2px 0 9px; gap: 7px; align-items: center; }

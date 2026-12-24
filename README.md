@@ -1,9 +1,9 @@
 # <img src="assets/logo.svg" width="28" height="28" align="absmiddle" alt="DNA-SIM" /> DNA-SIM — Inside DNA in Real-Time 3D
 
-> Zero-dependency WebGL2 visual story & biophysical DNA sandbox running at 60 FPS on phones and laptops.  
-> **3m / 5m / 7m Story Editions** · **English default & 繁體中文** · **Minimalist 1-Tap Lab** · **Zero build step**
+> Zero-dependency WebGL2 visual story & standalone biophysical DNA sandbox running at 60 FPS on phones and laptops.  
+> **3m / 5m / 7m Story Editions** · **Standalone DNA Sandbox (`lab.html`)** · **English default & 繁體中文** · **Zero build step**
 >
-> 🚀 **[Open Live 3D Demo](https://magikerwin.github.io/dna-central-dogma/?v=10)** · **[5m Guided](https://magikerwin.github.io/dna-central-dogma/?v=10&pace=5m)** · **[7m Deep](https://magikerwin.github.io/dna-central-dogma/?v=10&pace=7m)** · **[繁體中文版](https://magikerwin.github.io/dna-central-dogma/?v=10&lang=zh-TW)**
+> 🚀 **[Watch Visual Story](https://magikerwin.github.io/dna-central-dogma/?v=11)** (`3m` · **[5m](https://magikerwin.github.io/dna-central-dogma/?v=11&pace=5m)** · **[7m](https://magikerwin.github.io/dna-central-dogma/?v=11&pace=7m)**) · 🧪 **[Open DNA Sandbox](https://magikerwin.github.io/dna-central-dogma/lab.html?v=11)** · **[繁體中文版](https://magikerwin.github.io/dna-central-dogma/?v=11&lang=zh-TW)**
 
 ![DNA-SIM Guided 3D Visual Story](assets/web_demo.webp)
 
@@ -23,9 +23,9 @@
 
 ---
 
-## 3-Act Guided Story (3m / 5m / 7m Editions)
+## 3-Act Guided Story (`index.html` · 3m / 5m / 7m Editions)
 
-Pick your pace right above the 3D stage — **`3m`** for brisk visual highlights, **`5m`** for explicit concept bridges between scenes, or **`7m`** for deeper physical intuition:
+A pure, distraction-free interactive story—pick **`3m`** for brisk visual highlights, **`5m`** for explicit concept bridges between scenes, or **`7m`** for deeper physical intuition:
 
 | Act | Scene | What Happens in 3D |
 | :--- | :--- | :--- |
@@ -39,9 +39,9 @@ Pick your pace right above the 3D stage — **`3m`** for brisk visual highlights
 
 ---
 
-## Minimalist Interactive Lab & 1-Tap Demos
+## Standalone Interactive Sandbox (`lab.html`)
 
-Switch **Story → Lab** anytime for direct physics controls and live 36-bp DNA editing, with dense gene presets & notes tucked neatly into a collapsible drawer:
+Dedicated biophysical workbench sharing the exact same zero-dependency WebGL2 engine—supports direct deep links like [`lab.html?exp=sickle`](https://magikerwin.github.io/dna-central-dogma/lab.html?v=11&exp=sickle) or [`lab.html?mode=crispr`](https://magikerwin.github.io/dna-central-dogma/lab.html?v=11&mode=crispr):
 
 | Mode | Key Visual & Physics Controls |
 | :--- | :--- |
@@ -52,18 +52,20 @@ Switch **Story → Lab** anytime for direct physics controls and live 36-bp DNA 
 | **05 · Fold** | L-shaped `tRNA`s (`A → P → E`), right-handed α-helix MD, `Pull Fold` & Optical Tweezers |
 | **06 · CRISPR** | Clickable **`1. TAG` → `2. SNIP` → `3. PASTE`** bar, `HDR Repair WT`, Fullscreen Cinema (`⛶`) |
 
-**1-Tap Lab Demos:** `⚠ Sickle-Cell Patch` · `🔥 A=T Eye Bubble` · `✂ Early STOP Cut` · `🧬 Cure Typo (CRISPR)`
+**1-Tap Sandbox Demos:** `⚠ Sickle-Cell Patch` · `🔥 A=T Eye Bubble` · `✂ Early STOP Cut` · `🧬 Cure Typo (CRISPR)`
 
 ---
 
 ## Engine At a Glance
 
 ```text
+index.html         Pure, distraction-free 3-Act Visual Story (3m / 5m / 7m editions)
+lab.html           Standalone minimalist biophysical DNA Sandbox & 36-bp Mutation Editor
 js/biophysics.js   Float32Array zero-GC solvers (Supercoil, Bending Break, Melting, Verlet mRNA, α-Helix MD)
 js/dna-sim.js      Procedural 3D scene builders, selective spotlighting & stable margin-docked pins
 js/gl-renderer.js  5-pass WebGL2 Cryo-EM optics + gl_FragDepth ray-marched smooth-SDF cutaway glass
 js/soundscape.js   Zero-asset Web Audio molecular chimes, pluck resonance & mobile haptics
-js/i18n.js         Bilingual English & Traditional Chinese (zh-TW) localization
+js/i18n.js         Bilingual English (default) & Traditional Chinese (zh-TW) localization
 ```
 
 ---
