@@ -32,8 +32,8 @@ export function persistLang(lang) {
 
 export const TRANSLATIONS = {
   en: {
-    docTitle: 'Inside DNA v19 — Playable 3D Molecular Documentary · Kerwin Studio',
-    labDocTitle: 'Inside DNA · Lab v19 — Interactive 3D DNA Sandbox · Kerwin Studio',
+    docTitle: 'Inside DNA v20 — Playable 3D Molecular Documentary · Kerwin Studio',
+    labDocTitle: 'Inside DNA · Lab v20 — Interactive 3D DNA Sandbox · Kerwin Studio',
     langToggleLabel: '繁中',
     langToggleTitle: '切換為繁體中文',
     navBackStory: '← Story',
@@ -613,8 +613,8 @@ export const TRANSLATIONS = {
   },
 
   'zh-TW': {
-    docTitle: '走進 DNA v19 — 互動 3D 分子紀錄片 · Kerwin Studio',
-    labDocTitle: '走進 DNA · 實驗沙盒 v19 — 互動 3D DNA 實驗台 · Kerwin Studio',
+    docTitle: '走進 DNA v20 — 互動 3D 分子紀錄片 · Kerwin Studio',
+    labDocTitle: '走進 DNA · 實驗沙盒 v20 — 互動 3D DNA 實驗台 · Kerwin Studio',
     langToggleLabel: 'EN',
     langToggleTitle: 'Switch to English',
     navBackStory: '← 看故事',
