@@ -3,7 +3,7 @@
 > Zero-dependency WebGL2 visual story & standalone biophysical DNA sandbox running at 60 FPS on phones and laptops.  
 > **8-Scene 3-Act Story** · **Live `DNA #20 → mRNA → Protein` Chain Tracker** · **3m / 5m / 7m Editions** · **English default & 繁體中文**
 >
-> 🚀 **[Watch Visual Story](https://magikerwin.github.io/dna-central-dogma/?v=15)** (`3m` · **[5m](https://magikerwin.github.io/dna-central-dogma/?v=15&pace=5m)** · **[7m](https://magikerwin.github.io/dna-central-dogma/?v=15&pace=7m)**) · 🧪 **[Open DNA Sandbox](https://magikerwin.github.io/dna-central-dogma/lab.html?v=15)** · **[繁體中文版](https://magikerwin.github.io/dna-central-dogma/?v=15&lang=zh-TW)**
+> 🚀 **[Watch Visual Story](https://magikerwin.github.io/dna-central-dogma/?v=16)** (`3m` · **[5m](https://magikerwin.github.io/dna-central-dogma/?v=16&pace=5m)** · **[7m](https://magikerwin.github.io/dna-central-dogma/?v=16&pace=7m)**) · 🧪 **[Open DNA Sandbox](https://magikerwin.github.io/dna-central-dogma/lab.html?v=16)** · **[繁體中文版](https://magikerwin.github.io/dna-central-dogma/?v=16&lang=zh-TW)**
 
 ![Inside DNA Guided 3D Visual Story](assets/web_demo.webp)
 
@@ -42,7 +42,7 @@ Follow one single blood-gene letter (**Base #20**) from healthy code to copying 
 
 ## Standalone Interactive Sandbox (`lab.html`)
 
-Dedicated biophysical workbench sharing the exact same zero-dependency WebGL2 engine—supports direct deep links like [`lab.html?exp=sickle`](https://magikerwin.github.io/dna-central-dogma/lab.html?v=15&exp=sickle) or [`lab.html?mode=crispr`](https://magikerwin.github.io/dna-central-dogma/lab.html?v=15&mode=crispr):
+Dedicated biophysical workbench sharing the exact same zero-dependency WebGL2 engine—supports direct deep links like [`lab.html?exp=sickle`](https://magikerwin.github.io/dna-central-dogma/lab.html?v=16&exp=sickle) or [`lab.html?mode=crispr`](https://magikerwin.github.io/dna-central-dogma/lab.html?v=16&mode=crispr):
 
 | Mode | Key Visual & Physics Controls |
 | :--- | :--- |

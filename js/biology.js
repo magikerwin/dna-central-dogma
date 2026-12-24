@@ -540,8 +540,8 @@ export const STORY_SCENES = [
       {
         at: 0.68,
         level: 2,
-        tag: 'NEXT →',
-        text: 'Every cell holds 2 meters of this ladder—so how does it fit inside a microscopic nucleus without tangling?',
+        tag: 'NOT JUST END-CAPS',
+        text: 'Most people picture aging as fraying end-caps (telomeres). Equally vital is the text inside: stress and slips threaten the code itself.',
       },
     ],
   },
@@ -578,8 +578,8 @@ export const STORY_SCENES = [
       {
         at: 0.44,
         level: 1,
-        tag: 'UNTANGLE',
-        text: 'Tangled DNA can’t be read—watch Topo II clamp the coil, snip a brief gate to unwind tension, and seal it flat.',
+        tag: 'TIER 1 · INNATE REPAIR',
+        text: 'Your body is already a 24/7 repair crew—DNA Ligase seals snapped rails, while Topo II clamps knots, snips a gate, and unwinds stress flat.',
       },
       {
         at: 0.80,
@@ -766,8 +766,8 @@ export const STORY_SCENES = [
       {
         at: 0.80,
         level: 2,
-        tag: 'NEXT →',
-        text: 'Instead of chasing millions of sticky proteins, what if we fix that 1 wrong letter inside master DNA once?',
+        tag: 'TIER 2 · RESILIENCE',
+        text: 'Sleep, exercise, and metabolic health power cleanup crews against everyday wear—but can’t erase a hardcoded DNA typo. That needs Tier 3 precision.',
       },
     ],
   },
@@ -803,8 +803,8 @@ export const STORY_SCENES = [
       {
         at: 0.16,
         level: 2,
-        tag: 'WHY 3 TOOLS',
-        text: 'Why all 3? The guide finds the exact address, scissors open the locked DNA, and the green patch supplies the healthy A spelling.',
+        tag: 'TIER 3 · PRECISION',
+        text: 'Because your own cells mistake a hardcoded typo like #20 for the original text, CRISPR brings 3 tools: a guide to find it, scissors to open it, and a healthy A patch.',
       },
       {
         at: 0.27,
@@ -867,8 +867,8 @@ export const STORY_SCENES = [
       {
         at: 0.42,
         level: 3,
-        tag: 'ONE LETTER, FULL CHAIN',
-        text: 'Fixing 1 single DNA base heals every future mRNA and protein copy—keeping red blood cells smooth and flexible.',
+        tag: '3-TIER DEFENSE',
+        text: 'Everyday maintenance (Tier 1) + healthy habits (Tier 2) protect intact code; precision editing (Tier 3) fixes hardcoded typos—healing every future protein.',
       },
       {
         at: 0.72,

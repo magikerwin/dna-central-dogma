@@ -8,8 +8,8 @@
  *   06 · crispr     — SpCas9 PAM lock, 14-nt sgRNA R-loop, dual cleavage & HDR repair
  */
 
-import { BASE_META, computeGcPercent, findCrisprTarget, translateCodingSequence } from './biology.js?v=15';
-import { DUPLEX_N, DuplexPhysics, ProteinFolder, WormChainRibbon } from './biophysics.js?v=15';
+import { BASE_META, computeGcPercent, findCrisprTarget, translateCodingSequence } from './biology.js?v=16';
+import { DUPLEX_N, DuplexPhysics, ProteinFolder, WormChainRibbon } from './biophysics.js?v=16';
 
 const HELIX_RISE = 0.44;
 const HELIX_TWIST = (34.3 * Math.PI) / 180;

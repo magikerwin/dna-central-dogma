@@ -1,5 +1,5 @@
 /**
- * app.js — Interactive DNA-SIM / DNA-LAB v15 controller:
+ * app.js — Interactive DNA-SIM / DNA-LAB v16 controller:
  *   - Shared zero-duplication engine powering both Pure Visual Story (index.html)
  *     and Standalone Minimalist DNA Sandbox (lab.html)
  *   - English default + Traditional Chinese toggle, 3m / 5m / 7m Story Editions
@@ -19,11 +19,11 @@ import {
   STORY_SCENES,
   analyzeMutations,
   translateCodingSequence,
-} from './biology.js?v=15';
-import { MolecularRenderer } from './gl-renderer.js?v=15';
-import { DnaSimulation } from './dna-sim.js?v=15';
-import { MolecularSoundscape } from './soundscape.js?v=15';
-import { detectInitialLang, getLangDict, persistLang } from './i18n.js?v=15';
+} from './biology.js?v=16';
+import { MolecularRenderer } from './gl-renderer.js?v=16';
+import { DnaSimulation } from './dna-sim.js?v=16';
+import { MolecularSoundscape } from './soundscape.js?v=16';
+import { detectInitialLang, getLangDict, persistLang } from './i18n.js?v=16';
 
 const PAGE_ROLE = document.body.dataset.page === 'lab' ? 'lab' : 'story';
 const MIN_CAM_DIST = 7.2;
@@ -376,10 +376,10 @@ function syncCrossPageLinks() {
   document.querySelectorAll('[data-nav-target]').forEach((el) => {
     const target = el.dataset.navTarget;
     if (target === 'lab') {
-      el.setAttribute('href', `lab.html?v=15${langQ}`);
+      el.setAttribute('href', `lab.html?v=16${langQ}`);
       if (el.dataset.navLabel === 'short' && d.navOpenLab) el.textContent = d.navOpenLab;
     } else if (target === 'story') {
-      el.setAttribute('href', `index.html?v=15${langQ}`);
+      el.setAttribute('href', `index.html?v=16${langQ}`);
       if (el.dataset.navLabel === 'short' && d.navBackStory) el.textContent = d.navBackStory;
     }
   });

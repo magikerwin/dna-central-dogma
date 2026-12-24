@@ -32,8 +32,8 @@ export function persistLang(lang) {
 
 export const TRANSLATIONS = {
   en: {
-    docTitle: 'DNA-SIM v15 — Inside DNA: Interactive 3D Visual Story · Kerwin Studio',
-    labDocTitle: 'DNA-LAB v15 — Interactive 3D DNA Sandbox · Kerwin Studio',
+    docTitle: 'DNA-SIM v16 — Inside DNA: Interactive 3D Visual Story · Kerwin Studio',
+    labDocTitle: 'DNA-LAB v16 — Interactive 3D DNA Sandbox · Kerwin Studio',
     langToggleLabel: '繁中',
     langToggleTitle: '切換為繁體中文',
     modeStory: 'Story',
@@ -42,7 +42,7 @@ export const TRANSLATIONS = {
     navOpenLab: 'Sandbox ↗',
     heroTitle: 'Inside DNA',
     heroSub:
-      'Follow one 4-letter recipe from a 1-letter copying slip to a sticky protein—and watch CRISPR cure it live in 3D.',
+      'Aging isn’t just wear and tear—it’s information loss. Watch how 1 misprinted letter out of 3 billion warps a protein, how your cells fight back 24/7, and when CRISPR steps in.',
     labHeroTitle: 'DNA Sandbox',
     labHeroSub:
       'Twist, heat, pluck, or mutate 36 real bases—watch 3D physics, folding, and CRISPR react live.',
@@ -297,8 +297,8 @@ export const TRANSLATIONS = {
           {
             at: 0.68,
             level: 2,
-            tag: 'NEXT →',
-            text: 'Every cell holds 2 meters of this ladder—so how does it fit inside a microscopic nucleus without tangling?',
+            tag: 'NOT JUST END-CAPS',
+            text: 'Most people picture aging as fraying end-caps (telomeres). Equally vital is the text inside: stress and slips threaten the code itself.',
           },
         ],
       },
@@ -329,8 +329,8 @@ export const TRANSLATIONS = {
           {
             at: 0.44,
             level: 1,
-            tag: 'UNTANGLE',
-            text: 'Tangled DNA can’t be read—watch Topo II clamp the coil, snip a brief gate to unwind tension, and seal it flat.',
+            tag: 'TIER 1 · INNATE REPAIR',
+            text: 'Your body is already a 24/7 repair crew—DNA Ligase seals snapped rails, while Topo II clamps knots, snips a gate, and unwinds stress flat.',
           },
           {
             at: 0.80,
@@ -485,8 +485,8 @@ export const TRANSLATIONS = {
           {
             at: 0.80,
             level: 2,
-            tag: 'NEXT →',
-            text: 'Instead of chasing millions of sticky proteins, what if we fix that 1 wrong letter inside master DNA once?',
+            tag: 'TIER 2 · RESILIENCE',
+            text: 'Sleep, exercise, and metabolic health power cleanup crews against everyday wear—but can’t erase a hardcoded DNA typo. That needs Tier 3 precision.',
           },
         ],
       },
@@ -513,8 +513,8 @@ export const TRANSLATIONS = {
           {
             at: 0.16,
             level: 2,
-            tag: 'WHY 3 TOOLS',
-            text: 'Why all 3? The guide finds the exact address, scissors open the locked DNA, and the green patch supplies the healthy A spelling.',
+            tag: 'TIER 3 · PRECISION',
+            text: 'Because your own cells mistake a hardcoded typo like #20 for the original text, CRISPR brings 3 tools: a guide to find it, scissors to open it, and a healthy A patch.',
           },
           {
             at: 0.27,
@@ -569,8 +569,8 @@ export const TRANSLATIONS = {
           {
             at: 0.42,
             level: 3,
-            tag: 'ONE LETTER, FULL CHAIN',
-            text: 'Fixing 1 single DNA base heals every future mRNA and protein copy—keeping red blood cells smooth and flexible.',
+            tag: '3-TIER DEFENSE',
+            text: 'Everyday maintenance (Tier 1) + healthy habits (Tier 2) protect intact code; precision editing (Tier 3) fixes hardcoded typos—healing every future protein.',
           },
           {
             at: 0.72,
@@ -671,8 +671,8 @@ export const TRANSLATIONS = {
   },
 
   'zh-TW': {
-    docTitle: 'DNA-SIM v15 — 走進 DNA：互動 3D 分子視覺故事 · Kerwin Studio',
-    labDocTitle: 'DNA-LAB v15 — 互動 3D DNA 實驗沙盒 · Kerwin Studio',
+    docTitle: 'DNA-SIM v16 — 走進 DNA：互動 3D 分子視覺故事 · Kerwin Studio',
+    labDocTitle: 'DNA-LAB v16 — 互動 3D DNA 實驗沙盒 · Kerwin Studio',
     langToggleLabel: 'EN',
     langToggleTitle: 'Switch to English',
     modeStory: '故事',
@@ -680,7 +680,7 @@ export const TRANSLATIONS = {
     navBackStory: '← 看故事',
     navOpenLab: '互動沙盒 ↗',
     heroTitle: '走進 DNA',
-    heroSub: '從四字母生命食譜出發，追蹤一次單一字母複製出錯如何變形蛋白質，再看 CRISPR 現場治癒。',
+    heroSub: '老化不只是零件磨損，更是生命藍圖的資訊流失。親眼看 30 億字母中 1 個錯字如何變形蛋白質、細胞如何日夜自癒，以及 CRISPR 何時出手。',
     labHeroTitle: 'DNA 互動沙盒',
     labHeroSub: '親手調整扭力、溫度、撥動彈性波或改寫 36 個真實鹼基，即時觀察 3D 物理與 CRISPR 反應。',
     storyPace: {
@@ -931,8 +931,8 @@ export const TRANSLATIONS = {
           {
             at: 0.68,
             level: 2,
-            tag: '接下來 →',
-            text: '每個細胞都塞進了兩公尺長的螺旋梯——它怎麼收納才不會打成死結？',
+            tag: '不只是端粒',
+            text: '大家常把老化想成染色體尾端（端粒）磨短，但同樣關鍵的是內文：物理應力與複製失誤隨時威脅著密碼本身。',
           },
         ],
       },
@@ -963,8 +963,8 @@ export const TRANSLATIONS = {
           {
             at: 0.44,
             level: 1,
-            tag: '解結鬆綁',
-            text: '盤繞打結的 DNA 無法讀取——看解結酵素夾住環圈、短暫開門釋放張力，再平滑接回。',
+            tag: '第一道防線 · 天生自癒',
+            text: '身體本來就是 24 小時維修工廠——連接酶隨時焊回斷裂骨架，解結酵素則夾住打結處開門釋壓、平滑接回。',
           },
           {
             at: 0.80,
@@ -1119,8 +1119,8 @@ export const TRANSLATIONS = {
           {
             at: 0.80,
             level: 2,
-            tag: '接下來 →',
-            text: '與其追著數百萬顆壞掉的蛋白修補，不如直接回到 DNA 源頭一次改回那個字母？',
+            tag: '第二道防線 · 系統韌性',
+            text: '睡眠、運動與代謝健康能強化日常清運與自癒，但無法改寫寫死在藍圖裡的基因錯字——這時才輪到第三道防線出手。',
           },
         ],
       },
@@ -1147,8 +1147,8 @@ export const TRANSLATIONS = {
           {
             at: 0.16,
             level: 2,
-            tag: '為何缺一不可',
-            text: '導引帶找精準地址、剪刀打開斷點，翠綠模板則提供正確字母 A 讓細胞照抄修復。',
+            tag: '第三道防線 · 精準手術',
+            text: '因為細胞會把寫死的第 20 號錯字當成原本藍圖，CRISPR 帶著三件組介入：導引帶找地址、剪刀開缺口、模板寫回 A。',
           },
           {
             at: 0.27,
@@ -1203,8 +1203,8 @@ export const TRANSLATIONS = {
           {
             at: 0.42,
             level: 3,
-            tag: '深入原理',
-            text: '只要修正 DNA 裡的 1 個字母，未來每條 mRNA 與每顆蛋白質都會跟著復原健康。',
+            tag: '三層防禦全貌',
+            text: '細胞日夜自癒（第一層）加上健康習慣（第二層）守護完好藍圖；精準基因手術（第三層）修正寫死的錯字，從源頭治癒。',
           },
           {
             at: 0.72,
