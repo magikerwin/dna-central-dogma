@@ -106,6 +106,7 @@ Zero `.mp3` or `.wav` files are shipped. `MolecularSoundscape` synthesizes all s
   - `?step=1..4` — jump directly to a CRISPR stage (`1` Scan, `2` Match, `3` Snip, `4` Paste) on Scene 7.
   - `?hand=1` — start just ahead of a scene's interactive hand-off pause (`hand=0` disables pauses).
   - `?autoplay=1` — continuous hands-free cinema playback without hand-off pauses (ideal for screen capture).
+  - `?record=1` — distraction-free vertical 9:16 capture frame for mobile short-video clips (defaults to autoplay unless `hand=1` is passed).
   - `?pace=3m|5m|7m` — select documentary pacing edition.
   - `?lang=en|zh-TW` — switch English / Traditional Chinese.
 - **Sandbox (`lab.html`):**

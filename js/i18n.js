@@ -32,8 +32,8 @@ export function persistLang(lang) {
 
 export const TRANSLATIONS = {
   en: {
-    docTitle: 'DNA-SIM v16 — Inside DNA: Interactive 3D Visual Story · Kerwin Studio',
-    labDocTitle: 'DNA-LAB v16 — Interactive 3D DNA Sandbox · Kerwin Studio',
+    docTitle: 'DNA-SIM v17 — Inside DNA: Interactive 3D Visual Story · Kerwin Studio',
+    labDocTitle: 'DNA-LAB v17 — Interactive 3D DNA Sandbox · Kerwin Studio',
     langToggleLabel: '繁中',
     langToggleTitle: '切換為繁體中文',
     modeStory: 'Story',
@@ -675,8 +675,8 @@ export const TRANSLATIONS = {
   },
 
   'zh-TW': {
-    docTitle: 'DNA-SIM v16 — 走進 DNA：互動 3D 分子視覺故事 · Kerwin Studio',
-    labDocTitle: 'DNA-LAB v16 — 互動 3D DNA 實驗沙盒 · Kerwin Studio',
+    docTitle: 'DNA-SIM v17 — 走進 DNA：互動 3D 分子視覺故事 · Kerwin Studio',
+    labDocTitle: 'DNA-LAB v17 — 互動 3D DNA 實驗沙盒 · Kerwin Studio',
     langToggleLabel: 'EN',
     langToggleTitle: 'Switch to English',
     modeStory: '故事',
