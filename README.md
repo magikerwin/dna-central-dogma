@@ -1,76 +1,85 @@
-# <img src="assets/logo.svg" width="28" height="28" align="absmiddle" alt="DNA-SIM" /> Inside DNA — Interactive 3D Story & Biophysical Sandbox
+# <img src="assets/logo.svg" width="28" height="28" align="absmiddle" alt="Inside DNA" /> Inside DNA — A Playable Molecular Documentary
 
-> Zero-dependency WebGL2 visual story & standalone biophysical DNA sandbox running at 60 FPS on phones and laptops.  
-> **8-Scene 3-Act Story** · **Live `DNA #20 → mRNA → Protein` Chain Tracker** · **3m / 5m / 7m Editions** · **English default & 繁體中文**
+> Every cell packs 2 meters of DNA into a microscopic nucleus—and defends that blueprint every second against snaps, copying slips, and age-related information loss.  
+> **Watch, pluck, stretch, and edit a real human blood gene live at 60 FPS in zero-dependency WebGL2.**
 >
-> 🚀 **[Watch Visual Story](https://magikerwin.github.io/dna-central-dogma/?v=16)** (`3m` · **[5m](https://magikerwin.github.io/dna-central-dogma/?v=16&pace=5m)** · **[7m](https://magikerwin.github.io/dna-central-dogma/?v=16&pace=7m)**) · 🧪 **[Open DNA Sandbox](https://magikerwin.github.io/dna-central-dogma/lab.html?v=16)** · **[繁體中文版](https://magikerwin.github.io/dna-central-dogma/?v=16&lang=zh-TW)**
+> 🚀 **[Play the Documentary](https://magikerwin.github.io/dna-central-dogma/?v=16)** (`3m` · **[5m](https://magikerwin.github.io/dna-central-dogma/?v=16&pace=5m)** · **[7m](https://magikerwin.github.io/dna-central-dogma/?v=16&pace=7m)** · **[Autoplay](https://magikerwin.github.io/dna-central-dogma/?v=16&autoplay=1)**) · 🧪 **[Open DNA Sandbox](https://magikerwin.github.io/dna-central-dogma/lab.html?v=16)** · 🌐 **[繁體中文版](https://magikerwin.github.io/dna-central-dogma/?v=16&lang=zh-TW)**
 
-![Inside DNA Guided 3D Visual Story](assets/web_demo.webp)
+![Inside DNA Playable Molecular Documentary](assets/web_demo.webp)
+
+---
+
+## Try the Moment You Just Saw
+
+Jump straight into any interactive beat on your phone or laptop—no install, no build step:
+
+| Interactive Moment | Direct Link | What You Do in 3D |
+| :--- | :--- | :--- |
+| ⚡ **Snap & Seal DNA** | **[Open Scene 2 Hand-Off ↗](https://magikerwin.github.io/dna-central-dogma/?v=16&scene=2&hand=1)** | Pluck a supercoiled helix 3× past ~1.5 nN until both rails snap, then tap to seal with **DNA Ligase** |
+| 🔥 **Melt the `TATA` Eye (73°C)** | **[Open HBB Promoter Lab ↗](https://magikerwin.github.io/dna-central-dogma/lab.html?v=16&exp=tata)** | Heat the real human `HBB` promoter and watch weak 2-bond `A=T` pop open while 3-bond `G≡C` ends stay locked |
+| ✋ **Stretch Sticky `Val7`** | **[Open Scene 6 Hand-Off ↗](https://magikerwin.github.io/dna-central-dogma/?v=16&scene=6&hand=1)** | Grab the oily Sickle-Cell `Val7` patch with live Optical Tweezers and feel the folded α-helix recoil |
+| ✂ **Fire 4-Stage CRISPR** | **[Open Scene 7 Hand-Off ↗](https://magikerwin.github.io/dna-central-dogma/?v=16&scene=7&step=2)** | Verify 14/14 guide letters, fire twin `SpCas9` scissors (`RuvC` + `HNH`), and paste healthy `A` onto Base `#20` |
+| 🎬 **Watch Hands-Free** | **[Open Cinema Autoplay ↗](https://magikerwin.github.io/dna-central-dogma/?v=16&autoplay=1)** | Continuous 8-scene documentary with live harmonic soundscape (consonance → dissonance → cure) |
 
 ---
 
 ## Visual Tour
 
-| Over-Pluck Mechanical Break & DNA Ligase | Cooperative A=T Zipper Bubble (73°C) |
+| Mechanical Snap & DNA Ligase Hand-Off | Realistic Human `HBB` TATA Melting Eye (73°C) |
 | :---: | :---: |
-| ![Mechanical Break](assets/gallery_snap.jpg) | ![TATA Thermal Bubble](assets/gallery_melt.jpg) |
-| **3× rapid plucks** snap both covalent backbones past ~1.5 nN; tap **Repair Break** for DNA Ligase | **2-bond A=T** opens first at 73°C while **3-bond G≡C** edges stay locked |
+| ![Mechanical Snap and DNA Ligase](assets/gallery_snap.jpg) | ![HBB TATA Thermal Eye](assets/gallery_melt.jpg) |
+| **3× rapid plucks** snap both covalent rails; tap **Seal (Ligase)** to weld them shut | **2-bond `A=T`** melts >6× wider in the core while **3-bond `G≡C`** flanks stay zipped |
 
-| Sickle-Cell 1-Letter Protein Fold | CRISPR 4-Stage Visual Surgery |
+| Sickle-Cell `Val7` Patch & Optical Tweezers | 4-Stage CRISPR Precision Surgery (`SpCas9`) |
 | :---: | :---: |
-| ![Sickle-Cell Fold](assets/gallery_fold.jpg) | ![CRISPR Dual Snip](assets/gallery_crispr.jpg) |
-| **A20T** swaps water-loving `Glu` for oily `Val`, exposing a pulsing sticky patch | **1. Scan (Gold)** → **2. Match (Violet)** → **3. Snip (Vermilion)** → **4. Paste (Emerald)** |
+| ![Sickle-Cell Val7 Fold](assets/gallery_fold.jpg) | ![CRISPR Twin Scissors Snip](assets/gallery_crispr.jpg) |
+| Single-letter **`A20T`** swaps `Glu` → oily `Val7`; drag or tap to tug the live fold | **1. Scan (Gold)** → **2. Match (Violet)** → **3. Snip (Vermilion)** → **4. Paste (Emerald)** |
 
 ---
 
-## 8-Scene 3-Act Guided Story (`index.html` · 3m / 5m / 7m Editions)
+## The Story: Information Loss & The 3-Tier Defense
 
-Follow one single blood-gene letter (**Base #20**) from healthy code to copying slip, sticky protein, CRISPR surgery, and full 3D cure—with a persistent **`DNA #20 → mRNA → Protein` Live Chain Tracker** updating in real time below the canvas:
+Aging is not just protective **telomere** end-caps wearing down—inside the helix, mechanical stress and rare copying slips damage the text itself. Inside DNA traces one real blood-gene letter (**Base `#20`** of human `HBB`) across the full hierarchy of biological defense:
 
-| Act | Scene | What Happens in 3D | Live Chain Tracker |
-| :--- | :--- | :--- | :--- |
-| **Act I · Blueprint** | **1. Code** | Calm straight B-DNA introduces 4 letters (`A–T`, `G–C`) and spotlights **Word #7 (`G-A-G` = Glu)** | `DNA #20 · A` → `mRNA · GAG` → `Protein · Glu` |
-| | **2. Pack** | Over-twisting B-DNA buckles into compact 3D loops; Topo II unwinds tension | Healthy |
-| | **3. Zipper** | Weak 2-bond `A=T` core unzips at 73°C before 3-bond `G≡C` locks; cooling flashes cyan | Healthy |
-| **Act II · 1-Letter Bug** | **4. Slip** | Replication fork copies both strands—until a rare copying slip flips **#20 `A → T`** live! | `DNA #20 · A→T !` → `mRNA · …` → `Protein · …` |
-| | **5. Message** | RNA Pol II copies typo `#20` onto sky-blue `mRNA` (`GAG → GUG`) | `DNA #20 · T !` → `mRNA · GUG !` → `Protein · …` |
-| | **6. Fold** | Ribosome translates `GUG` into oily `Val7`, exposing the sickle-cell sticky patch | `DNA #20 · T !` → `mRNA · GUG !` → `Protein · Val ⚠` |
-| **Act III · The Cure** | **7. CRISPR** | 3-tool kit scans `TGG`, verifies 14/14 guide bases, snaps both rails, and streams emerald `A` repair (`T → A`) | `DNA #20 · A ✓` → `mRNA · …` → `Protein · …` |
-| | **8. Cured** | Ripple cure back at the Ribosome: sticky patch vanishes and the α-helix folds cleanly | `DNA #20 · A ✓` → `mRNA · GAG ✓` → `Protein · Glu ✓` |
+| Defense Tier | Molecular / Human Mechanism | What It Protects Against |
+| :--- | :--- | :--- |
+| **Tier 1 · Innate Maintenance** | **Topoisomerase II**, **DNA Ligase**, proofreading polymerases | 24/7 cellular repair crew that untangles supercoils and welds thousands of daily strand breaks |
+| **Tier 2 · Lifestyle Resilience** | Sleep, exercise, metabolic health | Keeps innate repair enzymes and protein-cleanup systems running at peak efficiency—but cannot rewrite a hardcoded genetic typo |
+| **Tier 3 · CRISPR Precision** | **`SpCas9` + `sgRNA` + HDR template** | Surgical edit reserved for hardcoded blueprint errors (like `A20T`) that the cell's own machinery treats as original |
 
----
+### 8-Scene Guided Story (`index.html` · 3m / 5m / 7m Editions)
 
-## Standalone Interactive Sandbox (`lab.html`)
+A persistent **`DNA #20 → mRNA → Protein` Live Chain Tracker** updates beneath the 3D stage at every beat, paired with 3 optional interactive hand-offs (with a 7 s auto-continue timer for passive viewing):
 
-Dedicated biophysical workbench sharing the exact same zero-dependency WebGL2 engine—supports direct deep links like [`lab.html?exp=sickle`](https://magikerwin.github.io/dna-central-dogma/lab.html?v=16&exp=sickle) or [`lab.html?mode=crispr`](https://magikerwin.github.io/dna-central-dogma/lab.html?v=16&mode=crispr):
-
-| Mode | Key Visual & Physics Controls |
-| :--- | :--- |
-| **01 · Twist** | Torque `σ` (`ΔLk = ΔTw + Wr`), `Topo II Relax`, `Pluck Wave` (3× snaps backbone → `Repair Break`) |
-| **02 · Melt** | `20–98°C` slider, `PCR Cycle`, `Pluck Wave` (pops weak `A=T` H-bonds first) |
-| **03 · Copy** | Smooth Leading vs. Okazaki Lagging fork, `X-Ray` cutaway, live `Pol I` & `Ligase` |
-| **04 · mRNA** | Self-closing transcription bubble, continuous Verlet `mRNA` tail, Base #20 highlight |
-| **05 · Fold** | L-shaped `tRNA`s (`A → P → E`), right-handed α-helix MD, `Pull Fold` & Optical Tweezers |
-| **06 · CRISPR** | Clickable **`1. SCAN` → `2. MATCH` → `3. SNIP` → `4. PASTE`** bar, `HDR Repair WT`, Fullscreen Cinema (`⛶`) |
-
-**1-Tap Sandbox Demos:** `⚠ Sickle-Cell Patch` · `🔥 A=T Eye Bubble` · `✂ Early STOP Cut` · `🧬 Cure Typo (CRISPR)`
+| Act | Scenes | Live Chain Tracker |
+| :--- | :--- | :--- |
+| **Act I · Blueprint & Tier 1 Defense** | **1. Code** (`Word #7 GAG = Glu`) → **2. Pack** (✋ *Pluck & Ligase hand-off* + `Topo II`) → **3. Zipper** (73°C `A=T` eye) | `DNA #20 · A` → `mRNA · GAG` → `Protein · Glu` |
+| **Act II · The 1-Letter Bug** | **4. Slip** (`A → T` copying typo) → **5. Message** (`RNA Pol II` copies `GUG` to `mRNA`) → **6. Fold** (✋ *Optical Tweezers on sticky `Val7`*) | `DNA #20 · T !` → `mRNA · GUG !` → `Protein · Val ⚠` |
+| **Act III · Precision Cure** | **7. CRISPR** (`1. Scan` → `2. Match` → ✋ *Fire `SpCas9`* → `3. Snip` → `4. Paste`) → **8. Cured** (3-Tier Defense synthesis & healthy α-helix) | `DNA #20 · A ✓` → `mRNA · GAG ✓` → `Protein · Glu ✓` |
 
 ---
 
-## Engine At a Glance
+## Standalone Biophysical Sandbox (`lab.html`)
 
-```text
-index.html         Pure, distraction-free 8-Scene Visual Story + Live Chain Tracker (3m / 5m / 7m)
-lab.html           Standalone minimalist biophysical DNA Sandbox & 36-bp Mutation Editor
-js/biophysics.js   Float32Array zero-GC solvers (Supercoil, Bending Break, Melting, Verlet mRNA, α-Helix MD)
-js/dna-sim.js      Procedural 3D scene builders, storytelling Base #20 halos & stable margin-docked pins
-js/gl-renderer.js  5-pass WebGL2 Cryo-EM optics + gl_FragDepth ray-marched smooth-SDF cutaway glass
-js/soundscape.js   Zero-asset Web Audio molecular chimes, pluck resonance & mobile haptics
-js/i18n.js         Bilingual English (default) & Traditional Chinese (zh-TW) localization
-```
+Explore all 6 biophysical modes freely, click any of the 36 base pairs to edit the live sequence, or launch a 1-tap experiment:
+
+- **Modes:** `01 Twist` (`ΔLk = ΔTw + Wr`, `Topo II`, 3× pluck break & `Ligase`) · `02 Melt` (`20–98 °C`, `PCR Cycle`) · `03 Copy` (Leading vs. Okazaki Lagging fork) · `04 mRNA` (Verlet `mRNA` tail) · `05 Fold` (α-helix MD + Optical Tweezers) · `06 CRISPR` (Interactive 4-stage surgery + Cinema Mode `⛶`)
+- **1-Tap Experiments:** [`⚠ Sickle-Cell Patch`](https://magikerwin.github.io/dna-central-dogma/lab.html?v=16&exp=sickle) · [`🔥 A=T Eye Bubble`](https://magikerwin.github.io/dna-central-dogma/lab.html?v=16&exp=tata) · [`✂ Early STOP Cut`](https://magikerwin.github.io/dna-central-dogma/lab.html?v=16&exp=stop) · [`🧬 Cure Typo (CRISPR)`](https://magikerwin.github.io/dna-central-dogma/lab.html?v=16&exp=crispr)
+
+---
+
+## Under the Hood (For Graphics & Biophysics Engineers)
+
+Built with **zero dependencies** and **zero build step** to stay smooth at 60 FPS on phones:
+
+- **5-Pass WebGL2 Cryo-EM Renderer:** Instanced subsurface cylinders/spheres, Fresnel halos, and a GPU ray-marched smooth-SDF (`smin`) enzyme shell with X-Ray active-site cutaway and pixel-exact `gl_FragDepth` occlusion.
+- **Zero-GC `Float32Array` Solvers:** Parallel-transport Bishop frames, supercoiling, covalent backbone rupture, cooperative thermal melting, Verlet `mRNA` ribbon, and off-lattice 3D protein folding MD.
+- **Procedural Sonic Storytelling:** Zero-asset Web Audio engine mapping molecular health continuously from a pure `1.500×` fifth (`healthy`/`cured`) to a subtle `1.414×` tritone (`mutated`) plus micro-cues and mobile haptics.
+
+Read the full technical breakdown in **[`ARCHITECTURE.md`](ARCHITECTURE.md)**.
 
 ---
 
 ## License
 
-MIT © Kerwin Studio
+Released under the **[MIT License](LICENSE)** © 2026 Kerwin Studio.
