@@ -795,7 +795,7 @@ function applyLanguage(nextLang, { persist = true } = {}) {
     renderStoryHeader(state.storySceneIdx);
   } else {
     buildEquationKicker(ch.id);
-    if (hudTitle) hudTitle.textContent = `${ch.num} · ${d.chapters[ch.id].title}`;
+    if (hudTitle) hudTitle.textContent = d.chapters[ch.id].title;
   }
 
   state.lastCaptionTag = null;
@@ -957,7 +957,7 @@ function setUiMode(mode, { keepScene = false, autoPlay = false } = {}) {
     syncTourButtons();
     const ch = CHAPTERS[state.chapterIdx];
     buildEquationKicker(ch.id);
-    if (hudTitle) hudTitle.textContent = `${ch.num} · ${t().chapters[ch.id].title}`;
+    if (hudTitle) hudTitle.textContent = t().chapters[ch.id].title;
     syncDeckPanels();
     state.lastCaptionTag = null;
     state.lastCaption = '';
@@ -1593,7 +1593,7 @@ function applyChapterImmediate(idx, resetProgress = true) {
     renderStoryHeader(state.storySceneIdx);
   } else {
     buildEquationKicker(ch.id);
-    if (hudTitle) hudTitle.textContent = `${ch.num} · ${t().chapters[ch.id].title}`;
+    if (hudTitle) hudTitle.textContent = t().chapters[ch.id].title;
   }
   state.lastStepLabel = '';
   syncDeckPanels();
@@ -1666,7 +1666,7 @@ function applyStorySceneSetup(targetIdx) {
     renderStoryHeader(targetIdx);
   } else {
     buildEquationKicker(ch.id);
-    if (hudTitle) hudTitle.textContent = `${ch.num} · ${t().chapters[ch.id].title}`;
+    if (hudTitle) hudTitle.textContent = t().chapters[ch.id].title;
   }
 
   state.lastPct = -1;
