@@ -1928,3 +1928,78 @@ h2 {
 @media (max-height: 460px) and (orientation: landscape) {
   .viewport-wrap { aspect-ratio: 21 / 9; min-height: 240px; max-height: 300px; }
 }
+
+/* ── Vertical 9:16 Short-Video Capture Mode (?record=1) ── */
+body.is-record-mode {
+  background: #060912;
+  overflow: hidden;
+  height: 100dvh;
+}
+
+body.is-record-mode .topbar,
+body.is-record-mode .hero-header,
+body.is-record-mode .story-explore-bar,
+body.is-record-mode .deep-dive-drawer,
+body.is-record-mode footer,
+body.is-record-mode .instrument-deck,
+body.is-record-mode .hud-tools,
+body.is-record-mode .gesture-hint {
+  display: none !important;
+}
+
+body.is-record-mode .stage-module {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  z-index: 9999;
+  width: min(100vw, calc(100dvh * 9 / 16));
+  height: min(100dvh, calc(100vw * 16 / 9));
+  border-radius: 0;
+  border: 1px solid rgba(244, 240, 230, 0.09);
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 0 60px rgba(0, 0, 0, 0.72);
+}
+
+body.is-record-mode .stage-bezel-top {
+  padding: 16px 15px 10px;
+  align-items: center;
+}
+
+body.is-record-mode .stage-bezel-top::after {
+  content: "INSIDE DNA";
+  font-family: var(--mono);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  color: rgba(244, 240, 230, 0.42);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+body.is-record-mode .viewport-wrap {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: none;
+  aspect-ratio: auto;
+}
+
+body.is-record-mode .stage-caption.is-story-caption {
+  padding: 10px 14px 20px;
+  gap: 8px;
+}
+
+body.is-record-mode .caption-line {
+  font-size: 13px;
+  line-height: 1.42;
+}
+
+@media (max-width: 680px) {
+  body.is-record-mode .stage-module {
+    width: 100vw;
+    height: 100dvh;
+    border: none;
+    box-shadow: none;
+  }
+}
+

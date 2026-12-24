@@ -222,6 +222,7 @@ const state = {
   uiMode: 'story', // 'story' (calm guided default) | 'lab' (full biophysical cockpit)
   handoffsEnabled: true,
   autoPlayOnly: false,
+  recordMode: false,
   handoffId: '',
   handoffStage: 0,
   handoffTimer: 0,
@@ -3549,6 +3550,7 @@ window.__DNA_APP__ = {
       healthState: sound.lastHealthState,
       handoffsEnabled: state.handoffsEnabled,
       autoPlayOnly: state.autoPlayOnly,
+      recordMode: state.recordMode,
       handoffId: state.handoffId,
       handoffStage: state.handoffStage,
       handoffPlucks: state.handoffPlucks,
@@ -3603,7 +3605,13 @@ if (PAGE_ROLE === 'lab') {
   try {
     const params = new URLSearchParams(window.location.search);
     handParam = (params.get('hand') || '').trim();
-    if (params.get('autoplay') === '1' || handParam === '0') {
+    const recParam = (params.get('record') || '').trim().toLowerCase();
+    if (recParam === '1' || recParam === 'true') {
+      state.recordMode = true;
+      document.body.classList.add('is-record-mode');
+      measureViewport(false);
+    }
+    if (params.get('autoplay') === '1' || handParam === '0' || (state.recordMode && handParam !== '1')) {
       state.handoffsEnabled = false;
       state.autoPlayOnly = true;
     } else if (handParam === '1') {
