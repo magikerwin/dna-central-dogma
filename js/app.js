@@ -50,13 +50,9 @@ const gestureHint = document.getElementById('gesture-hint');
 const fpsLabel = document.getElementById('fps-readout');
 const modeLabel = document.getElementById('engine-readout');
 
-// Language, Story Edition & Story | Lab progressive disclosure controls
+// Language & Story Edition controls
 const langToggleBtn = document.getElementById('lang-toggle-btn');
-const modeStoryBtn = document.getElementById('mode-story-btn');
-const modeLabBtn = document.getElementById('mode-lab-btn');
 const paceBtns = Array.from(document.querySelectorAll('[data-story-edition]'));
-const openLabInlineBtn = document.getElementById('open-lab-inline-btn');
-const openLabCardBtn = document.getElementById('open-lab-card-btn');
 
 // HUD elements + Persistent 3-Node Live Chain Tracker (Story mode)
 const hudKicker = document.getElementById('hud-kicker');
@@ -83,8 +79,6 @@ const cinemaBtn = document.getElementById('cinema-btn');
 
 // Mode selector & Story Mode
 const chapterBtns = Array.from(document.querySelectorAll('[data-chapter]'));
-const tourBtns = Array.from(document.querySelectorAll('[data-tour-toggle]'));
-const storyHeroBtn = document.getElementById('story-hero-btn');
 const storyRail = document.getElementById('story-rail');
 const storyRailFill = document.getElementById('story-rail-fill');
 const storyPrevBtn = document.getElementById('story-prev-btn');
@@ -720,8 +714,6 @@ function applyLanguage(nextLang, { persist = true } = {}) {
     langToggleBtn.textContent = d.langToggleLabel;
     langToggleBtn.title = d.langToggleTitle;
   }
-  if (modeStoryBtn) modeStoryBtn.textContent = d.modeStory;
-  if (modeLabBtn) modeLabBtn.textContent = d.modeLab;
   setTextById('hero-heading', PAGE_ROLE === 'lab' ? (d.labHeroTitle || d.heroTitle) : d.heroTitle);
   setTextById('hero-sub', PAGE_ROLE === 'lab' ? (d.labHeroSub || d.heroSub) : d.heroSub);
   syncCrossPageLinks();
@@ -762,17 +754,11 @@ function applyLanguage(nextLang, { persist = true } = {}) {
   if (storyPlayBtn) storyPlayBtn.textContent = state.playing ? d.deck.pause : d.deck.play;
   if (prevBtn) prevBtn.textContent = d.deck.prev;
   if (nextBtn) nextBtn.textContent = d.deck.next;
-  if (openLabInlineBtn) openLabInlineBtn.textContent = d.deck.tryLab;
   setTextById('torque-slider-label', d.deck.torqueLabel);
   if (topoBtn) topoBtn.textContent = d.deck.topoRelax;
   setTextById('temp-slider-label', d.deck.tempLabel);
   if (pcrBtn) pcrBtn.textContent = d.deck.pcrCycle;
   if (unfoldBtn) unfoldBtn.textContent = d.deck.unfoldPulse;
-
-  // Explore Lab card
-  setTextById('explore-kicker', d.exploreCard.kicker);
-  setTextById('explore-title', d.exploreCard.title);
-  setTextById('explore-desc', d.exploreCard.desc);
 
   // Mutation Lab static chrome + 1-tap Quick Experiments
   setTextById('lab-kicker', d.labSection.kicker);
@@ -790,34 +776,6 @@ function applyLanguage(nextLang, { persist = true } = {}) {
   if (resetSeqBtn) resetSeqBtn.textContent = d.labSection.resetWt;
   setTextById('presets-drawer-label', d.labSection.presetsDrawer);
   setTextById('codon-legend', d.labSection.codonLegend);
-  setTextById('strip-hint', d.labSection.stripHint);
-
-  // Deep-Dive Drawer
-  setTextById('drawer-kicker', d.drawer.kicker);
-  setTextById('drawer-summary-title', d.drawer.summaryTitle);
-  setTextById('mech-kicker', d.drawer.mechKicker);
-  setTextById('mech-heading', d.drawer.mechTitle);
-  setTextById('mech-note', d.drawer.mechNote);
-  setTextById('eng-kicker', d.drawer.engKicker);
-  setTextById('eng-heading', d.drawer.engTitle);
-  setTextById('eng-note', d.drawer.engNote);
-  document.querySelectorAll('[data-drawer-card]').forEach((card) => {
-    const idx = Number(card.dataset.drawerCard);
-    const data = d.drawer.cards[idx];
-    if (!data) return;
-    const kEl = card.querySelector('.card-kicker');
-    const hEl = card.querySelector('h3');
-    const pEl = card.querySelector('p:not(.card-kicker)');
-    if (kEl) kEl.textContent = data.kicker;
-    if (hEl) hEl.textContent = data.title;
-    if (pEl) pEl.textContent = data.body;
-    if (data.tags) {
-      const tags = card.querySelectorAll('.metric-tag');
-      for (let i = 0; i < tags.length && i < data.tags.length; i++) {
-        tags[i].textContent = data.tags[i];
-      }
-    }
-  });
   setTextById('footer-hints', d.footerHints);
 
   // Refresh dynamic state UI
@@ -921,16 +879,6 @@ function syncDeckPanels() {
 }
 
 function syncTourButtons() {
-  const d = t();
-  tourBtns.forEach((btn) => {
-    btn.classList.toggle('is-on', state.autoTour);
-    btn.setAttribute('aria-pressed', state.autoTour ? 'true' : 'false');
-    if (btn === storyHeroBtn) {
-      btn.textContent = state.autoTour ? d.storyHeroOn : d.storyHeroOff;
-    } else {
-      btn.textContent = state.autoTour ? d.storyDeckOn : d.storyDeckOff;
-    }
-  });
   if (storyRail) {
     storyRail.classList.toggle('is-active', state.autoTour);
   }
@@ -991,15 +939,6 @@ function setUiMode(mode, { keepScene = false, autoPlay = false } = {}) {
   state.uiMode = next;
   document.body.classList.toggle('is-story-view', next === 'story');
   document.body.classList.toggle('is-lab-view', next === 'lab');
-
-  if (modeStoryBtn) {
-    modeStoryBtn.classList.toggle('is-active', next === 'story');
-    modeStoryBtn.setAttribute('aria-pressed', next === 'story' ? 'true' : 'false');
-  }
-  if (modeLabBtn) {
-    modeLabBtn.classList.toggle('is-active', next === 'lab');
-    modeLabBtn.setAttribute('aria-pressed', next === 'lab' ? 'true' : 'false');
-  }
 
   if (next === 'story') {
     state.autoTour = true;
@@ -2554,31 +2493,6 @@ if (handoffSkip) {
   });
 }
 
-if (modeStoryBtn) {
-  modeStoryBtn.addEventListener('click', () => {
-    setUiMode('story', { keepScene: true, autoPlay: true });
-  });
-}
-
-if (modeLabBtn) {
-  modeLabBtn.addEventListener('click', () => {
-    setUiMode('lab');
-  });
-}
-
-const openLabAndScroll = () => {
-  setUiMode('lab');
-  if (stageModule) {
-    stageModule.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  }
-};
-if (openLabInlineBtn && openLabInlineBtn.tagName !== 'A') {
-  openLabInlineBtn.addEventListener('click', openLabAndScroll);
-}
-if (openLabCardBtn && openLabCardBtn.tagName !== 'A') {
-  openLabCardBtn.addEventListener('click', openLabAndScroll);
-}
-
 if (storyPrevBtn) {
   storyPrevBtn.addEventListener('click', () => {
     enterStoryScene(state.storySceneIdx - 1, false);
@@ -2631,32 +2545,6 @@ speedBtns.forEach((btn) => {
   btn.addEventListener('click', () => {
     state.speed = Number(btn.dataset.speed);
     speedBtns.forEach((b) => b.classList.toggle('is-active', b === btn));
-  });
-});
-
-tourBtns.forEach((btn) => {
-  btn.addEventListener('click', () => {
-    if (btn === storyHeroBtn) {
-      setUiMode('story', { keepScene: false, autoPlay: true });
-      return;
-    }
-    const turningOn = !state.autoTour;
-    state.autoTour = turningOn;
-    state.tourPhase = 0.0;
-    state.tourTopoFired = false;
-    state.storyRepairFired = false;
-    if (turningOn) {
-      sim.duplex.pcrCycling = false;
-      setPcrUI(false);
-      enterStoryScene(0, false);
-      if (!state.playing) setPlaying(true);
-    } else {
-      state.lastStepLabel = '';
-      state.lastCaptionTag = null;
-      state.lastCaption = '';
-      updateCaptionAndScrubber();
-    }
-    syncTourButtons();
   });
 });
 
@@ -3381,8 +3269,6 @@ window.__DNA_APP__ = {
     state.uiMode = 'story';
     document.body.classList.add('is-story-view');
     document.body.classList.remove('is-lab-view');
-    if (modeStoryBtn) { modeStoryBtn.classList.add('is-active'); modeStoryBtn.setAttribute('aria-pressed', 'true'); }
-    if (modeLabBtn) { modeLabBtn.classList.remove('is-active'); modeLabBtn.setAttribute('aria-pressed', 'false'); }
     const idx = (sceneIdx + STORY_SCENES.length) % STORY_SCENES.length;
     const sc = STORY_SCENES[idx];
     const ch = CHAPTERS[sc.chapterIdx];

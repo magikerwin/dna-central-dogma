@@ -32,17 +32,15 @@ export function persistLang(lang) {
 
 export const TRANSLATIONS = {
   en: {
-    docTitle: 'DNA-SIM v19 — Inside DNA: Interactive 3D Visual Story · Kerwin Studio',
-    labDocTitle: 'DNA-LAB v19 — Interactive 3D DNA Sandbox · Kerwin Studio',
+    docTitle: 'Inside DNA v19 — Playable 3D Molecular Documentary · Kerwin Studio',
+    labDocTitle: 'Inside DNA · Lab v19 — Interactive 3D DNA Sandbox · Kerwin Studio',
     langToggleLabel: '繁中',
     langToggleTitle: '切換為繁體中文',
-    modeStory: 'Story',
-    modeLab: 'Lab',
     navBackStory: '← Story',
     navOpenLab: 'Sandbox ↗',
     heroTitle: 'Inside DNA',
     heroSub:
-      'Aging isn’t just wear and tear—it’s information loss. Watch how 1 misprinted letter out of 3 billion warps a protein, how your cells fight back 24/7, and when CRISPR steps in.',
+      '1 misprinted letter in 3 billion warps a protein—watch your cells defend DNA, and CRISPR fix it.',
     labHeroTitle: 'DNA Sandbox',
     labHeroSub:
       'Twist, heat, pluck, or mutate 36 real bases—watch 3D physics, folding, and CRISPR react live.',
@@ -80,10 +78,6 @@ export const TRANSLATIONS = {
       protBug: 'Protein · Val ⚠',
       protCured: 'Protein · Glu ✓',
     },
-    storyHeroOn: '■ Story: On',
-    storyHeroOff: '▶ Story',
-    storyDeckOn: 'Story: On',
-    storyDeckOff: 'Story: Off',
     tabs: ['Twist', 'Melt', 'Copy', 'mRNA', 'Fold', 'CRISPR'],
     tools: {
       xray: 'X-Ray',
@@ -119,7 +113,6 @@ export const TRANSLATIONS = {
       pause: 'Pause',
       prev: 'Prev',
       next: 'Next',
-      tryLab: 'Sandbox ↗',
       torqueLabel: 'Torque σ',
       topoRelax: 'Topo II Relax',
       pluckWave: 'Pluck Wave',
@@ -133,11 +126,6 @@ export const TRANSLATIONS = {
     },
     foldStopCaption:
       'Early STOP codon hit! Release Factor halts the Ribosome immediately, cutting the 3D protein chain short.',
-    exploreCard: {
-      kicker: 'STANDALONE SANDBOX',
-      title: 'Launch Interactive DNA Sandbox',
-      desc: 'Open the dedicated workbench to control torque, heat, optical tweezers, and edit 36 real bases.',
-    },
     labSection: {
       kicker: '02 · LIVE DNA SANDBOX',
       title: 'Edit Real Genes Live in 3D',
@@ -152,7 +140,6 @@ export const TRANSLATIONS = {
       codonLegend: 'DNA (tap to edit) · mRNA · Amino Acid',
       resetWt: 'Reset',
       presetsDrawer: 'Gene Presets & Biophysics Notes',
-      stripHint: 'Tap any A / T / G / C key to cycle its base live in 3D.',
       baseKeyTitle: (pos, name) => `Base #${pos} (${name}) — tap to mutate`,
       inspectorBase: (pos, b, comp, hBonds, codonIdx, aaCode, aaGroup) =>
         `bp #${pos} · ${b}${hBonds === 3 ? '≡' : '='}${comp} (${hBonds} H-bonds) · Codon #${codonIdx} ${aaCode} (${aaGroup})`,
@@ -505,13 +492,9 @@ export const TRANSLATIONS = {
         shortLabel: 'CRISPR',
         title: '7. CRISPR Fixes the Master DNA',
         tokens: [
-          { cls: 'eq-amber', text: '1. Scan' },
-          { cls: 'eq-sep', text: '→' },
-          { cls: 'eq-violet', text: '2. Match' },
-          { cls: 'eq-sep', text: '→' },
-          { cls: 'eq-verm', text: '3. Snip' },
-          { cls: 'eq-sep', text: '→' },
-          { cls: 'eq-teal', text: '4. Paste' },
+          { cls: 'eq-teal', text: 'Tier 3' },
+          { cls: 'eq-sep', text: '·' },
+          { cls: 'eq-violet', text: 'SpCas9 + sgRNA + HDR' },
         ],
         beats: [
           {
@@ -626,71 +609,18 @@ export const TRANSLATIONS = {
       hdrSealed: '✓ Patched & Sealed',
       crisprHealed: '✓ Base #20: T → A',
     },
-    drawer: {
-      kicker: 'UNDER THE HOOD',
-      summaryTitle: 'How the Physics & 3D Engine Work',
-      mechKicker: 'BIOPHYSICAL LAWS IN MOTION',
-      mechTitle: 'Real Physics Instead of Canned Keyframes',
-      mechNote: 'Four foundational mechanisms solved live in every frame of the simulation.',
-      engKicker: 'REAL-TIME GPU & PHYSICS ARCHITECTURE',
-      engTitle: 'Built to Stay Smooth on Everyday Phones',
-      engNote: 'Zero third-party libraries, zero per-frame heap allocations, and pixel-exact WebGL2 depth.',
-      cards: [
-        {
-          kicker: 'CĂLUGĂREANU SUPERCOILING',
-          title: 'Conservation of Linking Number (ΔLk = ΔTw + Wr)',
-          body: 'Over-winding right-handed B-DNA (σ > 0) buckles into a left-handed plectoneme (Wr > 0); under-winding (σ < 0) forms a right-handed plectoneme (Wr < 0) while easing duplex melting. Rapid over-plucking past ~1.5 nN snaps both backbones until DNA Ligase seals them.',
-          tags: ['σ ∈ [−0.14, +0.16]', 'Topoisomerase II & Ligase'],
-        },
-        {
-          kicker: 'POLAND-SCHERAGA MELTING',
-          title: 'A=T Origin Bubbles vs. G≡C Thermal Clamps',
-          body: 'Each base pair runs a coupled neighbor-cooperative melting oscillator weighted by local hydrogen-bond count (2 for A=T, 3 for G≡C) and bending strain. Cooling past 60°C triggers cyan re-annealing flashes as hydrogen bonds snap shut.',
-          tags: ['A=T (2H · ~63°C)', 'G≡C (3H · ~87°C)'],
-        },
-        {
-          kicker: 'α-HELICAL 3D FOLDING & TWEEZERS',
-          title: 'Continuous Ribbon & Sickle-Cell Patch',
-          body: 'Curved L-shaped tRNAs glide continuously A → P → E while a smooth Catmull-Rom polypeptide ribbon emerges into a right-handed α-helix with outward Cα–Cβ sidechains. Inject HBB p.Glu7Val to pulse the localized hydrophobic sticky residue that shifts monomeric ΔG.',
-          tags: ['i..i+3 / i..i+4 H-bonds', 'Optical Tweezer pull'],
-        },
-        {
-          kicker: 'CRISPR-CAS9 R-LOOP & HDR SURGERY',
-          title: 'PAM Lock, Dual Cleavage & Live Repair',
-          body: 'SpCas9 locates a canonical 5′-NGG-3′ PAM inside the live 36-bp gene, unzips a 14-nt sgRNA R-loop from the seed, ignites twin Mg²⁺ ions in HNH and RuvC to sever both DNA backbones 3 bp upstream of PAM, and bridges the break with an HDR donor template.',
-          tags: ['5′-NGG-3′ PAM lock', 'One-tap HDR repair'],
-        },
-        {
-          kicker: 'RAY-MARCHED SMOOTH-SDF',
-          title: 'gl_FragDepth Cutaway Glass',
-          body: 'Organic enzyme shells are sphere-traced inside a tight back-face bounding box using polynomial smooth-union (smin) and camera-biased cutaway subtraction (smax). Exact clip-space gl_FragDepth lets interior DNA/RNA atoms occlude the back shell wall.',
-        },
-        {
-          kicker: 'ZERO-ALLOCATION SOLVERS',
-          title: 'Sub-Stepped Float32Array Physics',
-          body: 'Transverse elastic pluck waves, coupled Poland-Scheraga melting, Bishop frame transport, nucleotide-indexed Verlet mRNA, and α-helical polypeptide dynamics all write into pre-allocated typed arrays—keeping garbage collection pauses at zero.',
-        },
-        {
-          kicker: 'CRYO-EM SUBSURFACE SHADING',
-          title: 'Abyssal Optics in 5 Draw Calls',
-          body: 'Pass 0 renders an aqueous caustic backdrop shifting warmer with temperature; Passes 1–3 batch all cylinders, spheres, and halos with wrap subsurface scattering and dual wet specular before Pass 4 ray-marches the enzyme glass.',
-        },
-      ],
-    },
     footerHints: 'Drag to orbit · Pinch to zoom · Space to play/pause',
   },
 
   'zh-TW': {
-    docTitle: 'DNA-SIM v19 — 走進 DNA：互動 3D 分子視覺故事 · Kerwin Studio',
-    labDocTitle: 'DNA-LAB v19 — 互動 3D DNA 實驗沙盒 · Kerwin Studio',
+    docTitle: '走進 DNA v19 — 互動 3D 分子紀錄片 · Kerwin Studio',
+    labDocTitle: '走進 DNA · 實驗沙盒 v19 — 互動 3D DNA 實驗台 · Kerwin Studio',
     langToggleLabel: 'EN',
     langToggleTitle: 'Switch to English',
-    modeStory: '故事',
-    modeLab: '實驗室',
     navBackStory: '← 看故事',
     navOpenLab: '互動沙盒 ↗',
     heroTitle: '走進 DNA',
-    heroSub: '老化不只是零件磨損，更是生命藍圖的資訊流失。親眼看 30 億字母中 1 個錯字如何變形蛋白質、細胞如何日夜自癒，以及 CRISPR 何時出手。',
+    heroSub: '30 億字母中 1 個錯字就會讓蛋白變形——親眼看細胞防禦機制與 CRISPR 修復。',
     labHeroTitle: 'DNA 互動沙盒',
     labHeroSub: '親手調整扭力、溫度、撥動彈性波或改寫 36 個真實鹼基，即時觀察 3D 物理與 CRISPR 反應。',
     storyPace: {
@@ -727,10 +657,6 @@ export const TRANSLATIONS = {
       protBug: '蛋白 · Val ⚠',
       protCured: '蛋白 · Glu ✓',
     },
-    storyHeroOn: '■ 故事: 開',
-    storyHeroOff: '▶ 故事',
-    storyDeckOn: '故事: 開',
-    storyDeckOff: '故事: 關',
     tabs: ['扭轉', '熔解', '複製', 'mRNA', '折疊', 'CRISPR'],
     tools: {
       xray: '透視',
@@ -766,7 +692,6 @@ export const TRANSLATIONS = {
       pause: '暫停',
       prev: '上一段',
       next: '下一段',
-      tryLab: '互動沙盒 ↗',
       torqueLabel: '扭力 σ',
       topoRelax: '拓撲酶釋放',
       pluckWave: '撥動彈性波',
@@ -779,11 +704,6 @@ export const TRANSLATIONS = {
       meltedSuffix: '% 已解鏈',
     },
     foldStopCaption: '提早遇見終止密碼子！釋放因子立刻中止轉譯，3D 蛋白鏈被截斷。',
-    exploreCard: {
-      kicker: '獨立互動沙盒',
-      title: '前往獨立 DNA 實驗沙盒',
-      desc: '開啟專屬實驗台，親手調整扭力、溫度、光鑷拉扯，還能即時突變 36 個真實鹼基。',
-    },
     labSection: {
       kicker: '02 · 即時 DNA 實驗沙盒',
       title: '在 3D 中即時編輯真實基因',
@@ -798,7 +718,6 @@ export const TRANSLATIONS = {
       codonLegend: 'DNA（點擊修改） · mRNA · 胺基酸',
       resetWt: '重設',
       presetsDrawer: '基因範例與生物物理說明',
-      stripHint: '點擊任一 A / T / G / C 鍵即可即時改寫 3D 分子。',
       baseKeyTitle: (pos, name) => `第 ${pos} 號鹼基 (${name}) — 點擊突變`,
       inspectorBase: (pos, b, comp, hBonds, codonIdx, aaCode, aaGroup) =>
         `第 ${pos} 對鹼基 · ${b}${hBonds === 3 ? '≡' : '='}${comp} (${hBonds} 條氫鍵) · 密碼子 #${codonIdx} ${aaCode} (${aaGroup})`,
@@ -1149,13 +1068,9 @@ export const TRANSLATIONS = {
         shortLabel: 'CRISPR',
         title: '7. CRISPR 回到源頭改寫錯字',
         tokens: [
-          { cls: 'eq-amber', text: '1. 掃描' },
-          { cls: 'eq-sep', text: '→' },
-          { cls: 'eq-violet', text: '2. 配對' },
-          { cls: 'eq-sep', text: '→' },
-          { cls: 'eq-verm', text: '3. 剪斷' },
-          { cls: 'eq-sep', text: '→' },
-          { cls: 'eq-teal', text: '4. 貼上' },
+          { cls: 'eq-teal', text: '第三道防線' },
+          { cls: 'eq-sep', text: '·' },
+          { cls: 'eq-violet', text: 'SpCas9 + sgRNA + HDR' },
         ],
         beats: [
           {
@@ -1311,57 +1226,6 @@ export const TRANSLATIONS = {
       polar: '極性親水',
       positive: '鹼性 (+)',
       negative: '酸性 (−)',
-    },
-    drawer: {
-      kicker: '底層物理與引擎原理',
-      summaryTitle: '物理模型與 3D 引擎如何運作',
-      mechKicker: '即時運作的生物物理定律',
-      mechTitle: '用真實物理取代預錄動畫',
-      mechNote: '每一幀畫面皆即時求解四大分子生物物理機制。',
-      engKicker: '即時 GPU 與物理運算架構',
-      engTitle: '專為一般手機打造的流暢體驗',
-      engNote: '零第三方函式庫、每幀零記憶體配置，並具像素精準的 WebGL2 深度緩衝。',
-      cards: [
-        {
-          kicker: 'CĂLUGĂREANU 超螺旋拓撲',
-          title: '連結數守恆定律 (ΔLk = ΔTw + Wr)',
-          body: '過度順捲右手 B-DNA（σ > 0）會屈曲成左手纏繞超螺旋（Wr > 0）；反向解旋（σ < 0）則形成右手超螺旋（Wr < 0）並降低解鏈能障。連續強力撥動超過 ~1.5 nN 會扯斷雙股共價骨架，直到 DNA 連接酶封合。',
-          tags: ['σ ∈ [−0.14, +0.16]', '拓撲異構酶 II 與連接酶'],
-        },
-        {
-          kicker: 'POLAND-SCHERAGA 熱力學熔解',
-          title: 'A=T 起始氣泡 vs. G≡C 熱穩夾',
-          body: '每個鹼基對皆以鄰近協同熔解振盪器求解，依氫鍵數（A=T 為 2 條、G≡C 為 3 條）與彎曲應變加權。降溫低於 60°C 時，氫鍵瞬間回扣並觸發青色退火閃光。',
-          tags: ['A=T (2 氫鍵 · ~63°C)', 'G≡C (3 氫鍵 · ~87°C)'],
-        },
-        {
-          kicker: 'α-螺旋 3D 折疊與光學鑷子',
-          title: '連續蛋白彩帶與鐮刀型黏性斑塊',
-          body: '彎曲的 L 形 tRNA 依序平順滑過 A → P → E 位點，同時平滑的 Catmull-Rom 肽鏈彩帶捲曲為右手 α-螺旋並伸出 Cα–Cβ 側鏈。注入 HBB p.Glu7Val 即可觀察局部疏水黏性斑塊與單體 ΔG 變化。',
-          tags: ['i..i+3 / i..i+4 氫鍵', '光學鑷子拉扯'],
-        },
-        {
-          kicker: 'CRISPR-CAS9 R-環與 HDR 基因手術',
-          title: 'PAM 鎖定、雙重剪切與即時修復',
-          body: 'SpCas9 在即時 36 bp 基因中搜尋經典 5′-NGG-3′ PAM，從種子區展開 14-nt sgRNA R-環，啟動 HNH 與 RuvC 雙 Mg²⁺ 離子在 PAM 上游 3 bp 處雙股剪斷，再以 HDR 同源模板橋接修復。',
-          tags: ['5′-NGG-3′ PAM 鎖定', '一鍵 HDR 修復'],
-        },
-        {
-          kicker: '光線步進平滑 SDF',
-          title: 'gl_FragDepth 透視切面玻璃',
-          body: '有機酵素外殼在緊密背面包圍盒內以多項式平滑聯集（smin）與視角切面（smax）球體追蹤渲染，搭配精確裁剪空間 gl_FragDepth，讓內部 DNA/RNA 原子自然遮擋背面殼壁。',
-        },
-        {
-          kicker: '零記憶體配置求解器',
-          title: '子步長 Float32Array 物理引擎',
-          body: '橫向彈性撥動波、耦合 Poland-Scheraga 熔解、Bishop 平行移動標架、鹼基索引 Verlet mRNA 與 α-螺旋分子動力學全數寫入預先配置的型別陣列，徹底消除 GC 停頓。',
-        },
-        {
-          kicker: '冷凍電鏡次表面著色',
-          title: '5 次繪製呼叫完成深海光學',
-          body: 'Pass 0 繪製隨溫度變暖的水相焦散背景；Passes 1–3 批次繪製全部圓柱、球體與光暈（含包覆次表面散射與雙重濕潤高光），最後由 Pass 4 光線步進繪製酵素玻璃。',
-        },
-      ],
     },
     footerHints: '拖曳旋轉視角 · 雙指縮放 · 空白鍵播放/暫停',
   },

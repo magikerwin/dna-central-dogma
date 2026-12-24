@@ -218,7 +218,6 @@
 
         <p class="codon-legend" id="codon-legend">DNA (tap to edit) · mRNA · Amino Acid</p>
         <div class="codon-strip" id="codon-strip" aria-label="Interactive 12-codon sequence editor"></div>
-        <p class="strip-hint" id="strip-hint">Tap any A / T / G / C key to cycle its base live in 3D.</p>
 
         <!-- Layer 3: Quiet collapsible Gene Presets & Biophysics Notes -->
         <details class="presets-drawer" id="presets-drawer">
@@ -245,121 +244,12 @@
         </details>
       </div>
     </section>
-
-    <!-- COLLAPSIBLE DEEP-DIVE DRAWER -->
-    <details class="deep-dive-drawer" id="deep-dive-drawer">
-      <summary class="deep-dive-summary">
-        <div>
-          <span class="explore-kicker" id="drawer-kicker">UNDER THE HOOD</span>
-          <strong id="drawer-summary-title">How the Physics &amp; 3D Engine Work</strong>
-        </div>
-        <span class="drawer-chevron" aria-hidden="true">▾</span>
-      </summary>
-
-      <div class="deep-dive-body">
-        <section class="drawer-section" aria-labelledby="mech-heading">
-          <div class="section-head">
-            <div>
-              <p class="section-kicker" id="mech-kicker">BIOPHYSICAL LAWS IN MOTION</p>
-              <h2 id="mech-heading">Real Physics Instead of Canned Keyframes</h2>
-            </div>
-            <p class="section-note" id="mech-note">Four foundational mechanisms solved live in every frame of the simulation.</p>
-          </div>
-
-          <div class="card-grid-2">
-            <article class="info-card" data-drawer-card="0">
-              <p class="card-kicker">CĂLUGĂREANU SUPERCOILING</p>
-              <h3>Conservation of Linking Number (ΔLk = ΔTw + Wr)</h3>
-              <p>
-                Over-winding right-handed B-DNA (σ &gt; 0) buckles into a left-handed plectoneme (Wr &gt; 0); under-winding (σ &lt; 0) forms a right-handed plectoneme (Wr &lt; 0) while easing duplex melting. Rapid over-plucking past ~1.5 nN snaps both backbones until DNA Ligase seals them.
-              </p>
-              <div class="metric-row">
-                <span class="metric-tag">σ ∈ [−0.14, +0.16]</span>
-                <span class="metric-tag">Topoisomerase II &amp; Ligase</span>
-              </div>
-            </article>
-
-            <article class="info-card" data-drawer-card="1">
-              <p class="card-kicker teal">POLAND-SCHERAGA MELTING</p>
-              <h3>A=T Origin Bubbles vs. G≡C Thermal Clamps</h3>
-              <p>
-                Each base pair runs a coupled neighbor-cooperative melting oscillator weighted by local hydrogen-bond count (2 for A=T, 3 for G≡C) and bending strain. Cooling past 60°C triggers cyan re-annealing flashes as hydrogen bonds snap shut.
-              </p>
-              <div class="metric-row">
-                <span class="metric-tag">A=T (2H · ~63°C)</span>
-                <span class="metric-tag">G≡C (3H · ~87°C)</span>
-              </div>
-            </article>
-
-            <article class="info-card" data-drawer-card="2">
-              <p class="card-kicker cobalt">α-HELICAL 3D FOLDING &amp; TWEEZERS</p>
-              <h3>Continuous Ribbon &amp; Sickle-Cell Patch</h3>
-              <p>
-                Curved L-shaped tRNAs glide continuously A → P → E while a smooth Catmull-Rom polypeptide ribbon emerges into a right-handed α-helix with outward Cα–Cβ sidechains. Inject HBB p.Glu7Val to pulse the localized hydrophobic sticky residue that shifts monomeric ΔG.
-              </p>
-              <div class="metric-row">
-                <span class="metric-tag">i..i+3 / i..i+4 H-bonds</span>
-                <span class="metric-tag">Optical Tweezer pull</span>
-              </div>
-            </article>
-
-            <article class="info-card" data-drawer-card="3">
-              <p class="card-kicker forest">CRISPR-CAS9 R-LOOP &amp; HDR SURGERY</p>
-              <h3>PAM Lock, Dual Cleavage &amp; Live Repair</h3>
-              <p>
-                SpCas9 locates a canonical 5′-NGG-3′ PAM inside the live 36-bp gene, unzips a 14-nt sgRNA R-loop from the seed, ignites twin Mg²⁺ ions in HNH and RuvC to sever both DNA backbones 3 bp upstream of PAM, and bridges the break with an HDR donor template.
-              </p>
-              <div class="metric-row">
-                <span class="metric-tag">5′-NGG-3′ PAM lock</span>
-                <span class="metric-tag">One-tap HDR repair</span>
-              </div>
-            </article>
-          </div>
-        </section>
-
-        <section class="drawer-section" aria-labelledby="eng-heading">
-          <div class="section-head">
-            <div>
-              <p class="section-kicker" id="eng-kicker">REAL-TIME GPU &amp; PHYSICS ARCHITECTURE</p>
-              <h2 id="eng-heading">Built to Stay Smooth on Everyday Phones</h2>
-            </div>
-            <p class="section-note" id="eng-note">Zero third-party libraries, zero per-frame heap allocations, and pixel-exact WebGL2 depth.</p>
-          </div>
-
-          <div class="card-grid-3">
-            <article class="info-card" data-drawer-card="4">
-              <p class="card-kicker">RAY-MARCHED SMOOTH-SDF</p>
-              <h3>gl_FragDepth Cutaway Glass</h3>
-              <p>
-                Organic enzyme shells are sphere-traced inside a tight back-face bounding box using polynomial smooth-union (smin) and camera-biased cutaway subtraction (smax). Exact clip-space gl_FragDepth lets interior DNA/RNA atoms occlude the back shell wall.
-              </p>
-            </article>
-
-            <article class="info-card" data-drawer-card="5">
-              <p class="card-kicker teal">ZERO-ALLOCATION SOLVERS</p>
-              <h3>Sub-Stepped Float32Array Physics</h3>
-              <p>
-                Transverse elastic pluck waves, coupled Poland-Scheraga melting, Bishop frame transport, nucleotide-indexed Verlet mRNA, and α-helical polypeptide dynamics all write into pre-allocated typed arrays—keeping garbage collection pauses at zero.
-              </p>
-            </article>
-
-            <article class="info-card" data-drawer-card="6">
-              <p class="card-kicker cobalt">CRYO-EM SUBSURFACE SHADING</p>
-              <h3>Abyssal Optics in 5 Draw Calls</h3>
-              <p>
-                Pass 0 renders an aqueous caustic backdrop shifting warmer with temperature; Passes 1–3 batch all cylinders, spheres, and halos with wrap subsurface scattering and dual wet specular before Pass 4 ray-marches the enzyme glass.
-              </p>
-            </article>
-          </div>
-        </section>
-      </div>
-    </details>
   </main>
 
   <footer class="site-footer">
-    <span>DNA-LAB v19 · <span id="engine-readout">WEBGL2 · SDF</span> · <span id="fps-readout">60 FPS</span></span>
+    <span>Inside DNA · Lab v19 · <span id="engine-readout">WEBGL2 · SDF</span> · <span id="fps-readout">60 FPS</span></span>
     <span id="footer-hints">Drag to orbit · Pinch to zoom · Space to play/pause</span>
-    <a class="footer-link" href="https://magikerwin.github.io/" target="_blank" rel="noopener noreferrer">magikerwin.github.io ↗</a>
+    <a class="footer-link" href="https://github.com/magikerwin/inside-dna/blob/main/ARCHITECTURE.md" target="_blank" rel="noopener noreferrer">Architecture ↗</a>
   </footer>
 
   <script type="module" src="js/app.js?v=19"></script>
