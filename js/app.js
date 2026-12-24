@@ -1495,8 +1495,8 @@ function transitionToChapter(nextIdx, resetProgress = true, instant = false, onA
     stageVeil.classList.remove('has-title');
   }
   stageVeil.classList.add('is-fading');
-  const fadeInMs = veilMeta ? 230 : 190;
-  const holdMs = veilMeta ? (veilMeta.holdMs ?? 150) : 35;
+  const fadeInMs = veilMeta ? 380 : 190;
+  const holdMs = veilMeta ? (veilMeta.holdMs ?? 720) : 35;
 
   state.transitionTimer = window.setTimeout(() => {
     const cb = state.pendingStoryCallback;
@@ -1715,11 +1715,12 @@ function enterStoryScene(nextSceneIdx, instant = false, { autoAdvance = false } 
   const scLoc = d.storyScenes[targetIdx];
   state.autoTour = true;
   syncTourButtons();
+  const autoHoldMs = state.storyEdition === '7m' ? 1850 : state.storyEdition === '5m' ? 1650 : 1450;
   const veilMeta = !instant && scLoc
     ? {
         kicker: (d.actTitles && d.actTitles[sc.actIdx]) || scLoc.act,
         title: scLoc.title,
-        holdMs: autoAdvance ? 420 : 120,
+        holdMs: autoAdvance ? autoHoldMs : 720,
       }
     : null;
   transitionToChapter(sc.chapterIdx, false, instant, () => applyStorySceneSetup(targetIdx), veilMeta);
