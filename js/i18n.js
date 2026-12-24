@@ -40,10 +40,10 @@ export const TRANSLATIONS = {
     navOpenLab: 'Sandbox ↗',
     heroTitle: 'Inside DNA',
     heroSub:
-      '1 misprinted letter in 3 billion warps a protein—watch your cells defend DNA, and CRISPR fix it.',
+      '1 misprinted letter in 3 billion warps a protein. Watch your cells defend DNA, and CRISPR fix it.',
     labHeroTitle: 'DNA Sandbox',
     labHeroSub:
-      'Twist, heat, pluck, or mutate 36 real bases—watch 3D physics, folding, and CRISPR react live.',
+      'Twist, heat, pluck, or mutate 36 real bases. Watch 3D physics, folding, and CRISPR react live.',
     storyPace: {
       label: 'STORY',
       editions: {
@@ -139,7 +139,7 @@ export const TRANSLATIONS = {
       focusAaLabel: 'PROTEIN',
       resetWt: '↺ Reset',
       presetsDrawer: 'Gene Presets & Biophysics Notes',
-      baseKeyTitle: (pos, name) => `Base #${pos} (${name}) — tap to flip A→T→G→C`,
+      baseKeyTitle: (pos, name) => `Base #${pos} (${name}): tap to flip A→T→G→C`,
       aaShort: {
         start: 'Start',
         stop: 'Cuts chain',
@@ -163,11 +163,11 @@ export const TRANSLATIONS = {
       wild: (hintPos, hintBase) =>
         `Tap any DNA letter above (try #${hintPos} ${hintBase}) to mutate live in 3D.`,
       nonsense: (first) =>
-        `Early STOP at codon #${first.codonIndex} (${first.from} → STOP) — protein chain cut short.`,
+        `Early STOP at codon #${first.codonIndex} (${first.from} → STOP). Protein chain cut short.`,
       missense: (first, count) =>
         `Codon #${first.codonIndex} changed ${first.from} → ${first.to} (${count} base edit${count > 1 ? 's' : ''}).`,
       silent: (count) =>
-        `${count} silent wobble edit${count > 1 ? 's' : ''} — identical protein chain.`,
+        `${count} silent wobble edit${count > 1 ? 's' : ''}: identical protein chain.`,
     },
     presets: {
       hemoglobin: {
@@ -191,13 +191,13 @@ export const TRANSLATIONS = {
       insulin: {
         btn: 'INS · Insulin B',
         gene: 'Human INS (ATG + Mature B-Chain Residues 1–11)',
-        note: 'N-terminus of the mature human insulin B-chain. C6T (UUC → UUU) tests third-base wobble redundancy—both encode Phe with an identical 3D fold.',
+        note: 'N-terminus of the mature human insulin B-chain. C6T (UUC → UUU) tests third-base wobble redundancy. Both encode Phe with an identical 3D fold.',
         tryShort: 'Try C6T',
       },
     },
     breakCaptions: {
       supercoilBreak:
-        'Mechanical shear exceeded ~1.5 nN and snapped both covalent backbones! Stored torque relaxes immediately—tap Repair Break (or wait) for DNA Ligase to seal it.',
+        'Mechanical shear exceeded ~1.5 nN and snapped both covalent backbones! Stored torque relaxes immediately. Tap Repair Break (or wait) for DNA Ligase to seal it.',
       supercoilLigase:
         'DNA Ligase bridges the 3′-OH and 5′-P termini, restoring the covalent sugar-phosphate backbone!',
       meltBreak:
@@ -228,7 +228,7 @@ export const TRANSLATIONS = {
       supercoil: {
         title: 'Torsion & 3D Plectonemic Supercoiling',
         captions: [
-          'Why does 2 m of DNA supercoil instead of tangling? Linking number ΔLk = ΔTw + Wr is conserved—past σ = ±0.035, twist saturates and buckles into 3D writhe.',
+          'Why does 2 m of DNA supercoil instead of tangling? Linking number ΔLk = ΔTw + Wr is conserved. Past σ = ±0.035, twist saturates and buckles into 3D writhe.',
           'Under-winding (σ < 0) stores mechanical tension that lowers the energy barrier for A=T promoters to pop open even at 37°C.',
           'To read or copy a gene, Topoisomerase II must cut one duplex, pass the other through, and reseal excess writhe back to zero.',
         ],
@@ -238,7 +238,7 @@ export const TRANSLATIONS = {
         captions: [
           'Why do genes open at exact start sites? Count hydrogen bonds: A=T pairs hold by 2 H-bonds (~63°C), while G≡C pairs lock with 3 (~87°C).',
           'In the HBB TATA promoter, 73°C pops open the centered A=T TATA box while natural GC-rich flanks stay sealed.',
-          'Cooling after 94°C denaturation snaps complementary bases back together—firing cyan re-annealing flashes as H-bonds reform.',
+          'Cooling after 94°C denaturation snaps complementary bases back together, firing cyan re-annealing flashes as H-bonds reform.',
         ],
       },
       replicate: {
@@ -252,7 +252,7 @@ export const TRANSLATIONS = {
       transcribe: {
         title: 'RNA Polymerase & Fluid mRNA Ribbon',
         captions: [
-          'RNA Polymerase II pries open a local 10-bp bubble that re-anneals automatically behind it—leaving the master DNA blueprint intact.',
+          'RNA Polymerase II pries open a local 10-bp bubble that re-anneals automatically behind it, leaving the master DNA blueprint intact.',
           'Inside the X-Ray cleft, an 8-bp DNA–RNA hybrid pairs Sky Cyan Uracil (U) to template Adenine (A) before peeling out the exit channel.',
           'Every 3 letters along the emerging Verlet mRNA ribbon form one codon word heading out to the Ribosome.',
         ],
@@ -261,8 +261,8 @@ export const TRANSLATIONS = {
         title: 'Ribosome & α-Helical 3D Folding',
         captions: [
           'Inside the 40S decoding cleft, L-shaped tRNAs test anticodon H-bonds (A → P → E) to translate 3-base codons into amino acids.',
-          'Backbone i → i+4 hydrogen bonds coil the emerging polypeptide into a right-handed α-helix—drag any sidechain with Optical Tweezers to test stability.',
-          'In Sickle-Cell (A20T), water-loving Glu7 (−) flips to oily Val7—water pushes exposed Val7 outward into a sticky surface patch (ΔG worsens).',
+          'Backbone i → i+4 hydrogen bonds coil the emerging polypeptide into a right-handed α-helix. Drag any sidechain with Optical Tweezers to test stability.',
+          'In Sickle-Cell (A20T), water-loving Glu7 (−) flips to oily Val7. Water pushes exposed Val7 outward into a sticky surface patch (ΔG worsens).',
         ],
       },
       crispr: {
@@ -270,7 +270,7 @@ export const TRANSLATIONS = {
         captions: [
           'How does SpCas9 find 1 target among billions of bases? It first checks for a 5′-NGG-3′ PAM before spending energy unzipping DNA.',
           'Once the 14-nt sgRNA R-loop matches from the PAM seed upward, twin HNH and RuvC Mg²⁺ pockets snip both strands 3 bp upstream of PAM.',
-          'Supplying an emerald HDR donor template lets repair enzymes rewrite the broken locus—tap HDR Repair WT to cure the live gene!',
+          'Supplying an emerald HDR donor template lets repair enzymes rewrite the broken locus. Tap HDR Repair WT to cure the live gene!',
         ],
       },
     },
@@ -297,7 +297,7 @@ export const TRANSLATIONS = {
             at: 0.36,
             level: 3,
             tag: 'THIS GENE',
-            text: 'Right here, letters G-A-G at spot #20 spell healthy Glu—keeping your red blood cells smooth and round.',
+            text: 'Right here, letters G-A-G at spot #20 spell healthy Glu, keeping your red blood cells smooth and round.',
           },
           {
             at: 0.68,
@@ -329,13 +329,13 @@ export const TRANSLATIONS = {
             at: 0.22,
             level: 3,
             tag: 'WHY IT LOOPS',
-            text: 'Like over-twisting a rubber band, extra turns buckle sideways into dense coils—saving space while protecting the code.',
+            text: 'Like over-twisting a rubber band, extra turns buckle sideways into dense coils, saving space while protecting the code.',
           },
           {
             at: 0.44,
             level: 1,
             tag: 'TIER 1 · INNATE REPAIR',
-            text: 'Your body is already a 24/7 repair crew—DNA Ligase seals snapped rails, while Topo II clamps knots, snips a gate, and unwinds stress flat.',
+            text: 'Your body is already a 24/7 repair crew: DNA Ligase seals snapped rails, while Topo II clamps knots, snips a gate, and unwinds stress flat.',
           },
           {
             at: 0.80,
@@ -359,7 +359,7 @@ export const TRANSLATIONS = {
             at: 0.0,
             level: 1,
             tag: 'WEAK SPOT',
-            text: 'A=T holds by 2 bonds; G≡C locks with 3—so gentle warmth pops the weaker A=T center open first.',
+            text: 'A=T holds by 2 bonds while G≡C locks with 3, so gentle warmth pops the weaker A=T center open first.',
           },
           {
             at: 0.28,
@@ -377,14 +377,14 @@ export const TRANSLATIONS = {
             at: 0.84,
             level: 2,
             tag: 'NEXT →',
-            text: 'Once DNA can unzip on command, cells copy the entire blueprint before dividing—until one tiny slip happens.',
+            text: 'Once DNA can unzip on command, cells copy the entire blueprint before dividing, until one tiny slip happens.',
           },
         ],
       },
       {
         act: 'ACT II',
         shortLabel: 'Slip',
-        title: '4. Copying DNA—and a 1-Letter Slip',
+        title: '4. Copying DNA & a 1-Letter Slip',
         tokens: [
           { cls: 'eq-verm', text: 'Copy 3B Letters' },
           { cls: 'eq-sep', text: '→' },
@@ -395,7 +395,7 @@ export const TRANSLATIONS = {
             at: 0.0,
             level: 1,
             tag: 'ONE-WAY COPY',
-            text: 'Before dividing, cells copy both rails—smooth on the left, stitched backwards in short loops on the right.',
+            text: 'Before dividing, cells copy both rails: smooth on the left, stitched backwards in short loops on the right.',
           },
           {
             at: 0.24,
@@ -407,13 +407,13 @@ export const TRANSLATIONS = {
             at: 0.44,
             level: 1,
             tag: 'WATCH #20',
-            text: 'Watch letter #20 (glowing gold) as the copier speeds past—a single copying slip is about to happen...',
+            text: 'Watch letter #20 (glowing gold) as the copier speeds past. A single copying slip is about to happen...',
           },
           {
             at: 0.72,
             level: 1,
             tag: '1-LETTER SLIP',
-            text: 'Slip! Blood-gene letter #20 flips from A to T (blazing orange)—locking a 1-letter typo into the copy!',
+            text: 'Slip! Blood-gene letter #20 flips from A to T (blazing orange), locking a 1-letter typo into the copy!',
           },
           {
             at: 0.87,
@@ -437,7 +437,7 @@ export const TRANSLATIONS = {
             at: 0.0,
             level: 1,
             tag: 'MASTER VAULT',
-            text: 'Master DNA never leaves the vault—a reader enzyme copies the gene onto a sky-blue mRNA messenger ribbon.',
+            text: 'Master DNA never leaves the vault. A reader enzyme copies the gene onto a sky-blue mRNA messenger ribbon.',
           },
           {
             at: 0.25,
@@ -449,7 +449,7 @@ export const TRANSLATIONS = {
             at: 0.51,
             level: 1,
             tag: 'TYPO COPIED',
-            text: 'It faithfully copies typo #20 onto mRNA—turning healthy 3-letter word GAG into mutant GUG.',
+            text: 'It faithfully copies typo #20 onto mRNA, turning healthy 3-letter word GAG into mutant GUG.',
           },
           {
             at: 0.80,
@@ -479,19 +479,19 @@ export const TRANSLATIONS = {
             at: 0.25,
             level: 3,
             tag: 'WATER’S PUSH',
-            text: 'Cells are filled with water—water-loving blocks coat the outside while oily blocks try to hide from water.',
+            text: 'Cells are filled with water. Water-loving blocks coat the outside while oily blocks try to hide from water.',
           },
           {
             at: 0.48,
             level: 1,
             tag: 'STICKY PATCH',
-            text: 'Mutant GUG swaps water-loving Glu for oily Val—exposing the sticky patch that clumps sickle-cell red blood cells.',
+            text: 'Mutant GUG swaps water-loving Glu for oily Val, exposing the sticky patch that clumps sickle-cell red blood cells.',
           },
           {
             at: 0.80,
             level: 2,
             tag: 'TIER 2 · RESILIENCE',
-            text: 'Sleep, exercise, and metabolic health power cleanup crews against everyday wear—but can’t erase a hardcoded DNA typo. That needs Tier 3 precision.',
+            text: 'Sleep, exercise, and metabolic health power cleanup crews against everyday wear, but cannot erase a hardcoded DNA typo. That needs Tier 3 precision.',
           },
         ],
       },
@@ -521,7 +521,7 @@ export const TRANSLATIONS = {
             at: 0.27,
             level: 1,
             tag: '2 · MATCH',
-            text: 'Tag locked! The magenta RNA guide zips up base-by-base—each spark double-checks we’re locked onto typo #20.',
+            text: 'Tag locked! The magenta RNA guide zips up base-by-base. Each spark double-checks we are locked onto typo #20.',
           },
           {
             at: 0.41,
@@ -533,7 +533,7 @@ export const TRANSLATIONS = {
             at: 0.51,
             level: 1,
             tag: '3 · SNIP',
-            text: '100% verified—twin HNH & RuvC scissor blades converge to snip both DNA rails open right beside typo #20.',
+            text: '100% verified. Twin HNH & RuvC scissor blades converge to snip both DNA rails open right beside typo #20.',
           },
           {
             at: 0.74,
@@ -545,7 +545,7 @@ export const TRANSLATIONS = {
             at: 0.91,
             level: 2,
             tag: 'NEXT →',
-            text: 'DNA #20 is permanently restored to A—now watch that 1-letter cure ripple all the way down to the protein!',
+            text: 'DNA #20 is permanently restored to A. Now watch that 1-letter cure ripple all the way down to the protein!',
           },
         ],
       },
@@ -565,13 +565,13 @@ export const TRANSLATIONS = {
             at: 0.0,
             level: 1,
             tag: 'RIPPLE CURE',
-            text: 'Fixed DNA spells healthy mRNA (GAG) again—the Ribosome snaps in water-loving Glu, and the sticky patch vanishes!',
+            text: 'Fixed DNA spells healthy mRNA (GAG) again. The Ribosome snaps in water-loving Glu, and the sticky patch vanishes!',
           },
           {
             at: 0.42,
             level: 3,
             tag: '3-TIER DEFENSE',
-            text: 'Everyday maintenance (Tier 1) + healthy habits (Tier 2) protect intact code; precision editing (Tier 3) fixes hardcoded typos—healing every future protein.',
+            text: 'Everyday maintenance (Tier 1) + healthy habits (Tier 2) protect intact code. Precision editing (Tier 3) fixes hardcoded typos, healing every future protein.',
           },
           {
             at: 0.72,
@@ -628,7 +628,7 @@ export const TRANSLATIONS = {
     navBackStory: '← 看故事',
     navOpenLab: '互動沙盒 ↗',
     heroTitle: '走進 DNA',
-    heroSub: '30 億字母中 1 個錯字就會讓蛋白變形——親眼看細胞防禦機制與 CRISPR 修復。',
+    heroSub: '30 億字母中 1 個錯字就會讓蛋白變形。親眼看細胞防禦機制與 CRISPR 修復。',
     labHeroTitle: 'DNA 互動沙盒',
     labHeroSub: '親手調整扭力、溫度、撥動彈性波或改寫 36 個真實鹼基，即時觀察 3D 物理與 CRISPR 反應。',
     storyPace: {
@@ -725,7 +725,7 @@ export const TRANSLATIONS = {
       focusAaLabel: '蛋白質',
       resetWt: '↺ 重設',
       presetsDrawer: '基因範例與生物物理說明',
-      baseKeyTitle: (pos, name) => `第 ${pos} 號鹼基 (${name}) — 點擊切換 A→T→G→C`,
+      baseKeyTitle: (pos, name) => `第 ${pos} 號鹼基 (${name})：點擊切換 A→T→G→C`,
       aaShort: {
         start: '起始',
         stop: '截斷蛋白',
@@ -749,10 +749,10 @@ export const TRANSLATIONS = {
       wild: (hintPos, hintBase) =>
         `點擊上方任一 DNA 字母（試試 #${hintPos} ${hintBase}），立刻在 3D 觀察突變。`,
       nonsense: (first) =>
-        `第 ${first.codonIndex} 組密碼子提早出現終止訊號（${first.from} → STOP）— 蛋白鏈提早截斷。`,
+        `第 ${first.codonIndex} 組密碼子提早出現終止訊號（${first.from} → STOP），蛋白鏈提早截斷。`,
       missense: (first, count) =>
         `第 ${first.codonIndex} 組密碼子由 ${first.from} 變為 ${first.to}（共修改 ${count} 個鹼基）。`,
-      silent: (count) => `修改了 ${count} 個搖擺位鹼基 — 轉譯出的蛋白質完全相同。`,
+      silent: (count) => `修改了 ${count} 個搖擺位鹼基，轉譯出的蛋白質完全相同。`,
     },
     presets: {
       hemoglobin: {
@@ -776,13 +776,13 @@ export const TRANSLATIONS = {
       insulin: {
         btn: 'INS · 胰島素 B 鏈',
         gene: '人類 INS 基因（ATG + 成熟胰島素 B 鏈前 11 個胺基酸）',
-        note: '成熟人類胰島素 B 鏈前端。C6T（UUC → UUU）可測試遺傳密碼第三位的同義冗餘——兩者皆編碼苯丙胺酸 Phe，3D 摺疊完全不變。',
+        note: '成熟人類胰島素 B 鏈前端。C6T（UUC → UUU）可測試遺傳密碼第三位的同義冗餘，兩者皆編碼苯丙胺酸 Phe，3D 摺疊完全不變。',
         tryShort: '試試 C6T',
       },
     },
     breakCaptions: {
       supercoilBreak:
-        '機械剪力超過 ~1.5 nN，已瞬間扯斷兩股共價磷酸骨架！累積的超螺旋張力立刻釋放——點擊「修復斷裂」（或稍候）即可由 DNA 連接酶重新接回。',
+        '機械剪力超過 ~1.5 nN，已瞬間扯斷兩股共價磷酸骨架！累積的超螺旋張力立刻釋放。點擊「修復斷裂」（或稍候）即可由 DNA 連接酶重新接回。',
       supercoilLigase:
         'DNA 連接酶橋接 3′-OH 與 5′-P 斷端，成功修復糖磷酸共價骨架！',
       meltBreak:
@@ -812,7 +812,7 @@ export const TRANSLATIONS = {
       supercoil: {
         title: '扭力與 3D 纏繞超螺旋',
         captions: [
-          '為什麼兩公尺長的 DNA 不會打死結？連結數 ΔLk = ΔTw + Wr 守恆——超過 σ = ±0.035 後，過度扭轉會自動折成 3D 超螺旋環。',
+          '為什麼兩公尺長的 DNA 不會打死結？連結數 ΔLk = ΔTw + Wr 守恆：超過 σ = ±0.035 後，過度扭轉會自動折成 3D 超螺旋環。',
           '反向解旋（σ < 0）會儲存機械張力，讓 A=T 啟動子區就算在 37°C 也更容易彈開。',
           '要讀取或複製基因前，拓撲異構酶 II 會暫時切開一股雙鏈、讓另一股穿過，再把多餘纏繞歸零封口。',
         ],
@@ -845,7 +845,7 @@ export const TRANSLATIONS = {
         title: '核糖體與 α-螺旋 3D 折疊',
         captions: [
           '在 40S 解碼槽裡，L 形 tRNA 依序通過 A → P → E 位點核對反密碼子，把 3 字母密碼子轉譯成胺基酸。',
-          '主鏈 i → i+4 氫鍵將新生肽鏈捲成右手 α-螺旋——用游標或手指充當光學鑷子拉扯側鏈，測試摺疊穩定度。',
+          '主鏈 i → i+4 氫鍵將新生肽鏈捲成右手 α-螺旋。用游標或手指充當光學鑷子拉扯側鏈，測試摺疊穩定度。',
           '鐮刀型突變（A20T）把親水 Glu7 換成油性 Val7，水分子會把外露的 Val7 推成黏性斑塊（單體 ΔG 惡化）。',
         ],
       },
@@ -854,7 +854,7 @@ export const TRANSLATIONS = {
         captions: [
           'SpCas9 怎麼在數十億鹼基中鎖定唯一目標？它會先掃描 5′-NGG-3′ PAM 標籤，確認後才耗能拉開 DNA。',
           '14 nt 的 sgRNA 導引帶從種子區一路配對形成 R-環後，HNH 與 RuvC 雙 Mg²⁺ 刀口便在 PAM 上游 3 bp 處雙股剪斷。',
-          '提供翠綠色 HDR 同源修復模板即可重寫斷點——點擊「HDR 修復正常型」立刻治癒即時基因！',
+          '提供翠綠色 HDR 同源修復模板即可重寫斷點。點擊「HDR 修復正常型」立刻治癒即時基因！',
         ],
       },
     },
@@ -919,7 +919,7 @@ export const TRANSLATIONS = {
             at: 0.44,
             level: 1,
             tag: '第一道防線 · 天生自癒',
-            text: '身體本來就是 24 小時維修工廠——連接酶隨時焊回斷裂骨架，解結酵素則夾住打結處開門釋壓、平滑接回。',
+            text: '身體本來就是 24 小時維修工廠：連接酶隨時焊回斷裂骨架，解結酵素則夾住打結處開門釋壓、平滑接回。',
           },
           {
             at: 0.80,
@@ -943,7 +943,7 @@ export const TRANSLATIONS = {
             at: 0.0,
             level: 1,
             tag: '弱點拉鍊',
-            text: 'A=T 只有 2 條氫鍵、G≡C 有 3 條——微溫時較弱的 A=T 中段會率先彈開。',
+            text: 'A=T 只有 2 條氫鍵、G≡C 有 3 條，微溫時較弱的 A=T 中段會率先彈開。',
           },
           {
             at: 0.28,
@@ -961,7 +961,7 @@ export const TRANSLATIONS = {
             at: 0.84,
             level: 2,
             tag: '接下來 →',
-            text: '能隨時拉開後，細胞就能在分裂前複製整份藍圖——直到一次極罕見的失手發生。',
+            text: '能隨時拉開後，細胞就能在分裂前複製整份藍圖，直到一次極罕見的失手發生。',
           },
         ],
       },
@@ -991,13 +991,13 @@ export const TRANSLATIONS = {
             at: 0.44,
             level: 1,
             tag: '留意第 20 位',
-            text: '盯緊正在經過的第 20 號字母（金光閃爍處）——一個微小複製失誤即將發生⋯⋯',
+            text: '盯緊正在經過的第 20 號字母（金光閃爍處），一個微小複製失誤即將發生⋯⋯',
           },
           {
             at: 0.72,
             level: 1,
             tag: '錯字誕生',
-            text: '失誤發生！血紅素第 20 號字母從 A 錯成 T（熾橘爆閃處）——單一錯字正式鎖進複本！',
+            text: '失誤發生！血紅素第 20 號字母從 A 錯成 T（熾橘爆閃處），單一錯字正式鎖進複本！',
           },
           {
             at: 0.87,
@@ -1021,7 +1021,7 @@ export const TRANSLATIONS = {
             at: 0.0,
             level: 1,
             tag: '藍圖金庫',
-            text: 'DNA 總藍圖絕不離開細胞核——讀取酵素會先把基因抄成天藍色 mRNA 傳訊帶。',
+            text: 'DNA 總藍圖絕不離開細胞核，讀取酵素會先把基因抄成天藍色 mRNA 傳訊帶。',
           },
           {
             at: 0.25,
@@ -1033,7 +1033,7 @@ export const TRANSLATIONS = {
             at: 0.51,
             level: 1,
             tag: '抄入錯字',
-            text: '酵素把第 20 號錯字原封不動抄上 mRNA——把正常詞 GAG 變成了突變詞 GUG。',
+            text: '酵素把第 20 號錯字原封不動抄上 mRNA，把正常詞 GAG 變成了突變詞 GUG。',
           },
           {
             at: 0.80,
@@ -1063,7 +1063,7 @@ export const TRANSLATIONS = {
             at: 0.25,
             level: 3,
             tag: '深入原理',
-            text: '細胞裡充滿水——親水積木喜歡朝外貼近水，油性積木卻會閃水、彼此黏成一團。',
+            text: '細胞裡充滿水：親水積木喜歡朝外貼近水，油性積木卻會閃水、彼此黏成一團。',
           },
           {
             at: 0.48,
@@ -1075,7 +1075,7 @@ export const TRANSLATIONS = {
             at: 0.80,
             level: 2,
             tag: '第二道防線 · 系統韌性',
-            text: '睡眠、運動與代謝健康能強化日常清運與自癒，但無法改寫寫死在藍圖裡的基因錯字——這時才輪到第三道防線出手。',
+            text: '睡眠、運動與代謝健康能強化日常清運與自癒，但無法改寫寫死在藍圖裡的基因錯字。這時才輪到第三道防線出手。',
           },
         ],
       },
@@ -1117,7 +1117,7 @@ export const TRANSLATIONS = {
             at: 0.51,
             level: 1,
             tag: '3 · 雙股剪斷',
-            text: '核對無誤——HNH 與 RuvC 雙剪刀從兩側合攏，在錯字 #20 旁俐落剪開雙股缺口。',
+            text: '核對無誤！HNH 與 RuvC 雙剪刀從兩側合攏，在錯字 #20 旁俐落剪開雙股缺口。',
           },
           {
             at: 0.74,
@@ -1129,7 +1129,7 @@ export const TRANSLATIONS = {
             at: 0.91,
             level: 2,
             tag: '接下來 →',
-            text: '總藍圖第 20 號已永久修回 A——接著看這 1 個字母如何連鎖治癒 mRNA 與蛋白質！',
+            text: '總藍圖第 20 號已永久修回 A，接著看這 1 個字母如何連鎖治癒 mRNA 與蛋白質！',
           },
         ],
       },

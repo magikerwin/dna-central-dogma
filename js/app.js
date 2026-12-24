@@ -1866,7 +1866,7 @@ function renderMutationLab() {
     resetSeqBtn.hidden = !isMutatedSeq;
   }
 
-  if (geneNote) geneNote.textContent = `${pLoc.gene} — ${pLoc.note}`;
+  if (geneNote) geneNote.textContent = `${pLoc.gene}: ${pLoc.note}`;
 
   presetBtns.forEach((btn) => {
     btn.classList.toggle('is-active', btn.dataset.preset === state.presetId);
