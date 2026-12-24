@@ -8,8 +8,8 @@
  *   06 · crispr     — SpCas9 PAM lock, 14-nt sgRNA R-loop, dual cleavage & HDR repair
  */
 
-import { BASE_META, computeGcPercent, findCrisprTarget, translateCodingSequence } from './biology.js?v=12';
-import { DUPLEX_N, DuplexPhysics, ProteinFolder, WormChainRibbon } from './biophysics.js?v=12';
+import { BASE_META, computeGcPercent, findCrisprTarget, translateCodingSequence } from './biology.js?v=13';
+import { DUPLEX_N, DuplexPhysics, ProteinFolder, WormChainRibbon } from './biophysics.js?v=13';
 
 const HELIX_RISE = 0.44;
 const HELIX_TWIST = (34.3 * Math.PI) / 180;
@@ -547,7 +547,7 @@ export class DnaSimulation {
         this.landmarks.push({
           id: 'mech-dsb',
           label: `⚠ Mechanical Snap (bp ${splitBp + 1})`,
-          x: midBreak[0] + 0.55,
+          x: midBreak[0],
           y: midBreak[1],
           z: midBreak[2],
           tone: 'alert',
@@ -575,71 +575,69 @@ export class DnaSimulation {
     const gcPct = computeGcPercent(data.coding);
     const activeBp = dp.breakBp >= 0 ? dp.breakBp : (selectedBp >= 0 ? selectedBp : Math.floor(N * 0.5));
     let maxOpen = 0;
+    let bestOpenIdx = 17;
     let annealPeak = 0;
-    let openWSum = 0;
-    let openXSum = 0;
-    let openYSum = 0;
-    let openZSum = 0;
     for (let i = 0; i < N; i++) {
       const oi = dp.open[i];
-      if (oi > maxOpen) maxOpen = oi;
-      if (dp.annealFlash[i] > annealPeak) annealPeak = dp.annealFlash[i];
-      if (oi > 0.25) {
-        const w = oi * oi;
-        const oo = i * 3;
-        // Anchor smoothly to the outer-right rim of the open bubble so pins never jump between rungs
-        const rimX = Math.max(dp.strandA[oo], dp.strandB[oo]);
-        openWSum += w;
-        openXSum += rimX * w;
-        openYSum += dp.center[oo + 1] * w;
-        openZSum += dp.center[oo + 2] * w;
+      if (oi > maxOpen) {
+        maxOpen = oi;
+        bestOpenIdx = i;
       }
+      if (dp.annealFlash[i] > annealPeak) annealPeak = dp.annealFlash[i];
     }
 
+    // Helper: pick full (x, y, z) of whichever strand (A or B) is further right or left
+    const pickStrandPt = (bpIdx, wantRight) => {
+      const o = bpIdx * 3;
+      const useA = wantRight ? dp.strandA[o] >= dp.strandB[o] : dp.strandA[o] <= dp.strandB[o];
+      const arr = useA ? dp.strandA : dp.strandB;
+      return [arr[o], arr[o + 1], arr[o + 2]];
+    };
+
     if (mode === 'supercoil') {
-      const midO = 18 * 3;
-      const grO = 9 * 3;
       const isCodeIntro = Boolean(spotlight && spotlight.highlightBp === 19 && Math.abs(dp.writhe) < 0.06);
+      const cO = 19 * 3;
+      const cMidX = (dp.strandA[cO] + dp.strandB[cO]) * 0.5;
+      const cMidY = (dp.strandA[cO + 1] + dp.strandB[cO + 1]) * 0.5;
+      const cMidZ = (dp.strandA[cO + 2] + dp.strandB[cO + 2]) * 0.5;
       if (isCodeIntro) {
-        const cO = 19 * 3;
-        const cx = (dp.strandA[cO] + dp.strandB[cO]) * 0.5;
-        const cy = dp.center[cO + 1];
-        const cz = dp.center[cO + 2];
         const pulse = 0.85 + 0.25 * Math.sin(time * 4.5);
-        r.addSphere(cx, cy, cz, 0.58 * pulse, 0.22, 0.82, 0.98, 0.16, 0.85, 0.18);
+        r.addSphere(cMidX, cMidY, cMidZ, 0.58 * pulse, 0.22, 0.82, 0.98, 0.16, 0.85, 0.22);
       }
       if (dp.breakBp < 0) {
+        const coilPt = pickStrandPt(14, true);
         this.landmarks.push({
           id: 'coil-form',
           label: Math.abs(dp.writhe) > 0.12
             ? (dp.sigma > 0 ? 'Left-Handed Plectoneme' : 'Right-Handed Plectoneme')
             : 'Right-Handed B-DNA',
-          x: Math.max(dp.strandA[midO], dp.strandB[midO]),
-          y: dp.center[midO + 1],
-          z: dp.center[midO + 2],
+          x: coilPt[0],
+          y: coilPt[1],
+          z: coilPt[2],
           tone: 'cyan',
           side: 'right',
         });
       }
+      const grPt = pickStrandPt(9, false);
       this.landmarks.push(
         dp.topoTimer > 0.05
-          ? { id: 'topo', label: 'Topo II Gate', x: -1.1, y: 0.4, z: 0, tone: 'teal', side: 'left' }
+          ? { id: 'topo', label: 'Topo II Gate', x: -0.78, y: 0.0, z: 0.0, tone: 'teal', side: 'left' }
           : isCodeIntro
             ? {
                 id: 'codon7',
                 label: 'Word #7 · G-A-G (Glu)',
-                x: Math.min(dp.strandA[19 * 3], dp.strandB[19 * 3]),
-                y: dp.center[19 * 3 + 1],
-                z: dp.center[19 * 3 + 2],
+                x: cMidX,
+                y: cMidY,
+                z: cMidZ,
                 tone: 'gold',
                 side: 'left',
               }
             : {
                 id: 'groove',
                 label: 'Major / Minor Groove',
-                x: Math.min(dp.strandA[grO], dp.strandB[grO]),
-                y: dp.center[grO + 1],
-                z: dp.center[grO + 2],
+                x: grPt[0],
+                y: grPt[1],
+                z: grPt[2],
                 tone: 'teal',
                 side: 'left',
               }
@@ -665,24 +663,25 @@ export class DnaSimulation {
         crisprPhase: 'scan',
       };
     } else {
-      const gcO = 5 * 3;
-      if (maxOpen > 0.35 && openWSum > 1e-4 && dp.breakBp < 0) {
+      if (maxOpen > 0.35 && dp.breakBp < 0) {
+        const bubblePt = pickStrandPt(bestOpenIdx, true);
         this.landmarks.push({
           id: 'at-bubble',
           label: 'A=T Bubble (2 H-Bonds)',
-          x: openXSum / openWSum,
-          y: openYSum / openWSum,
-          z: openZSum / openWSum,
+          x: bubblePt[0],
+          y: bubblePt[1],
+          z: bubblePt[2],
           tone: 'alert',
           side: 'right',
         });
       }
+      const gcPt = pickStrandPt(5, false);
       this.landmarks.push({
         id: 'gc-clamp',
         label: 'G≡C Clamp (3 H-Bonds)',
-        x: Math.min(dp.strandA[gcO], dp.strandB[gcO]),
-        y: dp.center[gcO + 1],
-        z: dp.center[gcO + 2],
+        x: gcPt[0],
+        y: gcPt[1],
+        z: gcPt[2],
         tone: 'teal',
         side: 'left',
       });
@@ -1066,9 +1065,10 @@ export class DnaSimulation {
     drawSubstrateInflux(r, 0, forkY + 0.16, 0, time, 5, [0.98, 0.56, 0.22]);
     r.setSdfCutaway(0, forkY + 0.1, 0, 2.25 * xRayBlend, xRayBlend > 0.02);
 
+    const hasWarnSpot = Boolean(spotlight && spotlight.warnBp >= 0 && spotlight.warnBp < N);
     const hasSlipSpot = Boolean(spotlight && spotlight.highlightBp >= 0 && spotlight.highlightBp < N);
-    if (hasSlipSpot) {
-      const sb = spotlight.highlightBp;
+    if (hasWarnSpot || hasSlipSpot) {
+      const sb = hasSlipSpot ? spotlight.highlightBp : spotlight.warnBp;
       const pSlipL = [0, 0, 0];
       const nSlipL = [0, 0, 0];
       evalBranchPoint(sb, 0, pSlipL);
@@ -1076,26 +1076,56 @@ export class DnaSimulation {
       const sx = (pSlipL[0] + nSlipL[0]) * 0.5;
       const sy = (pSlipL[1] + nSlipL[1]) * 0.5;
       const sz = (pSlipL[2] + nSlipL[2]) * 0.5;
-      const pulse = 0.88 + 0.28 * Math.sin(time * 9.0);
-      r.addSphere(sx, sy, sz, 0.24 * pulse, 1.0, 0.45, 0.14, 0.10, 1.45);
-      r.addSphere(sx, sy, sz, 0.62 * pulse, 1.0, 0.42, 0.12, 0.16, 1.0, 0.24);
-      this.landmarks.push({
-        id: 'slip-typo',
-        label: '⚠ Slip! #20 A→T',
-        x: sx - 0.35,
-        y: sy,
-        z: sz,
-        tone: 'alert',
-        side: 'left',
-      });
+
+      if (hasSlipSpot) {
+        // Blazing vermilion-orange live slip core + pulsing beacon + expanding shockwave + orbiting alert sparks
+        const pulse = 0.88 + 0.28 * Math.sin(time * 9.0);
+        const wave = (time * 1.45) % 1.0;
+        r.addSphere(sx, sy, sz, 0.28 * pulse, 1.0, 0.34, 0.06, 0.08, 1.75);
+        r.addSphere(sx, sy, sz, 0.68 * pulse, 1.0, 0.38, 0.10, 0.16, 1.20, 0.38);
+        r.addSphere(sx, sy, sz, 0.45 + wave * 0.85, 1.0, 0.44, 0.14, 0.18, 1.15, (1 - wave) * 0.28);
+        for (let q = 0; q < 6; q++) {
+          const qa = time * 3.4 + (q * Math.PI * 2) / 6;
+          r.addSphere(sx + Math.cos(qa) * 0.64, sy + Math.sin(qa * 2) * 0.10, sz + Math.sin(qa) * 0.64, 0.055, 1.0, 0.48, 0.16, 0.10, 1.65);
+        }
+        this.landmarks.push({
+          id: 'slip-typo',
+          label: '⚠ Slip! #20 A→T',
+          x: sx,
+          y: sy,
+          z: sz,
+          tone: 'alert',
+          side: 'left',
+        });
+      } else {
+        // Early-Warning Anticipation: pulsing golden-amber target reticle + contracting radar rings before the slip!
+        const pulse = 0.86 + 0.24 * Math.sin(time * 7.5);
+        const radar = (time * 1.35) % 1.0;
+        r.addSphere(sx, sy, sz, 0.24 * pulse, 1.0, 0.82, 0.14, 0.10, 1.55);
+        r.addSphere(sx, sy, sz, 0.56 * pulse, 1.0, 0.78, 0.16, 0.16, 1.05, 0.30);
+        r.addSphere(sx, sy, sz, 0.36 + (1.0 - radar) * 0.72, 1.0, 0.84, 0.22, 0.18, 1.0, radar * 0.26);
+        for (let q = 0; q < 4; q++) {
+          const qa = time * 2.8 + (q * Math.PI * 2) / 4;
+          r.addSphere(sx + Math.cos(qa) * 0.56, sy + Math.sin(qa) * 0.56, sz, 0.052, 1.0, 0.84, 0.22, 0.10, 1.55);
+        }
+        this.landmarks.push({
+          id: 'slip-warn',
+          label: '⏳ Watch #20 (A)…',
+          x: sx,
+          y: sy,
+          z: sz,
+          tone: 'gold',
+          side: 'left',
+        });
+      }
     }
 
-    this.landmarks.push({ id: 'helicase', label: 'Hexameric Helicase', x: 0.7, y: forkY + 0.55, z: 0.2, tone: 'teal', side: 'right' });
-    if (leadPolPos && !hasSlipSpot) {
-      this.landmarks.push({ id: 'leading', label: 'Leading 5′→3′', x: leadPolPos[0], y: leadPolPos[1] - 0.35, z: leadPolPos[2], tone: 'gold', side: 'left' });
+    this.landmarks.push({ id: 'helicase', label: 'Hexameric Helicase', x: 0.82, y: forkY + 0.16, z: 0.0, tone: 'teal', side: 'right' });
+    if (leadPolPos && !hasSlipSpot && !hasWarnSpot) {
+      this.landmarks.push({ id: 'leading', label: 'Leading 5′→3′', x: leadPolPos[0], y: leadPolPos[1], z: leadPolPos[2], tone: 'gold', side: 'left' });
     }
     if (lagPolPos) {
-      this.landmarks.push({ id: 'okazaki', label: 'Okazaki Lagging', x: lagPolPos[0], y: lagPolPos[1] - 0.35, z: lagPolPos[2], tone: 'cyan', side: 'right' });
+      this.landmarks.push({ id: 'okazaki', label: 'Okazaki Lagging', x: lagPolPos[0], y: lagPolPos[1], z: lagPolPos[2], tone: 'cyan', side: 'right' });
     }
 
     this.lastReplicateSnapshot = {
@@ -1245,6 +1275,20 @@ export class DnaSimulation {
     if (mrnaPts.length >= 2) {
       drawSplineTube(r, mrnaPts, 0.114, COL_MRNA_BACK, [0.30, 0.90, 1.0], 0.26, 4, 1.0);
     }
+    let mrnaTypoPos = null;
+    let hybridAnchor = null;
+
+    // Highlight parent DNA typo #20 clearly inside the duplex so cause -> copy is unmistakable
+    if (spotlight && spotlight.highlightBp >= 0 && spotlight.highlightBp < N) {
+      const hb = spotlight.highlightBp;
+      const dMidX = (ptsCoding[hb][0] + ptsTemplate[hb][0]) * 0.5;
+      const dMidY = (ptsCoding[hb][1] + ptsTemplate[hb][1]) * 0.5;
+      const dMidZ = (ptsCoding[hb][2] + ptsTemplate[hb][2]) * 0.5;
+      const dPulse = 0.88 + 0.22 * Math.sin(time * 6.5);
+      r.addSphere(dMidX, dMidY, dMidZ, 0.22 * dPulse, 1.0, 0.36, 0.08, 0.10, 1.55);
+      r.addSphere(dMidX, dMidY, dMidZ, 0.54 * dPulse, 1.0, 0.40, 0.10, 0.16, 1.15, 0.34 * Math.max(0.55, spotlight.strength));
+    }
+
     for (let i = 0; i <= lastIdx; i++) {
       const pt = mrnaPts[i];
       const ch = data.mRNA[i];
@@ -1286,14 +1330,31 @@ export class DnaSimulation {
       const bLen = Math.hypot(bx, by, bz) || 1;
       bx /= bLen; by /= bLen; bz /= bLen;
 
-      const baseLen = age < 3.0 ? 0.62 : 0.48;
+      const isMutMrna = Boolean(spotlight && spotlight.highlightBp === i);
+      const baseLen = isMutMrna ? 0.66 : (age < 3.0 ? 0.62 : 0.48);
       const tip = [pt[0] + bx * baseLen, pt[1] + by * baseLen, pt[2] + bz * baseLen];
       const boost = (ch === 'U' ? 0.62 : 0.18) + Math.max(0, 1 - age / 2.2) * 0.50 + rSg * 0.45;
-      drawBaseHalf(r, pt, tip, ch, 1.0, boost, rSf);
 
-      if (spotlight && spotlight.strength > 0.05 && spotlight.highlightBp === i) {
-        const pulse = 0.5 + 0.5 * Math.sin(time * 4.8 + 0.9);
-        r.addSphere(tip[0], tip[1], tip[2], 0.32 + pulse * 0.04, 1.0, 0.56, 0.20, 0.2, 1.15, 0.34 * spotlight.strength);
+      if (isMutMrna) {
+        // Blazing vermilion-orange mutant #20 U on mRNA ribbon + fiery pulsing halo + orbiting alert pearls!
+        const pulse = 0.5 + 0.5 * Math.sin(time * 6.2);
+        const wave = (time * 1.25) % 1.0;
+        r.addCylinder(pt[0], pt[1], pt[2], tip[0], tip[1], tip[2], 0.105, 1.0, 0.34, 0.08, 1.55);
+        r.addSphere(tip[0], tip[1], tip[2], 0.25 + pulse * 0.04, 1.0, 0.32, 0.06, 0.08, 1.75);
+        r.addSphere(tip[0], tip[1], tip[2], 0.56 + pulse * 0.14, 1.0, 0.38, 0.10, 0.16, 1.25, 0.44);
+        r.addSphere(tip[0], tip[1], tip[2], 0.38 + wave * 0.62, 1.0, 0.48, 0.16, 0.18, 1.15, (1 - wave) * 0.28);
+        for (let q = 0; q < 5; q++) {
+          const qa = time * 3.0 + (q * Math.PI * 2) / 5;
+          r.addSphere(
+            tip[0] + Math.cos(qa) * 0.52,
+            tip[1] + Math.sin(qa) * 0.52,
+            tip[2] + Math.sin(qa * 2) * 0.12,
+            0.052, 1.0, 0.48, 0.16, 0.10, 1.65
+          );
+        }
+        mrnaTypoPos = tip;
+      } else {
+        drawBaseHalf(r, pt, tip, ch, 1.0, boost, rSf);
       }
 
       // Draw DNA-RNA hybrid hydrogen-bond pearls right inside the X-Ray active-site cleft
@@ -1306,6 +1367,9 @@ export class DnaSimulation {
           lerp(pB[2], ptsCoding[i][2], fracB),
         ];
         drawHydrogenBonds(r, tip, tplTip, meta.hBonds, 0.0, 0.25, Math.max(0, 1 - age / 1.4) * 0.45, rSf);
+        if (i === lastIdx) {
+          hybridAnchor = [(tip[0] + tplTip[0]) * 0.5, (tip[1] + tplTip[1]) * 0.5, (tip[2] + tplTip[2]) * 0.5];
+        }
       }
     }
 
@@ -1313,10 +1377,40 @@ export class DnaSimulation {
     drawSubstrateInflux(r, duplexX + 0.42, polY - 0.15, 0.15, time, 5, [0.22, 0.88, 1.0]);
     r.setSdfCutaway(duplexX + 0.45, polY - 0.12, 0.18, 2.38 * xRayBlend, xRayBlend > 0.02);
 
-    this.landmarks.push({ id: 'hybrid', label: 'DNA–RNA Hybrid (U=A)', x: duplexX - 0.55, y: polY - 0.15, z: 0.3, tone: 'cyan', side: 'left' });
-    if (mrnaPts.length > 6) {
-      const tp = mrnaPts[2];
-      this.landmarks.push({ id: 'mrna-tail', label: '5′ Verlet mRNA Tail', x: tp[0], y: tp[1], z: tp[2], tone: 'teal', side: 'right' });
+    const hybPt = hybridAnchor || [duplexX + 0.15, polY - 0.15, 0.2];
+    if (mrnaTypoPos) {
+      this.landmarks.push({
+        id: 'mrna-typo',
+        label: '⚠ Mutant U (#20 · GUG)',
+        x: mrnaTypoPos[0],
+        y: mrnaTypoPos[1],
+        z: mrnaTypoPos[2],
+        tone: 'alert',
+        side: 'left',
+      });
+      this.landmarks.push({
+        id: 'hybrid',
+        label: 'DNA–RNA Hybrid (U=A)',
+        x: hybPt[0],
+        y: hybPt[1],
+        z: hybPt[2],
+        tone: 'cyan',
+        side: 'right',
+      });
+    } else {
+      this.landmarks.push({
+        id: 'hybrid',
+        label: 'DNA–RNA Hybrid (U=A)',
+        x: hybPt[0],
+        y: hybPt[1],
+        z: hybPt[2],
+        tone: 'cyan',
+        side: 'left',
+      });
+      if (mrnaPts.length > 6) {
+        const tp = mrnaPts[Math.min(mrnaPts.length - 1, Math.max(2, Math.floor(mrnaPts.length * 0.35)))];
+        this.landmarks.push({ id: 'mrna-tail', label: '5′ Verlet mRNA Tail', x: tp[0], y: tp[1], z: tp[2], tone: 'teal', side: 'right' });
+      }
     }
 
     const transcribed = Math.max(0, Math.min(N, Math.floor(polBp + 0.5)));
@@ -1389,11 +1483,20 @@ export class DnaSimulation {
       const mEmScale = mSf >= 0.99 ? 1.0 : Math.max(0.16, mSf * mSf);
       const tip = [pt[0] + nx * 0.48, pt[1] + ny * 0.48, pt[2]];
       mrnaTips.push(tip);
-      const cr = Math.min(1.0, meta.rgb[0] * mSf);
-      const cg = Math.min(1.0, meta.rgb[1] * mSf);
-      const cb = Math.min(1.0, meta.rgb[2] * mSf);
-      r.addCylinder(pt[0], pt[1], pt[2], tip[0], tip[1], tip[2], 0.068, cr, cg, cb, ((isActive ? 0.58 : 0.12) + mSg * 0.42) * mEmScale);
-      r.addSphere(tip[0], tip[1], tip[2], isActive ? 0.135 : 0.108, cr, cg, cb, 0.20, ((isActive ? 0.68 : 0.18) + mSg * 0.45) * mEmScale);
+      const isMutMrna = Boolean(spotlight && spotlight.highlightBp === i);
+      const cr = isMutMrna ? 1.0 : Math.min(1.0, meta.rgb[0] * mSf);
+      const cg = isMutMrna ? 0.34 : Math.min(1.0, meta.rgb[1] * mSf);
+      const cb = isMutMrna ? 0.08 : Math.min(1.0, meta.rgb[2] * mSf);
+      r.addCylinder(pt[0], pt[1], pt[2], tip[0], tip[1], tip[2], isMutMrna ? 0.098 : 0.068, cr, cg, cb, isMutMrna ? 1.55 : ((isActive ? 0.58 : 0.12) + mSg * 0.42) * mEmScale);
+      r.addSphere(tip[0], tip[1], tip[2], isMutMrna ? 0.21 : (isActive ? 0.135 : 0.108), cr, cg, cb, isMutMrna ? 0.10 : 0.20, isMutMrna ? 1.75 : ((isActive ? 0.68 : 0.18) + mSg * 0.45) * mEmScale);
+      if (isMutMrna) {
+        const mp = 0.5 + 0.5 * Math.sin(time * 6.5);
+        r.addSphere(tip[0], tip[1], tip[2], 0.48 + mp * 0.12, 1.0, 0.38, 0.10, 0.16, 1.20, 0.40);
+        for (let q = 0; q < 4; q++) {
+          const qa = time * 3.2 + (q * Math.PI * 2) / 4;
+          r.addSphere(tip[0] + Math.cos(qa) * 0.44, tip[1] + Math.sin(qa) * 0.44, tip[2], 0.048, 1.0, 0.48, 0.16, 0.10, 1.65);
+        }
+      }
     }
 
     // Continuous rel = c - activeStep L-shaped tRNAs (zero teleportation across codon boundaries!)
@@ -1525,17 +1628,21 @@ export class DnaSimulation {
 
       // Localized pulsing vermilion aura + orbiting warning ring ONLY on exposed Sickle-Cell cluster residues
       if (isSticky) {
-        const pulse = 0.5 + 0.5 * Math.sin(time * 5.2 + k * 0.8);
-        r.addSphere(sx, sy, sz, 0.42 + pulse * 0.07, 0.98, 0.30, 0.14, 0.20, 0.95, 0.40 + pulse * 0.16);
-        const ringR = 0.48 + pulse * 0.05;
-        for (let q = 0; q < 6; q++) {
-          const qa = time * 2.2 + (q * Math.PI * 2) / 6 + k;
-          r.addSphere(
-            sx + Math.cos(qa) * ringR,
-            sy + Math.sin(qa * 2) * 0.06,
-            sz + Math.sin(qa) * ringR,
-            0.044, 1.0, 0.42, 0.18, 0.12, 1.35
-          );
+        const stickyReveal = k === 6 ? smoothstep(5.35, 6.55, activeStep) : 1.0;
+        if (stickyReveal > 0.04) {
+          const pulse = 0.5 + 0.5 * Math.sin(time * 5.2 + k * 0.8);
+          const auraR = (0.42 + pulse * 0.07) * (0.45 + 0.55 * stickyReveal);
+          r.addSphere(sx, sy, sz, auraR, 0.98, 0.30, 0.14, 0.20, 0.95 * stickyReveal, (0.40 + pulse * 0.16) * stickyReveal);
+          const ringR = (0.48 + pulse * 0.05) * (0.55 + 0.45 * stickyReveal);
+          for (let q = 0; q < 6; q++) {
+            const qa = time * 2.2 + (q * Math.PI * 2) / 6 + k;
+            r.addSphere(
+              sx + Math.cos(qa) * ringR,
+              sy + Math.sin(qa * 2) * 0.06,
+              sz + Math.sin(qa) * ringR,
+              0.044 * stickyReveal, 1.0, 0.42, 0.18, 0.12, 1.35 * stickyReveal
+            );
+          }
         }
       }
 
@@ -1575,7 +1682,11 @@ export class DnaSimulation {
     drawSubstrateInflux(r, 0.0, 0.25, 0.15, time, 5, [0.92, 0.78, 0.34]);
     r.setSdfCutaway(0.0, 0.48, 0.22, 2.34 * xRayBlend, xRayBlend > 0.02);
 
-    if (this.folder.stickyPatch && this.folder.stickyResidues.length > 0) {
+    const hasIncomingMut = Boolean(spotlight && spotlight.highlightBp >= 0 && spotlight.highlightBp < mrnaTips.length && activeStep < 5.95);
+    if (hasIncomingMut) {
+      const mpMut = mrnaTips[spotlight.highlightBp];
+      this.landmarks.push({ id: 'mrna-mut-incoming', label: '⏳ Mutant GUG Entering', x: mpMut[0], y: mpMut[1], z: mpMut[2], tone: 'alert', side: 'right' });
+    } else if (this.folder.stickyPatch && this.folder.stickyResidues.length > 0 && sidechainPos.length > 6) {
       const sIdx = this.folder.stickyResidues.includes(6) ? 6 : this.folder.stickyResidues[0];
       const sp = sidechainPos[sIdx] || sidechainPos[Math.max(0, n - 1)];
       const sCode = codons[sIdx] ? `${codons[sIdx].code}${sIdx + 1}` : 'Val';
@@ -1585,7 +1696,9 @@ export class DnaSimulation {
       const mp = sidechainPos[midR];
       this.landmarks.push({ id: 'helix', label: 'Right-Handed α-Helix', x: mp[0], y: mp[1], z: mp[2], tone: 'cyan', side: 'right' });
     }
-    this.landmarks.push({ id: 'decode', label: '40S Decoding (A→P→E)', x: -0.95, y: -0.35, z: 0.25, tone: 'gold', side: 'left' });
+    const decBp = Math.min(N - 1, Math.max(0, activeCodonIdx * 3 + 1));
+    const decPt = mrnaPts[decBp] || [-0.45, -0.52, 0.05];
+    this.landmarks.push({ id: 'decode', label: '40S Decoding (A→P→E)', x: decPt[0], y: decPt[1], z: decPt[2], tone: 'gold', side: 'left' });
 
     const activeAa = codons[activeCodonIdx];
     const patchNote = this.folder.stickyPatch ? ' · ⚠ Sticky Patch' : '';
@@ -1659,6 +1772,9 @@ export class DnaSimulation {
     const sgPts = [];
     const sgTips = [];
     const hdrPts = [];
+    let pamAnchor = null;
+    let dsbAnchor = null;
+    let targetBaseAnchor = null;
 
     for (let i = 0; i < N; i++) {
       const inProto = i >= target.protospacerStart && i <= target.protospacerEnd;
@@ -1690,6 +1806,16 @@ export class DnaSimulation {
         y,
         -Math.sin(theta + MINOR_GROOVE_ANGLE) * HELIX_RADIUS * (1 - pocketOpen * 0.22),
       ];
+
+      if (i === target.pamStart + 1) {
+        pamAnchor = pB[0] >= pA[0] ? pB : pA;
+      }
+      if (i === target.cutBp) {
+        dsbAnchor = pA[0] <= pB[0] ? pA : pB;
+      }
+      if (spotlight && spotlight.highlightBp === i) {
+        targetBaseAnchor = [(pA[0] + pB[0]) * 0.5, y, (pA[2] + pB[2]) * 0.5];
+      }
 
       if (cutGap > 0.08 && i > target.cutBp) {
         ptsCodingHigh.push(pA);
@@ -1882,16 +2008,14 @@ export class DnaSimulation {
       }
     }
 
-    // Target Base #20 Visual Anchor: pulses warm amber-vermilion while mutant, flips radiant emerald on 3. PASTE!
-    if (spotlight && spotlight.highlightBp >= 0 && spotlight.highlightBp < N) {
-      const tb = spotlight.highlightBp;
-      const tbY = (tb - (N - 1) * 0.5) * HELIX_RISE + (tb > target.cutBp ? cutGap * 0.5 : -cutGap * 0.5);
+    // Target Base #20 Visual Anchor: pulses blazing vermilion while mutant, flips radiant emerald on 3. PASTE!
+    if (targetBaseAnchor) {
       const isHealed = hdrP > 0.28;
       const pulse = 0.88 + 0.24 * Math.sin(time * (isHealed ? 5.5 : 8.5));
       if (isHealed) {
-        r.addSphere(0.1, tbY, 0.2, 0.62 * pulse, 0.16, 0.98, 0.70, 0.16, 1.15, 0.26);
+        r.addSphere(targetBaseAnchor[0], targetBaseAnchor[1], targetBaseAnchor[2], 0.62 * pulse, 0.16, 0.98, 0.70, 0.16, 1.25, 0.34);
       } else {
-        r.addSphere(0.1, tbY, 0.2, 0.54 * pulse, 1.0, 0.44, 0.14, 0.16, 1.05, 0.22);
+        r.addSphere(targetBaseAnchor[0], targetBaseAnchor[1], targetBaseAnchor[2], 0.56 * pulse, 1.0, 0.38, 0.10, 0.16, 1.15, 0.30);
       }
     }
 
@@ -1899,12 +2023,13 @@ export class DnaSimulation {
     drawSubstrateInflux(r, 0.12, cutY, 0.25, time, 4, hdrP > 0.12 ? [0.16, 0.98, 0.70] : [0.92, 0.42, 0.98]);
     r.setSdfCutaway(0.12, cutY, 0.35, 3.10 * xRayBlend, xRayBlend > 0.02);
 
+    const pamPt = pamAnchor || [1.2, pamY, 0.0];
     this.landmarks.push({
       id: 'pam',
       label: target.pamFound ? `PAM 5′-${target.pamSeq}-3′` : 'PAM Mismatch',
-      x: 1.65,
-      y: pamY,
-      z: 0.2,
+      x: pamPt[0],
+      y: pamPt[1],
+      z: pamPt[2],
       tone: 'gold',
       side: 'right',
       meta: { pamFound: target.pamFound, pamSeq: target.pamSeq },
@@ -1913,7 +2038,8 @@ export class DnaSimulation {
       const hp = hdrPts[Math.floor(hdrPts.length * 0.5)].hPt;
       this.landmarks.push({ id: 'hdr', label: 'HDR Donor Template', x: hp[0], y: hp[1], z: hp[2], tone: 'teal', side: 'left' });
     } else if (cutP > 0.12) {
-      this.landmarks.push({ id: 'dsb', label: 'HNH + RuvC Cut (DSB)', x: -1.45, y: cutY, z: 0.2, tone: 'alert', side: 'left' });
+      const dsbPt = dsbAnchor || [-1.1, cutY, 0.0];
+      this.landmarks.push({ id: 'dsb', label: 'HNH + RuvC Cut (DSB)', x: dsbPt[0], y: dsbPt[1], z: dsbPt[2], tone: 'alert', side: 'left' });
     } else if (sgPts.length > 0) {
       const sp = sgPts[Math.floor(sgPts.length * 0.5)];
       this.landmarks.push({ id: 'rloop', label: '14-nt sgRNA R-Loop', x: sp[0], y: sp[1], z: sp[2], tone: 'cyan', side: 'left' });

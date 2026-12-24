@@ -19,11 +19,11 @@ import {
   STORY_SCENES,
   analyzeMutations,
   translateCodingSequence,
-} from './biology.js?v=12';
-import { MolecularRenderer } from './gl-renderer.js?v=12';
-import { DnaSimulation } from './dna-sim.js?v=12';
-import { MolecularSoundscape } from './soundscape.js?v=12';
-import { detectInitialLang, getLangDict, persistLang } from './i18n.js?v=12';
+} from './biology.js?v=13';
+import { MolecularRenderer } from './gl-renderer.js?v=13';
+import { DnaSimulation } from './dna-sim.js?v=13';
+import { MolecularSoundscape } from './soundscape.js?v=13';
+import { detectInitialLang, getLangDict, persistLang } from './i18n.js?v=13';
 
 const PAGE_ROLE = document.body.dataset.page === 'lab' ? 'lab' : 'story';
 const MIN_CAM_DIST = 7.2;
@@ -131,24 +131,64 @@ if (modeLabel) {
   modeLabel.textContent = renderer.mode === 'webgl2' ? 'WEBGL2 · SDF' : '3D CANVAS';
 }
 
-// Pre-allocated 3D landmark pin DOM pool (zero innerHTML / allocations inside rAF)
+// Pre-allocated SVG elbow leader-line + pixel-locked anchor dot + pill pool (zero allocations inside rAF)
+const SVG_NS = 'http://www.w3.org/2000/svg';
 const pinPool = [];
 if (pinLayer) {
+  const svg = document.createElementNS(SVG_NS, 'svg');
+  svg.setAttribute('class', 'pin-svg');
+  svg.setAttribute('aria-hidden', 'true');
+  pinLayer.appendChild(svg);
+
   for (let i = 0; i < 3; i++) {
+    const g = document.createElementNS(SVG_NS, 'g');
+    g.setAttribute('class', 'pin-svg-group');
+    g.dataset.tone = 'cyan';
+
+    const elbowBg = document.createElementNS(SVG_NS, 'polyline');
+    elbowBg.setAttribute('class', 'pin-elbow-bg');
+    const elbow = document.createElementNS(SVG_NS, 'polyline');
+    elbow.setAttribute('class', 'pin-elbow');
+    const ring = document.createElementNS(SVG_NS, 'circle');
+    ring.setAttribute('class', 'pin-anchor-ring');
+    ring.setAttribute('r', '5.5');
+    const dot = document.createElementNS(SVG_NS, 'circle');
+    dot.setAttribute('class', 'pin-anchor-dot');
+    dot.setAttribute('r', '2.8');
+
+    g.appendChild(elbowBg);
+    g.appendChild(elbow);
+    g.appendChild(ring);
+    g.appendChild(dot);
+    svg.appendChild(g);
+
     const el = document.createElement('div');
-    el.className = 'pin-callout is-right';
+    el.className = 'pin-callout';
     el.dataset.tone = 'cyan';
-    const dot = document.createElement('span');
-    dot.className = 'pin-dot';
-    const leader = document.createElement('span');
-    leader.className = 'pin-leader';
     const pill = document.createElement('span');
     pill.className = 'pin-pill';
-    el.appendChild(dot);
-    el.appendChild(leader);
     el.appendChild(pill);
     pinLayer.appendChild(el);
-    pinPool.push({ el, pill, lastText: '', lastTone: 'cyan', lastLeft: false, visible: false });
+
+    pinPool.push({
+      el,
+      pill,
+      g,
+      elbowBg,
+      elbow,
+      ring,
+      dot,
+      lastText: '',
+      measuredW: 96,
+      lastTone: 'cyan',
+      visible: false,
+      id: '',
+      side: 'right',
+      anchorX: 0,
+      anchorY: 0,
+      attachX: 0,
+      labelY: 0,
+    });
   }
 }
 
@@ -203,6 +243,7 @@ const state = {
   spotEnd: 22,
   spotStrength: 0.72,
   spotBranch: 'none',
+  spotWarnBp: -1,
   spotHighlightBp: -1,
   lastSpotCodonKey: '',
 
@@ -320,10 +361,10 @@ function syncCrossPageLinks() {
   document.querySelectorAll('[data-nav-target]').forEach((el) => {
     const target = el.dataset.navTarget;
     if (target === 'lab') {
-      el.setAttribute('href', `lab.html?v=12${langQ}`);
+      el.setAttribute('href', `lab.html?v=13${langQ}`);
       if (el.dataset.navLabel === 'short' && d.navOpenLab) el.textContent = d.navOpenLab;
     } else if (target === 'story') {
-      el.setAttribute('href', `index.html?v=12${langQ}`);
+      el.setAttribute('href', `index.html?v=13${langQ}`);
       if (el.dataset.navLabel === 'short' && d.navBackStory) el.textContent = d.navBackStory;
     }
   });
@@ -350,9 +391,10 @@ function updateChainTracker() {
     // Scenes 2–3: Pack & Zipper — healthy DNA
     dnaState = 'ok';
   } else if (idx === 3) {
-    // Scene 4: Copy & 1-Letter Slip — flips live at slipAt (0.72)
+    // Scene 4: Copy & 1-Letter Slip — golden early warning at warnAt (0.44), live bug at slipAt (0.72)
     const sc = STORY_SCENES[3];
     const slipped = state.storySlipFired || (typeof sc?.slipAt === 'number' && ph >= sc.slipAt);
+    const warning = !slipped && typeof sc?.warnAt === 'number' && ph >= sc.warnAt;
     if (slipped) {
       dnaText = c.dnaSlip;
       dnaState = 'bug';
@@ -360,6 +402,9 @@ function updateChainTracker() {
       mrnaState = 'dim';
       protText = c.protWait;
       protState = 'dim';
+    } else if (warning) {
+      dnaText = c.dnaWarn || c.dnaHealthy;
+      dnaState = 'warn';
     }
   } else if (idx === 4) {
     // Scene 5: The Typo Enters the Message
@@ -844,7 +889,7 @@ function setCinema(val) {
 }
 
 const pinProj = { x: 0, y: 0, depth: 0, visible: false };
-const pinUsedYs = [];
+const pinUsedSlots = [];
 const pinMotion = new Map();
 
 function resetPinSmoothing() {
@@ -876,13 +921,19 @@ function resolvePinLabel(lm) {
         return sp.leading;
       case 'okazaki':
         return sp.okazaki;
+      case 'slip-warn':
+        return sp.slipWarn;
       case 'slip-typo':
         return sp.slipTypo;
       case 'hybrid':
         return state.storySceneIdx === 4 ? sp.hybridTypo : sp.hybridCopy;
+      case 'mrna-typo':
+        return sp.mrnaTypo;
       case 'mrna':
       case 'mrna-tail':
         return sp.mrna;
+      case 'mrna-mut-incoming':
+        return sp.mrnaMutIncoming;
       case 'sticky':
         return sp.sticky;
       case 'helix':
@@ -931,6 +982,8 @@ function resolvePinLabel(lm) {
     case 'mrna':
     case 'mrna-tail':
       return lp.mrna;
+    case 'mrna-typo':
+      return d.storyPins?.mrnaTypo || lm.label;
     case 'sticky':
       return lp.sticky(lm.meta?.code || 'Val');
     case 'helix':
@@ -956,6 +1009,7 @@ function updatePins(dt = 0.016) {
     for (let i = 0; i < pinPool.length; i++) {
       if (pinPool[i].visible) {
         pinPool[i].el.style.opacity = '0';
+        pinPool[i].g.style.opacity = '0';
         pinPool[i].visible = false;
       }
     }
@@ -965,91 +1019,162 @@ function updatePins(dt = 0.016) {
 
   const maxPins = state.cssW < 480 ? 2 : 3;
   const lms = sim.landmarks;
-  pinUsedYs.length = 0;
+  pinUsedSlots.length = 0;
   let slot = 0;
-  const smoothAlpha = 1 - Math.exp(-8.5 * Math.max(dt, 0.016));
+  const smoothAlpha = 1 - Math.exp(-10.0 * Math.max(dt, 0.016));
   const halfW = state.cssW * 0.5;
-  const hystBand = state.cssW * 0.22;
-  const edgePad = 10;
+  const edgePad = 8;
+  const minLead = state.cssW < 480 ? 20 : 34;
+  const centerClear = state.cssW < 480 ? state.cssW * 0.13 : state.cssW * 0.11;
+  const maxY = Math.max(44, state.cssH - 42);
 
   for (let i = 0; i < lms.length && slot < maxPins && slot < pinPool.length; i++) {
     const lm = lms[i];
     renderer.project(lm.x, lm.y, lm.z, pinProj);
-    if (!pinProj.visible) continue;
-
-    // Raw target clamped cleanly inside viewport bounds
-    const rawX = clamp(pinProj.x, 18, state.cssW - 18);
-    const rawY = clamp(pinProj.y, 26, state.cssH - 26);
-
-    // Per-ID exponential smoothing + sticky side hysteresis (never jumps or strobes!)
-    let pm = pinMotion.get(lm.id);
-    if (!pm) {
-      const initSide = lm.side || (rawX >= halfW ? 'right' : 'left');
-      pm = { x: rawX, y: rawY, side: initSide };
-      pinMotion.set(lm.id, pm);
-    } else {
-      pm.x += (rawX - pm.x) * smoothAlpha;
-      pm.y += (rawY - pm.y) * smoothAlpha;
-      if (lm.side) {
-        pm.side = lm.side;
-      } else {
-        // Wide hysteresis prevents left/right flip-flopping near center
-        if (pm.side === 'left' && pm.x > halfW + hystBand) pm.side = 'right';
-        else if (pm.side === 'right' && pm.x < halfW - hystBand) pm.side = 'left';
-      }
+    if (
+      !pinProj.visible ||
+      pinProj.x < 6 ||
+      pinProj.x > state.cssW - 6 ||
+      pinProj.y < 10 ||
+      pinProj.y > state.cssH - 10
+    ) {
+      continue;
     }
 
-    const placeLeft = pm.side === 'left';
-    let sy = pm.y;
+    // 1. EXACT pixel-locked 3D anchor dot — ZERO lag, ZERO clamping, ZERO collision drift!
+    const ax = pinProj.x;
+    const ay = pinProj.y;
 
-    // Gentle vertical collision avoidance without dropping primary pins
-    for (let u = 0; u < pinUsedYs.length; u++) {
-      const dy = sy - pinUsedYs[u];
-      if (Math.abs(dy) < 42) {
-        sy = clamp(pinUsedYs[u] + (dy >= 0 ? 44 : -44), 24, state.cssH - 24);
-      }
-    }
-    pinUsedYs.push(sy);
-
-    // Keep anchor cleanly on the outer rim of the helix so the pill stays in dark negative space
-    // and never flips inward across the center DNA molecule.
     const node = pinPool[slot];
     const displayLabel = resolvePinLabel(lm);
     if (node.lastText !== displayLabel) {
       node.pill.textContent = displayLabel;
       node.lastText = displayLabel;
+      // Measure once on text change only (zero DOM reads during normal rAF!)
+      const estW = Math.min(176, Math.max(72, displayLabel.length * (state.lang === 'zh-TW' ? 11.0 : 6.4) + 18));
+      node.measuredW = node.pill.offsetWidth || estW;
     }
     if (node.lastTone !== lm.tone) {
       node.el.dataset.tone = lm.tone;
+      node.g.dataset.tone = lm.tone;
       node.lastTone = lm.tone;
     }
-    if (node.lastLeft !== placeLeft) {
-      node.el.classList.toggle('is-left', placeLeft);
-      node.el.classList.toggle('is-right', !placeLeft);
-      node.lastLeft = placeLeft;
-    }
-    node.id = lm.id;
-    node.side = pm.side;
 
-    // Estimate pill width without layout thrashing (zero getBoundingClientRect inside rAF!)
-    const estPillW = Math.min(168, Math.max(76, displayLabel.length * (state.lang === 'zh-TW' ? 10.5 : 6.4) + 28));
-    let sx = pm.x;
-    if (placeLeft) {
-      sx = clamp(sx, estPillW + edgePad, state.cssW - 18);
+    const pillW = node.measuredW;
+    const roomLeft = ax - edgePad;
+    const roomRight = state.cssW - ax - edgePad;
+    const minNeeded = pillW + 14;
+
+    // 2. Smart side selection: keep outer-rim anchors on their outer side (never flip inward across molecule!)
+    let pm = pinMotion.get(lm.id);
+    let desiredSide = lm.side || (ax >= halfW ? 'right' : 'left');
+    const nearLeftWall = ax < edgePad + 54;
+    const nearRightWall = state.cssW - ax < edgePad + 54;
+    if (desiredSide === 'left' && nearLeftWall && roomRight > roomLeft + 24) {
+      desiredSide = 'right';
+    } else if (desiredSide === 'right' && nearRightWall && roomLeft > roomRight + 24) {
+      desiredSide = 'left';
+    }
+
+    if (!pm) {
+      pm = { ly: clamp(ay, 20, maxY), side: desiredSide };
+      pinMotion.set(lm.id, pm);
     } else {
-      sx = clamp(sx, 18, Math.max(18, state.cssW - estPillW - edgePad));
+      const targetLy = clamp(ay, 20, maxY);
+      pm.ly += (targetLy - pm.ly) * smoothAlpha;
+      if (pm.side === 'left' && nearLeftWall && roomRight > roomLeft + 32) {
+        pm.side = 'right';
+      } else if (pm.side === 'right' && nearRightWall && roomLeft > roomRight + 32) {
+        pm.side = 'left';
+      } else if (lm.side && pm.side !== lm.side) {
+        if ((lm.side === 'left' && !nearLeftWall) || (lm.side === 'right' && !nearRightWall)) {
+          pm.side = lm.side;
+        }
+      }
     }
 
-    const tx = placeLeft ? `calc(${sx.toFixed(1)}px - 100% + 3px)` : `${(sx - 3).toFixed(1)}px`;
-    node.el.style.transform = `translate3d(${tx}, calc(${sy.toFixed(1)}px - 50%), 0)`;
+    const placeLeft = pm.side === 'left';
+
+    // 3. Dock pill cleanly outside the 3D molecule silhouette into dark negative space
+    let pillLeft;
+    let tightElbowY = 0;
+    if (placeLeft) {
+      let targetRight = ax - minLead;
+      if (ax <= halfW + 26) {
+        targetRight = Math.min(targetRight, halfW - centerClear);
+      }
+      if (ax - edgePad < pillW + 10) {
+        // Tight outer margin: dock pill flush left and angle elbow cleanly below/above the anchor!
+        pillLeft = edgePad;
+        tightElbowY = ay > state.cssH * 0.52 ? -30 : 30;
+      } else {
+        pillLeft = clamp(targetRight - pillW, edgePad, Math.max(edgePad, Math.min(ax - 10 - pillW, state.cssW - pillW - edgePad)));
+      }
+    } else {
+      let targetLeft = ax + minLead;
+      if (ax >= halfW - 26) {
+        targetLeft = Math.max(targetLeft, halfW + centerClear);
+      }
+      if (state.cssW - ax - edgePad < pillW + 10) {
+        pillLeft = Math.max(edgePad, state.cssW - pillW - edgePad);
+        tightElbowY = ay > state.cssH * 0.52 ? -30 : 30;
+      } else {
+        pillLeft = clamp(targetLeft, Math.min(state.cssW - pillW - edgePad, Math.max(edgePad, ax + 10)), Math.max(edgePad, state.cssW - pillW - edgePad));
+      }
+    }
+    const pillRight = pillLeft + pillW;
+    const attachX = placeLeft ? pillRight : pillLeft;
+
+    // 4. Smooth vertical collision avoidance ONLY on the pill (NEVER detaches the anchor dot!)
+    let ly = clamp(pm.ly + tightElbowY, 20, maxY);
+    for (let u = 0; u < pinUsedSlots.length; u++) {
+      const prev = pinUsedSlots[u];
+      const xOverlap = !(pillRight + 8 < prev.left || pillLeft - 8 > prev.right);
+      if (xOverlap && Math.abs(ly - prev.y) < 30) {
+        ly = clamp(prev.y + (ly >= prev.y ? 32 : -32), 20, maxY);
+      }
+    }
+    pinUsedSlots.push({ left: pillLeft, right: pillRight, y: ly });
+
+    // 5. Crisp CAD angled SVG elbow polyline: exact 3D dot (ax, ay) -> elbow -> pill border (attachX, ly)
+    const dx = Math.abs(attachX - ax);
+    const dy = Math.abs(ly - ay);
+    const dir = attachX >= ax ? 1 : -1;
+    let pts;
+    if (dx < 4) {
+      pts = `${ax.toFixed(1)},${ay.toFixed(1)} ${attachX.toFixed(1)},${ly.toFixed(1)}`;
+    } else {
+      const diagRun = Math.min(dx * 0.62, Math.max(dy * 0.9, 8));
+      const elbowX = ax + dir * diagRun;
+      pts = `${ax.toFixed(1)},${ay.toFixed(1)} ${elbowX.toFixed(1)},${ly.toFixed(1)} ${attachX.toFixed(1)},${ly.toFixed(1)}`;
+    }
+
+    const axStr = ax.toFixed(1);
+    const ayStr = ay.toFixed(1);
+    node.dot.setAttribute('cx', axStr);
+    node.dot.setAttribute('cy', ayStr);
+    node.ring.setAttribute('cx', axStr);
+    node.ring.setAttribute('cy', ayStr);
+    node.elbowBg.setAttribute('points', pts);
+    node.elbow.setAttribute('points', pts);
+    node.g.style.opacity = '1';
+
+    node.el.style.transform = `translate3d(${pillLeft.toFixed(1)}px, calc(${ly.toFixed(1)}px - 50%), 0)`;
     node.el.style.opacity = '1';
     node.visible = true;
+    node.id = lm.id;
+    node.side = pm.side;
+    node.anchorX = ax;
+    node.anchorY = ay;
+    node.attachX = attachX;
+    node.labelY = ly;
     slot++;
   }
 
   for (let i = slot; i < pinPool.length; i++) {
     if (pinPool[i].visible) {
       pinPool[i].el.style.opacity = '0';
+      pinPool[i].g.style.opacity = '0';
       pinPool[i].visible = false;
     }
   }
@@ -2387,6 +2512,7 @@ function renderFrame(dt) {
   let tgtEnd = state.spotEnd;
   let tgtStrength = 0.0;
   let tgtBranch = 'none';
+  let tgtWarnBp = -1;
   let tgtHighlightBp = -1;
 
   if (state.autoTour) {
@@ -2398,15 +2524,22 @@ function renderFrame(dt) {
       if (typeof sc.slipAt === 'number' && state.tourPhase >= sc.slipAt) {
         tgtBranch = 'none';
         tgtHighlightBp = SEQUENCE_PRESETS[sc.preset]?.mutationPreset?.index ?? 19;
+      } else if (typeof sc.warnAt === 'number' && state.tourPhase >= sc.warnAt) {
+        tgtBranch = 'none';
+        tgtWarnBp = SEQUENCE_PRESETS[sc.preset]?.mutationPreset?.index ?? 19;
       } else {
-        tgtBranch = state.tourPhase < 0.44 ? 'lead' : 'lag';
+        tgtBranch = state.tourPhase < 0.24 ? 'lead' : 'lag';
       }
     } else if (sc && sc.spot) {
       tgtStart = sc.spot.startBp;
       tgtEnd = sc.spot.endBp;
       tgtStrength = sc.spot.strength;
       tgtBranch = 'none';
-      if (sc.straightIntro || ch.id === 'crispr' || (ch.id === 'transcribe' && sc.mutated)) {
+      if (
+        sc.straightIntro ||
+        ch.id === 'crispr' ||
+        ((ch.id === 'transcribe' || ch.id === 'translate') && sc.mutated)
+      ) {
         tgtHighlightBp = SEQUENCE_PRESETS[sc.preset]?.mutationPreset?.index ?? 19;
       }
     }
@@ -2416,12 +2549,13 @@ function renderFrame(dt) {
     tgtEnd = cStart + 2;
     tgtStrength = 0.72;
     tgtBranch = 'none';
-    tgtHighlightBp = ch.id === 'transcribe' ? state.selectedBp : -1;
+    tgtHighlightBp = (ch.id === 'transcribe' || ch.id === 'translate') ? state.selectedBp : -1;
   }
 
   state.spotStart = tgtStart;
   state.spotEnd = tgtEnd;
   state.spotBranch = tgtBranch;
+  state.spotWarnBp = tgtWarnBp;
   state.spotHighlightBp = tgtHighlightBp;
   state.spotStrength += (tgtStrength - state.spotStrength) * (1 - Math.exp(-7.5 * Math.max(dt, 0.016)));
 
@@ -2431,6 +2565,7 @@ function renderFrame(dt) {
         endBp: state.spotEnd,
         strength: state.spotStrength,
         branch: state.spotBranch,
+        warnBp: state.spotWarnBp,
         highlightBp: state.spotHighlightBp,
       }
     : null;
@@ -2927,20 +3062,43 @@ window.__DNA_APP__ = {
     setCinema(!state.cinema);
     return state.cinema;
   },
+  orbitCamera(yawDelta = 0.6, pitchDelta = 0.12) {
+    state.userOrbited = true;
+    state.macroBypass = true;
+    state.targetYaw += yawDelta;
+    state.targetPitch = clamp(state.targetPitch + pitchDelta, -0.72, 0.78);
+    state.camYaw = state.targetYaw;
+    state.camPitch = state.targetPitch;
+    renderFrame(0.016);
+    return this.getPinBoxes();
+  },
   getPinBoxes() {
     const out = [];
+    const vpRect = viewportWrap.getBoundingClientRect();
+    const tmpP = { x: 0, y: 0, depth: 0, visible: false };
     for (let i = 0; i < pinPool.length; i++) {
       const node = pinPool[i];
       if (!node.visible || node.el.style.opacity === '0') continue;
       const r = node.el.getBoundingClientRect();
+      const lm = sim.landmarks.find((m) => m.id === node.id);
+      let projErrPx = 0;
+      if (lm) {
+        renderer.project(lm.x, lm.y, lm.z, tmpP);
+        const dotCx = Number(node.dot.getAttribute('cx'));
+        const dotCy = Number(node.dot.getAttribute('cy'));
+        projErrPx = Math.round(Math.hypot(dotCx - tmpP.x, dotCy - tmpP.y) * 100) / 100;
+      }
       out.push({
         id: node.id || '',
         side: node.side || 'right',
         text: node.pill.textContent,
-        left: Math.round(r.left * 10) / 10,
-        top: Math.round(r.top * 10) / 10,
-        right: Math.round(r.right * 10) / 10,
-        bottom: Math.round(r.bottom * 10) / 10,
+        anchorX: Math.round(node.anchorX * 10) / 10,
+        anchorY: Math.round(node.anchorY * 10) / 10,
+        projErrPx,
+        left: Math.round((r.left - vpRect.left) * 10) / 10,
+        top: Math.round((r.top - vpRect.top) * 10) / 10,
+        right: Math.round((r.right - vpRect.left) * 10) / 10,
+        bottom: Math.round((r.bottom - vpRect.top) * 10) / 10,
         width: Math.round(r.width * 10) / 10,
         height: Math.round(r.height * 10) / 10,
       });

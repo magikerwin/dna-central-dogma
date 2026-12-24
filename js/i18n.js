@@ -32,8 +32,8 @@ export function persistLang(lang) {
 
 export const TRANSLATIONS = {
   en: {
-    docTitle: 'DNA-SIM v12 — Inside DNA: Interactive 3D Visual Story · Kerwin Studio',
-    labDocTitle: 'DNA-LAB v12 — Interactive 3D DNA Sandbox · Kerwin Studio',
+    docTitle: 'DNA-SIM v13 — Inside DNA: Interactive 3D Visual Story · Kerwin Studio',
+    labDocTitle: 'DNA-LAB v13 — Interactive 3D DNA Sandbox · Kerwin Studio',
     langToggleLabel: '繁中',
     langToggleTitle: '切換為繁體中文',
     modeStory: 'Story',
@@ -66,6 +66,7 @@ export const TRANSLATIONS = {
     ],
     chain: {
       dnaHealthy: 'DNA #20 · A',
+      dnaWarn: 'DNA #20 · A ⏳',
       dnaSlip: 'DNA #20 · A→T !',
       dnaBug: 'DNA #20 · T !',
       dnaFix: 'DNA #20 · T→A',
@@ -383,16 +384,22 @@ export const TRANSLATIONS = {
             text: 'Before dividing, cells copy both rails—smooth on the left, stitched backwards in short loops on the right.',
           },
           {
-            at: 0.34,
+            at: 0.24,
             level: 3,
             tag: 'ANTIPARALLEL',
             text: 'Because the two rails point opposite ways and the copier only moves one way, the right side stitches in segments.',
           },
           {
+            at: 0.44,
+            level: 1,
+            tag: 'WATCH #20',
+            text: 'Watch letter #20 (glowing gold) as the copier speeds past—a single copying slip is about to happen...',
+          },
+          {
             at: 0.72,
             level: 1,
             tag: '1-LETTER SLIP',
-            text: 'Out of billions of letters, one rare copying slip flips blood-gene letter #20 from A to T (glowing orange)!',
+            text: 'Slip! Blood-gene letter #20 flips from A to T (blazing orange)—locking a 1-letter typo into the copy!',
           },
           {
             at: 0.87,
@@ -563,17 +570,20 @@ export const TRANSLATIONS = {
       helicase: 'Unzipping Motor',
       leading: 'Smooth Copy',
       okazaki: 'Stitched Loops',
+      slipWarn: '⏳ Watch #20 (A)…',
       slipTypo: '⚠ Slip! #20 A→T',
       hybridTypo: 'Copying Typo #20',
       hybridCopy: 'DNA → mRNA Copy',
+      mrnaTypo: '⚠ Mutant U (#20 · GUG)',
       mrna: 'mRNA Messenger',
+      mrnaMutIncoming: '⏳ Mutant GUG Entering',
       sticky: '⚠ Sticky Val7 Spot',
       helix: 'Healthy Spiral',
       decode: 'Ribosome Factory',
       pam: 'Address Tag (TGG)',
       rloop: 'RNA Guide Match',
       dsb: 'Molecular Scissors',
-      hdr: 'Healthy Repair Patch',
+      hdr: 'Repair Patch',
     },
     drawer: {
       kicker: 'UNDER THE HOOD',
@@ -630,8 +640,8 @@ export const TRANSLATIONS = {
   },
 
   'zh-TW': {
-    docTitle: 'DNA-SIM v12 — 走進 DNA：互動 3D 分子視覺故事 · Kerwin Studio',
-    labDocTitle: 'DNA-LAB v12 — 互動 3D DNA 實驗沙盒 · Kerwin Studio',
+    docTitle: 'DNA-SIM v13 — 走進 DNA：互動 3D 分子視覺故事 · Kerwin Studio',
+    labDocTitle: 'DNA-LAB v13 — 互動 3D DNA 實驗沙盒 · Kerwin Studio',
     langToggleLabel: 'EN',
     langToggleTitle: 'Switch to English',
     modeStory: '故事',
@@ -662,6 +672,7 @@ export const TRANSLATIONS = {
     ],
     chain: {
       dnaHealthy: 'DNA #20 · A',
+      dnaWarn: 'DNA #20 · A ⏳',
       dnaSlip: 'DNA #20 · A→T !',
       dnaBug: 'DNA #20 · T !',
       dnaFix: 'DNA #20 · T→A',
@@ -976,16 +987,22 @@ export const TRANSLATIONS = {
             text: '分裂前，細胞同步複製兩股：左側軌道一路順暢直抄，右側反向分段回縫。',
           },
           {
-            at: 0.34,
+            at: 0.24,
             level: 3,
             tag: '深入原理',
             text: '兩股軌道方向相反，複製酵素卻只能單向前進，右側只好一小段一小段縫合。',
           },
           {
+            at: 0.44,
+            level: 1,
+            tag: '留意第 20 位',
+            text: '盯緊正在經過的第 20 號字母（金光閃爍處）——一個微小複製失誤即將發生⋯⋯',
+          },
+          {
             at: 0.72,
             level: 1,
             tag: '錯字誕生',
-            text: '在數十億次複製中，一次罕見失手把血紅素第 20 號字母從 A 錯成 T（橘光處）！',
+            text: '失誤發生！血紅素第 20 號字母從 A 錯成 T（熾橘爆閃處）——單一錯字正式鎖進複本！',
           },
           {
             at: 0.87,
@@ -1156,10 +1173,13 @@ export const TRANSLATIONS = {
       helicase: '解旋拉鍊馬達',
       leading: '左股順向直抄',
       okazaki: '右股分段縫合',
+      slipWarn: '⏳ 鎖定 #20 (A)…',
       slipTypo: '⚠ 錯字誕生！#20 A→T',
       hybridTypo: '正複製錯字 #20',
       hybridCopy: 'DNA → mRNA 轉錄',
+      mrnaTypo: '⚠ 突變 U (#20 · GUG)',
       mrna: 'mRNA 傳訊帶',
+      mrnaMutIncoming: '⏳ 突變詞 GUG 進入',
       sticky: '⚠ 黏性 Val7 斑塊',
       helix: '健康 α-螺旋',
       decode: '核糖體工廠',

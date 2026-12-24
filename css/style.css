@@ -651,52 +651,83 @@ h1 {
   left: 0;
   display: inline-flex;
   align-items: center;
-  gap: 0;
   opacity: 0;
   transform: translate3d(-999px, -999px, 0);
   will-change: transform, opacity;
-  transition: opacity 160ms ease;
+  transition: opacity 150ms ease;
 }
 
-.pin-callout.is-left {
-  flex-direction: row-reverse;
+.pin-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
 }
 
-.pin-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: #38bdf8;
-  box-shadow: 0 0 8px rgba(56, 189, 248, 0.75);
-  flex-shrink: 0;
+.pin-svg-group {
+  opacity: 0;
+  transition: opacity 150ms ease;
 }
 
-.pin-leader {
-  width: 14px;
-  height: 1px;
-  background: rgba(148, 210, 240, 0.65);
-  flex-shrink: 0;
+.pin-elbow-bg {
+  fill: none;
+  stroke: rgba(7, 11, 20, 0.78);
+  stroke-width: 3.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
+
+.pin-elbow {
+  fill: none;
+  stroke: rgba(56, 189, 248, 0.82);
+  stroke-width: 1.45;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.pin-anchor-ring {
+  fill: rgba(56, 189, 248, 0.24);
+  stroke: rgba(56, 189, 248, 0.75);
+  stroke-width: 1.1;
+}
+
+.pin-anchor-dot {
+  fill: #e0f2fe;
+  stroke: #38bdf8;
+  stroke-width: 1.4;
+}
+
+.pin-svg-group[data-tone="teal"] .pin-elbow { stroke: rgba(45, 212, 191, 0.85); }
+.pin-svg-group[data-tone="teal"] .pin-anchor-ring { fill: rgba(20, 184, 166, 0.26); stroke: rgba(45, 212, 191, 0.82); }
+.pin-svg-group[data-tone="teal"] .pin-anchor-dot { fill: #ccfbf1; stroke: #14b8a6; }
+
+.pin-svg-group[data-tone="gold"] .pin-elbow { stroke: rgba(250, 204, 21, 0.88); }
+.pin-svg-group[data-tone="gold"] .pin-anchor-ring { fill: rgba(234, 179, 8, 0.28); stroke: rgba(250, 204, 21, 0.85); }
+.pin-svg-group[data-tone="gold"] .pin-anchor-dot { fill: #fef9c3; stroke: #eab308; }
+
+.pin-svg-group[data-tone="alert"] .pin-elbow { stroke: rgba(249, 115, 22, 0.92); }
+.pin-svg-group[data-tone="alert"] .pin-anchor-ring { fill: rgba(241, 77, 36, 0.32); stroke: rgba(249, 115, 22, 0.9); }
+.pin-svg-group[data-tone="alert"] .pin-anchor-dot { fill: #ffedd5; stroke: #f14d24; }
 
 .pin-pill {
   padding: 2.5px 7px;
   border-radius: 6px;
-  background: rgba(8, 13, 23, 0.88);
-  border: 1px solid rgba(56, 189, 248, 0.36);
+  background: rgba(8, 13, 23, 0.90);
+  border: 1px solid rgba(56, 189, 248, 0.44);
   font-family: var(--mono);
   font-size: 9px;
   font-weight: 650;
   letter-spacing: 0.04em;
   color: #e0f2fe;
   white-space: nowrap;
+  box-shadow: 0 3px 10px rgba(4, 8, 18, 0.48);
 }
 
-.pin-callout[data-tone="teal"] .pin-dot { background: #14b8a6; box-shadow: 0 0 8px rgba(20, 184, 166, 0.8); }
-.pin-callout[data-tone="teal"] .pin-pill { border-color: rgba(20, 184, 166, 0.44); color: #ccfbf1; }
-.pin-callout[data-tone="gold"] .pin-dot { background: #eab308; box-shadow: 0 0 8px rgba(234, 179, 8, 0.8); }
-.pin-callout[data-tone="gold"] .pin-pill { border-color: rgba(234, 179, 8, 0.46); color: #fef3c7; }
-.pin-callout[data-tone="alert"] .pin-dot { background: #f14d24; box-shadow: 0 0 8px rgba(241, 77, 36, 0.85); }
-.pin-callout[data-tone="alert"] .pin-pill { border-color: rgba(241, 77, 36, 0.52); color: #ffedd5; }
+.pin-callout[data-tone="teal"] .pin-pill { border-color: rgba(45, 212, 191, 0.54); color: #ccfbf1; }
+.pin-callout[data-tone="gold"] .pin-pill { border-color: rgba(250, 204, 21, 0.56); color: #fef3c7; }
+.pin-callout[data-tone="alert"] .pin-pill { border-color: rgba(249, 115, 22, 0.68); color: #ffedd5; background: rgba(24, 10, 12, 0.92); }
 
 .gesture-hint {
   position: absolute;
@@ -860,6 +891,13 @@ h1 {
   border-color: rgba(56, 189, 248, 0.65);
   color: #e0f2fe;
   box-shadow: 0 0 10px rgba(56, 189, 248, 0.20);
+}
+
+.chain-node[data-state="warn"] {
+  background: rgba(234, 179, 8, 0.22);
+  border-color: rgba(250, 204, 21, 0.80);
+  color: #fef3c7;
+  box-shadow: 0 0 10px rgba(234, 179, 8, 0.26);
 }
 
 .chain-node[data-state="bug"] {
