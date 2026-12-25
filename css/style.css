@@ -138,7 +138,8 @@ html[lang="zh-TW"] .focus-title,
 html[lang="zh-TW"] .focus-col-label,
 html[lang="zh-TW"] .mut-badge,
 html[lang="zh-TW"] .action-btn,
-html[lang="zh-TW"] .handoff-opt {
+html[lang="zh-TW"] .handoff-opt,
+html[lang="zh-TW"] .compare-flip-btn {
   font-family: "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", var(--mono);
   letter-spacing: 0.02em;
   text-transform: none;
@@ -820,6 +821,74 @@ h1 {
   }
   .crispr-banner-step { font-size: 8.2px; letter-spacing: 0.05em; }
   .crispr-banner-desc { font-size: 9.8px; }
+}
+
+.compare-flip {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: none;
+  align-items: center;
+  gap: 3px;
+  padding: 3px;
+  border-radius: 999px;
+  background: rgba(10, 15, 26, 0.94);
+  border: 1px solid rgba(125, 211, 252, 0.42);
+  box-shadow: 0 4px 16px rgba(4, 8, 18, 0.56);
+  z-index: 6;
+  max-width: calc(100% - 16px);
+}
+
+.compare-flip.is-visible {
+  display: inline-flex;
+}
+
+.compare-flip[data-mode="before"] {
+  border-color: rgba(232, 67, 31, 0.68);
+}
+
+.compare-flip[data-mode="after"] {
+  border-color: rgba(45, 212, 191, 0.62);
+}
+
+.compare-flip-btn {
+  appearance: none;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #e2e8f0;
+  padding: 4.5px 11px;
+  font-family: var(--mono);
+  font-size: 9.8px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 150ms cubic-bezier(0.22, 1, 0.36, 1), color 150ms cubic-bezier(0.22, 1, 0.36, 1), transform 120ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.compare-flip-btn:hover {
+  color: #ffffff;
+}
+
+.compare-flip-btn:active {
+  transform: scale(0.97);
+}
+
+.compare-flip-btn[data-compare="before"].is-active {
+  background: #c83716;
+  color: #ffffff;
+}
+
+.compare-flip-btn[data-compare="after"].is-active {
+  background: #0b7c75;
+  color: #ffffff;
+}
+
+@media (max-width: 680px) {
+  .compare-flip { top: 8px; padding: 2.5px; }
+  .compare-flip-btn { font-size: 8.8px; padding: 4px 9px; }
 }
 
 .story-handoff {
@@ -2031,7 +2100,8 @@ body.is-record-mode .hero-header,
 body.is-record-mode footer,
 body.is-record-mode .instrument-deck,
 body.is-record-mode .hud-tools,
-body.is-record-mode .gesture-hint {
+body.is-record-mode .gesture-hint,
+body.is-record-mode .compare-flip {
   display: none !important;
 }
 

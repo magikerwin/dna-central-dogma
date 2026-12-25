@@ -19,11 +19,11 @@ import {
   STORY_SCENES,
   analyzeMutations,
   translateCodingSequence,
-} from './biology.js?v=24';
-import { MolecularRenderer } from './gl-renderer.js?v=24';
-import { DnaSimulation } from './dna-sim.js?v=24';
-import { MolecularSoundscape } from './soundscape.js?v=24';
-import { detectInitialLang, getLangDict, persistLang } from './i18n.js?v=24';
+} from './biology.js?v=25';
+import { MolecularRenderer } from './gl-renderer.js?v=25';
+import { DnaSimulation } from './dna-sim.js?v=25';
+import { MolecularSoundscape } from './soundscape.js?v=25';
+import { detectInitialLang, getLangDict, persistLang } from './i18n.js?v=25';
 
 const PAGE_ROLE = document.body.dataset.page === 'lab' ? 'lab' : 'story';
 const MIN_CAM_DIST = 7.2;
@@ -39,6 +39,9 @@ const pinLayer = document.getElementById('pin-layer');
 const crisprStageBanner = document.getElementById('crispr-stage-banner');
 const crisprBannerStep = document.getElementById('crispr-banner-step');
 const crisprBannerDesc = document.getElementById('crispr-banner-desc');
+const compareFlip = document.getElementById('compare-flip');
+const compareBeforeBtn = document.getElementById('compare-before-btn');
+const compareAfterBtn = document.getElementById('compare-after-btn');
 const crisprPhaseBar = document.getElementById('crispr-phase-bar');
 const crisprStepBtns = Array.from(document.querySelectorAll('[data-crispr-step]'));
 const storyHandoff = document.getElementById('story-handoff');
@@ -243,6 +246,7 @@ const state = {
   crisprStageDwell: 0,
   morphBannerActive: false,
   lastTransitionWasMorph: false,
+  compareBefore: false,
   chapterIdx: 0,
   progress: 0.54,
   tourPhase: 0.0,
@@ -393,10 +397,10 @@ function syncCrossPageLinks() {
   document.querySelectorAll('[data-nav-target]').forEach((el) => {
     const target = el.dataset.navTarget;
     if (target === 'lab') {
-      el.setAttribute('href', `lab.html?v=24${langQ}`);
+      el.setAttribute('href', `lab.html?v=25${langQ}`);
       if (el.dataset.navLabel === 'short' && d.navOpenLab) el.textContent = d.navOpenLab;
     } else if (target === 'story') {
-      el.setAttribute('href', `index.html?v=24${langQ}`);
+      el.setAttribute('href', `index.html?v=25${langQ}`);
       if (el.dataset.navLabel === 'short' && d.navBackStory) el.textContent = d.navBackStory;
     }
   });
@@ -484,13 +488,22 @@ function updateChainTracker() {
       protState = 'bug';
     }
   } else if (idx >= 7) {
-    // Scene 8: The Ripple Effect: Cured in 3D — full chain emerald!
-    dnaText = c.dnaCured;
-    dnaState = 'cured';
-    mrnaText = c.mrnaCured;
-    mrnaState = 'cured';
-    protText = c.protCured;
-    protState = 'cured';
+    // Scene 8: The Ripple Effect: Cured in 3D — or flipped to Before · Val7 comparison
+    if (state.compareBefore) {
+      dnaText = c.dnaBug;
+      dnaState = 'bug';
+      mrnaText = c.mrnaBug;
+      mrnaState = 'bug';
+      protText = c.protBug;
+      protState = 'bug';
+    } else {
+      dnaText = c.dnaCured;
+      dnaState = 'cured';
+      mrnaText = c.mrnaCured;
+      mrnaState = 'cured';
+      protText = c.protCured;
+      protState = 'cured';
+    }
   }
 
   const key = `${dnaText}|${dnaState}|${mrnaText}|${mrnaState}|${protText}|${protState}`;
@@ -510,7 +523,7 @@ let shareResetTimer = 0;
 
 function buildMomentUrl() {
   const url = new URL(window.location.href);
-  const currentV = url.searchParams.get('v') || '24';
+  const currentV = url.searchParams.get('v') || '25';
   const next = new URL(`${url.origin}${url.pathname}`);
   next.searchParams.set('v', currentV);
 
@@ -748,6 +761,52 @@ function triggerHandoffAction() {
   }
 }
 
+function syncCompareFlipUI() {
+  if (!compareFlip || !compareBeforeBtn || !compareAfterBtn) return;
+  const visible = state.uiMode === 'story' && state.storySceneIdx === 7;
+  compareFlip.classList.toggle('is-visible', visible);
+  compareFlip.dataset.mode = state.compareBefore ? 'before' : 'after';
+  const cmp = t().compare;
+  if (cmp) {
+    compareFlip.setAttribute('aria-label', cmp.label);
+    compareBeforeBtn.textContent = cmp.before;
+    compareAfterBtn.textContent = cmp.after;
+  }
+  compareBeforeBtn.classList.toggle('is-active', state.compareBefore);
+  compareBeforeBtn.setAttribute('aria-pressed', state.compareBefore ? 'true' : 'false');
+  compareAfterBtn.classList.toggle('is-active', !state.compareBefore);
+  compareAfterBtn.setAttribute('aria-pressed', !state.compareBefore ? 'true' : 'false');
+}
+
+function setScene8Compare(isBefore, { playAudio = true } = {}) {
+  if (state.uiMode !== 'story' || state.storySceneIdx !== 7) return;
+  const next = Boolean(isBefore);
+  if (next === state.compareBefore) return;
+  const sc = STORY_SCENES[7];
+  const preset = SEQUENCE_PRESETS[sc.preset];
+  if (!preset) return;
+  state.compareBefore = next;
+  if (next && preset.mutationPreset) {
+    const mp = preset.mutationPreset;
+    state.codingSeq = preset.coding.slice(0, mp.index) + mp.base + preset.coding.slice(mp.index + 1);
+  } else {
+    state.codingSeq = preset.coding;
+  }
+  sim.folder.setSequence(state.codingSeq);
+  sim.folder.settleInstant(8.0, state.simTime);
+  if (playAudio) {
+    if (next) {
+      sound.playBase('T', true);
+    } else {
+      sound.playAnnealFlash();
+    }
+  }
+  updateChainTracker();
+  syncCompareFlipUI();
+  updateCaptionAndScrubber();
+  if (!state.playing) renderOnce();
+}
+
 function showCrisprBanner(stepIdx, { dwell = false, duration = 2.6 } = {}) {
   if (!crisprStageBanner || !crisprBannerStep || !crisprBannerDesc) return;
   const list = t().crisprBanners;
@@ -811,6 +870,7 @@ function applyLanguage(nextLang, { persist = true } = {}) {
   if (resetCamBtn) resetCamBtn.textContent = d.tools.reset;
   if (gestureHint) gestureHint.textContent = d.gestureHint;
   syncHandoffUI();
+  syncCompareFlipUI();
   if (d.crisprSteps) {
     crisprStepBtns.forEach((btn, i) => {
       if (d.crisprSteps[i]) btn.textContent = d.crisprSteps[i];
@@ -1013,8 +1073,10 @@ function renderStoryHeader(sceneIdx) {
 
 function setUiMode(mode, { keepScene = false, autoPlay = false } = {}) {
   clearHandoff({ repairIfBroken: true });
+  state.compareBefore = false;
   const next = mode === 'lab' ? 'lab' : 'story';
   state.uiMode = next;
+  syncCompareFlipUI();
   document.body.classList.toggle('is-story-view', next === 'story');
   document.body.classList.toggle('is-lab-view', next === 'lab');
 
@@ -1567,6 +1629,9 @@ function transitionToChapter(nextIdx, resetProgress = true, instant = false, onA
 
 function getNarrativeHealthState() {
   if (state.uiMode === 'story') {
+    if (state.storySceneIdx === 7 && state.compareBefore) {
+      return 'mutated';
+    }
     const s6Repair = STORY_SCENES[6]?.repairAt ?? 0.84;
     if (
       state.storySceneIdx === 7 ||
@@ -1684,6 +1749,8 @@ function applyStorySceneSetup(targetIdx, { preserveDuplex = false } = {}) {
   state.storySceneIdx = targetIdx;
   state.storySlipFired = false;
   state.storyRepairFired = false;
+  state.compareBefore = false;
+  syncCompareFlipUI();
   state.tourPhase = 0.0;
   state.tourTopoFired = false;
   sim.duplex.topoStoryStage = 0.0;
@@ -2705,6 +2772,18 @@ if (handoffSkip) {
   handoffSkip.addEventListener('click', () => {
     clearHandoff({ repairIfBroken: true, markDone: true });
     if (!state.playing) renderOnce();
+  });
+}
+if (compareBeforeBtn) {
+  compareBeforeBtn.addEventListener('click', () => {
+    sound.unlock();
+    setScene8Compare(true, { playAudio: true });
+  });
+}
+if (compareAfterBtn) {
+  compareAfterBtn.addEventListener('click', () => {
+    sound.unlock();
+    setScene8Compare(false, { playAudio: true });
   });
 }
 
@@ -3820,6 +3899,7 @@ window.__DNA_APP__ = {
       crisprBannerVisible: Boolean(crisprStageBanner && crisprStageBanner.classList.contains('is-visible')),
       morphBannerActive: state.morphBannerActive,
       lastTransitionWasMorph: state.lastTransitionWasMorph,
+      compareBefore: state.compareBefore,
       deltaG: sim.folder.deltaG,
       rg: sim.folder.rg,
       stickyPatch: sim.folder.stickyPatch,
@@ -3844,6 +3924,10 @@ window.__DNA_APP__ = {
   },
   answerGuess(choiceIdx) {
     answerHandoffGuess(choiceIdx);
+    return this.getInfo();
+  },
+  setCompareBefore(flag) {
+    setScene8Compare(Boolean(flag), { playAudio: false });
     return this.getInfo();
   },
   skipHandoff() {

@@ -3,7 +3,7 @@
 > Every cell packs 2 meters of DNA into a microscopic nucleus, defending that blueprint every second against snaps, copying slips, and age-related information loss.  
 > **Watch, pluck, stretch, and edit a real human blood gene live at 60 FPS in zero-dependency WebGL2.**
 >
-> 🚀 **[Play the Documentary](https://magikerwin.github.io/inside-dna/?v=24)** (`3m` · **[5m](https://magikerwin.github.io/inside-dna/?v=24&pace=5m)** · **[7m](https://magikerwin.github.io/inside-dna/?v=24&pace=7m)** · **[Autoplay](https://magikerwin.github.io/inside-dna/?v=24&autoplay=1)**) · 🧪 **[Open DNA Sandbox](https://magikerwin.github.io/inside-dna/lab.html?v=24)** · 🌐 **[繁體中文版](https://magikerwin.github.io/inside-dna/?v=24&lang=zh-TW)**
+> 🚀 **[Play the Documentary](https://magikerwin.github.io/inside-dna/?v=25)** (`3m` · **[5m](https://magikerwin.github.io/inside-dna/?v=25&pace=5m)** · **[7m](https://magikerwin.github.io/inside-dna/?v=25&pace=7m)** · **[Autoplay](https://magikerwin.github.io/inside-dna/?v=25&autoplay=1)**) · 🧪 **[Open DNA Sandbox](https://magikerwin.github.io/inside-dna/lab.html?v=25)** · 🌐 **[繁體中文版](https://magikerwin.github.io/inside-dna/?v=25&lang=zh-TW)**
 
 ![Inside DNA Playable Molecular Documentary](assets/web_demo.webp)
 
@@ -15,12 +15,12 @@ Jump straight into any interactive beat on your phone or laptop with no install 
 
 | Interactive Moment | Direct Link | What You Do in 3D |
 | :--- | :--- | :--- |
-| ⚡ **Snap & Seal DNA** | **[Open Scene 2 Hand-Off ↗](https://magikerwin.github.io/inside-dna/?v=24&scene=2&hand=1)** | Pluck a supercoiled helix 3× past ~1.5 nN until both rails snap, then tap to seal with **DNA Ligase** |
-| 🔥 **Melt the `TATA` Eye (73°C)** | **[Open HBB Promoter Lab ↗](https://magikerwin.github.io/inside-dna/lab.html?v=24&exp=tata)** | Heat the real human `HBB` promoter and watch weak 2-bond `A=T` pop open while 3-bond `G≡C` ends stay locked |
-| ✋ **Stretch Sticky `Val7`** | **[Open Scene 6 Hand-Off ↗](https://magikerwin.github.io/inside-dna/?v=24&scene=6&hand=1)** | Grab the oily Sickle-Cell `Val7` patch with live Optical Tweezers and feel the folded α-helix recoil |
-| ✂ **Fire 4-Stage CRISPR** | **[Open Scene 7 Hand-Off ↗](https://magikerwin.github.io/inside-dna/?v=24&scene=7&step=2)** | Verify 14/14 guide letters, fire twin `SpCas9` scissors (`RuvC` + `HNH`), and paste healthy `A` onto Base `#20` |
-| 🎬 **Watch Hands-Free** | **[Open Cinema Autoplay ↗](https://magikerwin.github.io/inside-dna/?v=24&autoplay=1)** | Continuous 8-scene documentary with live harmonic soundscape (consonance → dissonance → cure) |
-| 📱 **Record 9:16 Clip** | **[Open Vertical Capture ↗](https://magikerwin.github.io/inside-dna/?v=24&record=1&scene=7&step=3)** | Clean 9:16 vertical frame without browser chrome, ready for screen recording any scene or deep link |
+| ⚡ **Snap & Seal DNA** | **[Open Scene 2 Hand-Off ↗](https://magikerwin.github.io/inside-dna/?v=25&scene=2&hand=1)** | Pluck a supercoiled helix 3× past ~1.5 nN until both rails snap, then tap to seal with **DNA Ligase** |
+| 🔥 **Melt the `TATA` Eye (73°C)** | **[Open HBB Promoter Lab ↗](https://magikerwin.github.io/inside-dna/lab.html?v=25&exp=tata)** | Heat the real human `HBB` promoter and watch weak 2-bond `A=T` pop open while 3-bond `G≡C` ends stay locked |
+| ✋ **Stretch Sticky `Val7`** | **[Open Scene 6 Hand-Off ↗](https://magikerwin.github.io/inside-dna/?v=25&scene=6&hand=1)** | Grab the oily Sickle-Cell `Val7` patch with live Optical Tweezers and feel the folded α-helix recoil |
+| ✂ **Fire 4-Stage CRISPR** | **[Open Scene 7 Hand-Off ↗](https://magikerwin.github.io/inside-dna/?v=25&scene=7&step=2)** | Verify 14/14 guide letters, fire twin `SpCas9` scissors (`RuvC` + `HNH`), and paste healthy `A` onto Base `#20` |
+| 🎬 **Watch Hands-Free** | **[Open Cinema Autoplay ↗](https://magikerwin.github.io/inside-dna/?v=25&autoplay=1)** | Continuous 8-scene documentary with live harmonic soundscape (consonance → dissonance → cure) |
+| 📱 **Record 9:16 Clip** | **[Open Vertical Capture ↗](https://magikerwin.github.io/inside-dna/?v=25&record=1&scene=7&step=3)** | Clean 9:16 vertical frame without browser chrome, ready for screen recording any scene or deep link |
 
 ---
 
@@ -61,7 +61,7 @@ A persistent **`DNA #20 → mRNA → Protein` Live Chain Tracker** updates benea
 Explore all 6 biophysical modes freely, flip any DNA letter in the compact **Focus Codon Live Editor** (`DNA → mRNA → Protein`), or launch a 1-tap experiment:
 
 - **Modes:** `Twist` (`ΔLk = ΔTw + Wr`, `Topo II`, 3× pluck break & `Ligase`) · `Melt` (`20–98 °C`, `PCR Cycle`) · `Copy` (Leading vs. Okazaki Lagging fork) · `mRNA` (Verlet `mRNA` tail) · `Fold` (α-helix MD + Optical Tweezers) · `CRISPR` (Interactive 4-stage surgery + Cinema Mode `⛶`)
-- **1-Tap Experiments:** [`⚠ Sickle-Cell Patch`](https://magikerwin.github.io/inside-dna/lab.html?v=24&exp=sickle) · [`🔥 A=T Eye Bubble`](https://magikerwin.github.io/inside-dna/lab.html?v=24&exp=tata) · [`✂ Early STOP Cut`](https://magikerwin.github.io/inside-dna/lab.html?v=24&exp=stop) · [`🧬 Cure Typo (CRISPR)`](https://magikerwin.github.io/inside-dna/lab.html?v=24&exp=crispr)
+- **1-Tap Experiments:** [`⚠ Sickle-Cell Patch`](https://magikerwin.github.io/inside-dna/lab.html?v=25&exp=sickle) · [`🔥 A=T Eye Bubble`](https://magikerwin.github.io/inside-dna/lab.html?v=25&exp=tata) · [`✂ Early STOP Cut`](https://magikerwin.github.io/inside-dna/lab.html?v=25&exp=stop) · [`🧬 Cure Typo (CRISPR)`](https://magikerwin.github.io/inside-dna/lab.html?v=25&exp=crispr)
 
 ---
 

@@ -122,6 +122,11 @@ export const TRANSLATIONS = {
       shareDone: '✓ Link Copied!',
       skip: 'Skip →',
     },
+    compare: {
+      label: 'Compare before and after repair',
+      before: 'Before · Val7',
+      after: 'After · Glu ✓',
+    },
     deck: {
       play: 'Play',
       pause: 'Pause',
@@ -728,6 +733,11 @@ export const TRANSLATIONS = {
       sharePrompt: '🔗 複製此幕分享連結',
       shareDone: '✓ 已複製分享連結！',
       skip: '跳過 →',
+    },
+    compare: {
+      label: '切換比較修復前後蛋白',
+      before: '修復前 · Val7',
+      after: '修復後 · Glu ✓',
     },
     deck: {
       play: '播放',
