@@ -101,6 +101,20 @@ export const TRANSLATIONS = {
       pluckPrompt: (n) => `⚡ Pluck DNA to Stress (${n}/3)`,
       ligasePrompt: '🧬 Snap! Tap to Seal (Ligase)',
       ligaseDone: '✓ Sealed by DNA Ligase',
+      zipperGuess: {
+        q: 'Heating to 73 °C. Where does DNA unzip first?',
+        optA: 'Center (2H A=T)',
+        optB: 'Ends (3H G≡C)',
+        right: '✓ Spot on! 2-bond A=T pops open first.',
+        reveal: 'Watch! Weak 2-bond A=T opens in the middle.',
+      },
+      foldGuess: {
+        q: 'Glu flipped to oily Val7. What happens in water?',
+        optA: 'Folds smooth',
+        optB: 'Sticky patch',
+        right: '✓ Right! Oily Val7 exposes a sticky patch.',
+        reveal: 'Watch! Oily Val7 exposes a sticky surface patch.',
+      },
       foldPrompt: '✋ Drag Val7 (or Tap to Tug)',
       foldDone: '✓ Sticky Patch Felt',
       crisprPrompt: '✂ Fire Twin Scissors & Fix #20',
@@ -358,8 +372,14 @@ export const TRANSLATIONS = {
           {
             at: 0.0,
             level: 1,
+            tag: 'THE CLUE',
+            text: 'Look at the rungs: A=T holds by 2 bonds in the middle, while G≡C locks with 3 at the ends.',
+          },
+          {
+            at: 0.14,
+            level: 1,
             tag: 'WEAK SPOT',
-            text: 'A=T holds by 2 bonds while G≡C locks with 3, so gentle warmth pops the weaker A=T center open first.',
+            text: 'Gentle warmth pops the weaker 2-bond A=T center open first, while 3-bond G≡C ends stay locked.',
           },
           {
             at: 0.28,
@@ -466,7 +486,7 @@ export const TRANSLATIONS = {
         tokens: [
           { cls: 'eq-cyan', text: 'Water-loving Glu' },
           { cls: 'eq-sep', text: '→' },
-          { cls: 'eq-verm', text: '⚠ Oily Sticky Val' },
+          { cls: 'eq-verm', text: '⚠ Oily Val7' },
         ],
         beats: [
           {
@@ -688,6 +708,20 @@ export const TRANSLATIONS = {
       pluckPrompt: (n) => `⚡ 撥動 DNA 感受張力 (${n}/3)`,
       ligasePrompt: '🧬 斷裂了！點此以連接酶縫合',
       ligaseDone: '✓ DNA 連接酶已完成縫合',
+      zipperGuess: {
+        q: '升溫至 73 °C，DNA 哪裡會先彈開？',
+        optA: '中央 A=T (2鍵)',
+        optB: '兩端 G≡C (3鍵)',
+        right: '✓ 答對了！2 鍵 A=T 從中央先彈開。',
+        reveal: '看！較弱的 2 鍵 A=T 會從中央彈開。',
+      },
+      foldGuess: {
+        q: '親水 Glu 變成油性 Val7，在水中會怎樣？',
+        optA: '平滑摺疊',
+        optB: '黏性斑塊',
+        right: '✓ 答對了！油性 Val7 露出黏性斑塊。',
+        reveal: '看！油性 Val7 會露出黏性斑塊。',
+      },
       foldPrompt: '✋ 拖曳 Val7（或點擊拉扯）',
       foldDone: '✓ 已測試黏性斑塊張力',
       crisprPrompt: '✂ 啟動雙剪刀修復第 20 號',
@@ -942,8 +976,14 @@ export const TRANSLATIONS = {
           {
             at: 0.0,
             level: 1,
+            tag: '觀察線索',
+            text: '仔細看階梯：中段 A=T 只有 2 條氫鍵，兩端 G≡C 則有 3 條氫鍵緊鎖。',
+          },
+          {
+            at: 0.14,
+            level: 1,
             tag: '弱點拉鍊',
-            text: 'A=T 只有 2 條氫鍵、G≡C 有 3 條，微溫時較弱的 A=T 中段會率先彈開。',
+            text: '微溫加熱時，較弱的 2 鍵 A=T 中段率先彈開，兩端 3 鍵 G≡C 依然鎖緊。',
           },
           {
             at: 0.28,
@@ -1050,7 +1090,7 @@ export const TRANSLATIONS = {
         tokens: [
           { cls: 'eq-cyan', text: '親水 Glu' },
           { cls: 'eq-sep', text: '→' },
-          { cls: 'eq-verm', text: '⚠ 油性黏性 Val' },
+          { cls: 'eq-verm', text: '⚠ 油性 Val7' },
         ],
         beats: [
           {

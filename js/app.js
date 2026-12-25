@@ -19,11 +19,11 @@ import {
   STORY_SCENES,
   analyzeMutations,
   translateCodingSequence,
-} from './biology.js?v=23';
-import { MolecularRenderer } from './gl-renderer.js?v=23';
-import { DnaSimulation } from './dna-sim.js?v=23';
-import { MolecularSoundscape } from './soundscape.js?v=23';
-import { detectInitialLang, getLangDict, persistLang } from './i18n.js?v=23';
+} from './biology.js?v=24';
+import { MolecularRenderer } from './gl-renderer.js?v=24';
+import { DnaSimulation } from './dna-sim.js?v=24';
+import { MolecularSoundscape } from './soundscape.js?v=24';
+import { detectInitialLang, getLangDict, persistLang } from './i18n.js?v=24';
 
 const PAGE_ROLE = document.body.dataset.page === 'lab' ? 'lab' : 'story';
 const MIN_CAM_DIST = 7.2;
@@ -42,6 +42,11 @@ const crisprBannerDesc = document.getElementById('crispr-banner-desc');
 const crisprPhaseBar = document.getElementById('crispr-phase-bar');
 const crisprStepBtns = Array.from(document.querySelectorAll('[data-crispr-step]'));
 const storyHandoff = document.getElementById('story-handoff');
+const handoffGuessBox = document.getElementById('handoff-guess-box');
+const handoffQuestion = document.getElementById('handoff-question');
+const handoffGuessBar = document.getElementById('handoff-guess-bar');
+const handoffOptA = document.getElementById('handoff-opt-a');
+const handoffOptB = document.getElementById('handoff-opt-b');
 const handoffCta = document.getElementById('handoff-cta');
 const handoffProgress = document.getElementById('handoff-progress');
 const handoffLabel = document.getElementById('handoff-label');
@@ -231,6 +236,7 @@ const state = {
   handoffStage: 0,
   handoffTimer: 0,
   handoffPlucks: 0,
+  handoffGuessChoice: -1,
   handoffPostTimer: 0,
   handoffDone: new Set(),
   crisprBannerTimer: 0,
@@ -387,10 +393,10 @@ function syncCrossPageLinks() {
   document.querySelectorAll('[data-nav-target]').forEach((el) => {
     const target = el.dataset.navTarget;
     if (target === 'lab') {
-      el.setAttribute('href', `lab.html?v=23${langQ}`);
+      el.setAttribute('href', `lab.html?v=24${langQ}`);
       if (el.dataset.navLabel === 'short' && d.navOpenLab) el.textContent = d.navOpenLab;
     } else if (target === 'story') {
-      el.setAttribute('href', `index.html?v=23${langQ}`);
+      el.setAttribute('href', `index.html?v=24${langQ}`);
       if (el.dataset.navLabel === 'short' && d.navBackStory) el.textContent = d.navBackStory;
     }
   });
@@ -504,7 +510,7 @@ let shareResetTimer = 0;
 
 function buildMomentUrl() {
   const url = new URL(window.location.href);
-  const currentV = url.searchParams.get('v') || '20';
+  const currentV = url.searchParams.get('v') || '24';
   const next = new URL(`${url.origin}${url.pathname}`);
   next.searchParams.set('v', currentV);
 
@@ -571,14 +577,49 @@ function copyMomentLink() {
   return url;
 }
 
+const GUESS_SPECS = {
+  'zipper-guess': { dictKey: 'zipperGuess', correctIdx: 0 },
+  'fold-guess': { dictKey: 'foldGuess', correctIdx: 1 },
+};
+
+function isGuessHandoff(id) {
+  return Boolean(id && Object.prototype.hasOwnProperty.call(GUESS_SPECS, id));
+}
+
 function syncHandoffUI() {
   if (!storyHandoff || !handoffCta || !handoffLabel || !handoffProgress) return;
   const active = Boolean(state.handoffId && state.uiMode === 'story');
+  const isGuess = active && isGuessHandoff(state.handoffId);
+  const answered = isGuess && state.handoffStage === 2;
   storyHandoff.classList.toggle('is-visible', active);
   storyHandoff.classList.toggle('is-above-crispr', active && state.handoffId === 'crispr-fire');
+  storyHandoff.classList.toggle('is-guess', isGuess);
+  storyHandoff.classList.toggle('is-answered', answered);
   const h = t().handoff;
   if (handoffSkip && h) handoffSkip.textContent = h.skip;
   if (!active || !h) return;
+
+  const pctStr = clamp(state.handoffTimer / HANDOFF_DURATION, 0, 1).toFixed(3);
+  if (isGuess) {
+    const spec = GUESS_SPECS[state.handoffId];
+    const g = h[spec.dictKey];
+    if (g && handoffGuessBox && handoffQuestion) {
+      if (answered) {
+        const isRight = state.handoffGuessChoice === spec.correctIdx;
+        handoffGuessBox.dataset.result = isRight ? 'right' : 'reveal';
+        handoffQuestion.textContent = isRight ? g.right : g.reveal;
+      } else {
+        delete handoffGuessBox.dataset.result;
+        handoffQuestion.textContent = g.q;
+        if (handoffOptA) handoffOptA.textContent = g.optA;
+        if (handoffOptB) handoffOptB.textContent = g.optB;
+      }
+    }
+    if (handoffGuessBar) {
+      handoffGuessBar.style.setProperty('--p', answered ? '1' : pctStr);
+    }
+    return;
+  }
 
   let tone = 'gold';
   let text = '';
@@ -605,7 +646,7 @@ function syncHandoffUI() {
   }
   handoffCta.dataset.tone = tone;
   handoffLabel.textContent = text;
-  handoffProgress.style.setProperty('--p', clamp(state.handoffTimer / HANDOFF_DURATION, 0, 1).toFixed(3));
+  handoffProgress.style.setProperty('--p', pctStr);
 }
 
 function clearHandoff({ repairIfBroken = true, markDone = false } = {}) {
@@ -619,6 +660,7 @@ function clearHandoff({ repairIfBroken = true, markDone = false } = {}) {
   state.handoffStage = 0;
   state.handoffTimer = 0;
   state.handoffPlucks = 0;
+  state.handoffGuessChoice = -1;
   state.handoffPostTimer = 0;
   if (repairIfBroken && sim.duplex.breakBp >= 0) {
     sim.duplex.repairBreak();
@@ -631,8 +673,24 @@ function activateHandoff(id) {
   state.handoffStage = 0;
   state.handoffTimer = 0;
   state.handoffPlucks = 0;
+  state.handoffGuessChoice = -1;
   state.handoffPostTimer = 0;
   syncHandoffUI();
+}
+
+function answerHandoffGuess(choiceIdx) {
+  if (!isGuessHandoff(state.handoffId) || state.handoffStage === 2) return;
+  const spec = GUESS_SPECS[state.handoffId];
+  state.handoffGuessChoice = choiceIdx;
+  state.handoffStage = 2;
+  state.handoffPostTimer = 1.15;
+  if (choiceIdx === spec.correctIdx) {
+    sound.playAnnealFlash();
+  } else {
+    sound.playBase('A', false);
+  }
+  syncHandoffUI();
+  if (!state.playing) renderOnce();
 }
 
 function triggerHandoffAction() {
@@ -2631,6 +2689,18 @@ if (handoffCta) {
     triggerHandoffAction();
   });
 }
+if (handoffOptA) {
+  handoffOptA.addEventListener('click', () => {
+    sound.unlock();
+    answerHandoffGuess(0);
+  });
+}
+if (handoffOptB) {
+  handoffOptB.addEventListener('click', () => {
+    sound.unlock();
+    answerHandoffGuess(1);
+  });
+}
 if (handoffSkip) {
   handoffSkip.addEventListener('click', () => {
     clearHandoff({ repairIfBroken: true, markDone: true });
@@ -2836,8 +2906,12 @@ function stepStoryMode(dt) {
     }
     if (dragMode !== 'tweezer') {
       state.handoffTimer += dt;
+      const pctStr = clamp(state.handoffTimer / HANDOFF_DURATION, 0, 1).toFixed(3);
       if (handoffProgress) {
-        handoffProgress.style.setProperty('--p', clamp(state.handoffTimer / HANDOFF_DURATION, 0, 1).toFixed(3));
+        handoffProgress.style.setProperty('--p', pctStr);
+      }
+      if (handoffGuessBar) {
+        handoffGuessBar.style.setProperty('--p', pctStr);
       }
       if (state.handoffTimer >= HANDOFF_DURATION) {
         clearHandoff({ repairIfBroken: true, markDone: true });
@@ -2860,6 +2934,16 @@ function stepStoryMode(dt) {
     if (state.storySceneIdx === 1 && state.tourPhase >= 0.34 && !state.handoffDone.has('pack-pluck')) {
       state.tourPhase = 0.34;
       activateHandoff('pack-pluck');
+      return;
+    }
+    if (state.storySceneIdx === 2 && state.tourPhase >= 0.08 && !state.handoffDone.has('zipper-guess')) {
+      state.tourPhase = 0.08;
+      activateHandoff('zipper-guess');
+      return;
+    }
+    if (state.storySceneIdx === 5 && state.tourPhase >= 0.14 && !state.handoffDone.has('fold-guess')) {
+      state.tourPhase = 0.14;
+      activateHandoff('fold-guess');
       return;
     }
     if (state.storySceneIdx === 5 && state.tourPhase >= 0.60 && !state.handoffDone.has('fold-drag')) {
@@ -3758,6 +3842,10 @@ window.__DNA_APP__ = {
     triggerHandoffAction();
     return this.getInfo();
   },
+  answerGuess(choiceIdx) {
+    answerHandoffGuess(choiceIdx);
+    return this.getInfo();
+  },
   skipHandoff() {
     clearHandoff({ repairIfBroken: true, markDone: true });
     if (!state.playing) renderOnce();
@@ -3863,6 +3951,8 @@ if (PAGE_ROLE === 'lab') {
       targetPhase = clamp((pStep - sc6.startP) / Math.max(0.01, sc6.endP - sc6.startP), 0, 1);
     } else if (deepScene === 1 && handParam === '1') {
       targetPhase = 0.30;
+    } else if (deepScene === 2 && handParam === '1') {
+      targetPhase = 0.06;
     } else if (deepScene === 5 && handParam === '1') {
       targetPhase = 0.54;
     } else if (deepScene === 7 && handParam === '1') {

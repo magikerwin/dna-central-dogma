@@ -21,8 +21,8 @@
   <meta name="twitter:image" content="https://magikerwin.github.io/inside-dna/assets/og_preview.png" />
   <meta name="twitter:image:alt" content="Inside DNA 3D Cryo-EM visualization showing CRISPR SpCas9 editing a DNA double helix" />
   <link rel="icon" type="image/svg+xml" href="assets/logo.svg" />
-  <link rel="stylesheet" href="css/tokens.css?v=23" />
-  <link rel="stylesheet" href="css/style.css?v=23" />
+  <link rel="stylesheet" href="css/tokens.css?v=24" />
+  <link rel="stylesheet" href="css/style.css?v=24" />
 </head>
 <body class="is-story-view" data-page="story">
   <header class="topbar">
@@ -35,7 +35,7 @@
 
     <div class="topbar-controls">
       <button type="button" class="lang-toggle-btn" id="lang-toggle-btn" title="切換為繁體中文" aria-label="Switch language">繁中</button>
-      <a class="nav-pill" id="open-lab-link" data-nav-target="lab" data-nav-label="short" href="lab.html?v=23" title="Open standalone interactive DNA sandbox">Sandbox ↗</a>
+      <a class="nav-pill" id="open-lab-link" data-nav-target="lab" data-nav-label="short" href="lab.html?v=24" title="Open standalone interactive DNA sandbox">Sandbox ↗</a>
     </div>
   </header>
 
@@ -119,11 +119,19 @@
             <button type="button" class="crispr-step-pill" data-crispr-step="3" data-tone="teal">4. PASTE</button>
           </div>
           <div class="story-handoff" id="story-handoff" role="region" aria-live="polite">
-            <button type="button" class="handoff-cta" id="handoff-cta" data-tone="gold">
-              <span class="handoff-progress" id="handoff-progress" aria-hidden="true"></span>
-              <span class="handoff-label" id="handoff-label">⚡ Pluck DNA (0/3)</span>
-            </button>
-            <button type="button" class="handoff-skip" id="handoff-skip" aria-label="Continue story">Skip →</button>
+            <div class="handoff-guess-box" id="handoff-guess-box">
+              <span class="handoff-question" id="handoff-question"></span>
+              <span class="handoff-guess-bar" id="handoff-guess-bar" aria-hidden="true"></span>
+            </div>
+            <div class="handoff-row">
+              <button type="button" class="handoff-cta" id="handoff-cta" data-tone="gold">
+                <span class="handoff-progress" id="handoff-progress" aria-hidden="true"></span>
+                <span class="handoff-label" id="handoff-label">⚡ Pluck DNA (0/3)</span>
+              </button>
+              <button type="button" class="handoff-opt" id="handoff-opt-a" data-guess-opt="0"></button>
+              <button type="button" class="handoff-opt" id="handoff-opt-b" data-guess-opt="1"></button>
+              <button type="button" class="handoff-skip" id="handoff-skip" aria-label="Continue story">Skip →</button>
+            </div>
           </div>
           <div class="gesture-hint" id="gesture-hint" aria-hidden="true">Drag to rotate · Pinch to zoom</div>
           <div class="bp-inspector" id="bp-inspector" role="status"></div>
@@ -181,6 +189,6 @@
     <a class="footer-link" href="https://github.com/magikerwin/inside-dna/blob/main/ARCHITECTURE.md" target="_blank" rel="noopener noreferrer">Architecture ↗</a>
   </footer>
 
-  <script type="module" src="js/app.js?v=23"></script>
+  <script type="module" src="js/app.js?v=24"></script>
 </body>
 </html>
