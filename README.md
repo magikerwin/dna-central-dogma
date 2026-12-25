@@ -1,6 +1,6 @@
-# <img src="assets/logo.svg" width="28" height="28" align="absmiddle" alt="Inside DNA" /> Inside DNA — A Playable Molecular Documentary
+# <img src="assets/logo.svg" width="28" height="28" align="absmiddle" alt="Inside DNA" /> Inside DNA: A Playable Molecular Documentary
 
-> Every cell packs 2 meters of DNA into a microscopic nucleus—and defends that blueprint every second against snaps, copying slips, and age-related information loss.  
+> Every cell packs 2 meters of DNA into a microscopic nucleus, defending that blueprint every second against snaps, copying slips, and age-related information loss.  
 > **Watch, pluck, stretch, and edit a real human blood gene live at 60 FPS in zero-dependency WebGL2.**
 >
 > 🚀 **[Play the Documentary](https://magikerwin.github.io/inside-dna/?v=22)** (`3m` · **[5m](https://magikerwin.github.io/inside-dna/?v=22&pace=5m)** · **[7m](https://magikerwin.github.io/inside-dna/?v=22&pace=7m)** · **[Autoplay](https://magikerwin.github.io/inside-dna/?v=22&autoplay=1)**) · 🧪 **[Open DNA Sandbox](https://magikerwin.github.io/inside-dna/lab.html?v=22)** · 🌐 **[繁體中文版](https://magikerwin.github.io/inside-dna/?v=22&lang=zh-TW)**
@@ -11,7 +11,7 @@
 
 ## Try the Moment You Just Saw
 
-Jump straight into any interactive beat on your phone or laptop—no install, no build step:
+Jump straight into any interactive beat on your phone or laptop with no install or build step:
 
 | Interactive Moment | Direct Link | What You Do in 3D |
 | :--- | :--- | :--- |
@@ -20,7 +20,7 @@ Jump straight into any interactive beat on your phone or laptop—no install, no
 | ✋ **Stretch Sticky `Val7`** | **[Open Scene 6 Hand-Off ↗](https://magikerwin.github.io/inside-dna/?v=22&scene=6&hand=1)** | Grab the oily Sickle-Cell `Val7` patch with live Optical Tweezers and feel the folded α-helix recoil |
 | ✂ **Fire 4-Stage CRISPR** | **[Open Scene 7 Hand-Off ↗](https://magikerwin.github.io/inside-dna/?v=22&scene=7&step=2)** | Verify 14/14 guide letters, fire twin `SpCas9` scissors (`RuvC` + `HNH`), and paste healthy `A` onto Base `#20` |
 | 🎬 **Watch Hands-Free** | **[Open Cinema Autoplay ↗](https://magikerwin.github.io/inside-dna/?v=22&autoplay=1)** | Continuous 8-scene documentary with live harmonic soundscape (consonance → dissonance → cure) |
-| 📱 **Record 9:16 Clip** | **[Open Vertical Capture ↗](https://magikerwin.github.io/inside-dna/?v=22&record=1&scene=7&step=3)** | Clean 9:16 vertical frame without browser chrome—ready for screen recording any scene or deep link |
+| 📱 **Record 9:16 Clip** | **[Open Vertical Capture ↗](https://magikerwin.github.io/inside-dna/?v=22&record=1&scene=7&step=3)** | Clean 9:16 vertical frame without browser chrome, ready for screen recording any scene or deep link |
 
 ---
 
