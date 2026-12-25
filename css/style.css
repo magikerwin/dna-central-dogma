@@ -64,7 +64,7 @@ a {
 }
 
 .brand-slash { color: var(--muted); font-weight: 400; }
-.brand-slug { color: var(--accent); }
+.brand-slug { color: #c03213; }
 
 .topbar-controls {
   display: inline-flex;
@@ -1189,12 +1189,12 @@ h1 {
 .deck-btn:active { transform: translateY(1px); }
 
 .deck-btn.play-btn {
-  background: var(--accent);
-  border-color: var(--accent);
+  background: #c83716;
+  border-color: #c83716;
   color: #fff;
 }
 
-.deck-btn.play-btn:hover { background: var(--vermilion); }
+.deck-btn.play-btn:hover { background: #a82b10; border-color: #a82b10; }
 
 .deck-btn.is-teal {
   background: rgba(20, 184, 166, 0.18);
@@ -1340,7 +1340,7 @@ h1 {
   font-size: 9.8px;
   font-weight: 750;
   letter-spacing: 0.08em;
-  color: var(--teal);
+  color: #096560;
   margin-right: 2px;
   white-space: nowrap;
 }
