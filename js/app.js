@@ -235,6 +235,8 @@ const state = {
   handoffDone: new Set(),
   crisprBannerTimer: 0,
   crisprStageDwell: 0,
+  morphBannerActive: false,
+  lastTransitionWasMorph: false,
   chapterIdx: 0,
   progress: 0.54,
   tourPhase: 0.0,
@@ -693,6 +695,7 @@ function showCrisprBanner(stepIdx, { dwell = false, duration = 2.6 } = {}) {
   const list = t().crisprBanners;
   const b = list && list[stepIdx];
   if (!b) return;
+  state.morphBannerActive = false;
   crisprStageBanner.dataset.tone = b.tone || 'gold';
   crisprBannerStep.textContent = b.step;
   crisprBannerDesc.textContent = b.desc;
@@ -703,9 +706,20 @@ function showCrisprBanner(stepIdx, { dwell = false, duration = 2.6 } = {}) {
   }
 }
 
+function showMorphBanner(stepText, descText, duration = 2.6) {
+  if (!crisprStageBanner || !crisprBannerStep || !crisprBannerDesc) return;
+  state.morphBannerActive = true;
+  crisprStageBanner.dataset.tone = 'sky';
+  crisprBannerStep.textContent = stepText;
+  crisprBannerDesc.textContent = descText;
+  crisprStageBanner.classList.add('is-visible');
+  state.crisprBannerTimer = duration;
+}
+
 function hideCrisprBanner() {
   state.crisprBannerTimer = 0;
   state.crisprStageDwell = 0;
+  state.morphBannerActive = false;
   if (crisprStageBanner) {
     crisprStageBanner.classList.remove('is-visible');
   }
@@ -1604,7 +1618,7 @@ function applyChapterImmediate(idx, resetProgress = true) {
   renderOnce();
 }
 
-function applyStorySceneSetup(targetIdx) {
+function applyStorySceneSetup(targetIdx, { preserveDuplex = false } = {}) {
   const sc = STORY_SCENES[targetIdx];
   const preset = SEQUENCE_PRESETS[sc.preset];
   const ch = CHAPTERS[sc.chapterIdx];
@@ -1656,7 +1670,7 @@ function applyStorySceneSetup(targetIdx) {
     setTempUI(37);
   } else if (ch.id === 'supercoil') {
     sim.duplex.setTargetSigma(0.0);
-    if (sc.straightIntro) {
+    if (sc.straightIntro && !preserveDuplex) {
       sim.duplex.settleInstant(state.simTime);
     }
     setSigmaUI(0.0);
@@ -1689,12 +1703,37 @@ function enterStoryScene(nextSceneIdx, instant = false, { autoAdvance = false } 
   hideCrisprBanner();
   state.lastCrisprStepIdx = -1;
   state.handoffDone.clear();
+  const prevSceneIdx = state.storySceneIdx;
   const targetIdx = (nextSceneIdx + STORY_SCENES.length) % STORY_SCENES.length;
   const sc = STORY_SCENES[targetIdx];
   const d = t();
   const scLoc = d.storyScenes[targetIdx];
   state.autoTour = true;
   syncTourButtons();
+
+  // Continuous zero-cut 3D morph across Scenes 1-3 (all share the exact same 36-bp DuplexPhysics helix)
+  const isDuplexMorph =
+    !instant &&
+    state.uiMode === 'story' &&
+    prevSceneIdx >= 0 &&
+    prevSceneIdx <= 2 &&
+    targetIdx >= 0 &&
+    targetIdx <= 2 &&
+    prevSceneIdx !== targetIdx;
+
+  state.lastTransitionWasMorph = isDuplexMorph;
+
+  if (isDuplexMorph) {
+    transitionToChapter(sc.chapterIdx, false, true, () => {
+      applyStorySceneSetup(targetIdx, { preserveDuplex: true });
+    });
+    if (scLoc) {
+      const stepTxt = `${scLoc.act} · ${targetIdx + 1}/${STORY_SCENES.length}`;
+      showMorphBanner(stepTxt, scLoc.title, autoAdvance ? 2.8 : 2.2);
+    }
+    return;
+  }
+
   const autoHoldMs = state.storyEdition === '7m' ? 1850 : state.storyEdition === '5m' ? 1650 : 1450;
   const veilMeta = !instant && scLoc
     ? {
@@ -3066,7 +3105,13 @@ function renderFrame(dt) {
         state.crisprBannerTimer = Math.max(0, state.crisprBannerTimer - dt);
         if (state.crisprBannerTimer <= 0 && crisprStageBanner) {
           crisprStageBanner.classList.remove('is-visible');
+          state.morphBannerActive = false;
         }
+      }
+    } else if (state.morphBannerActive && state.crisprBannerTimer > 0) {
+      state.crisprBannerTimer = Math.max(0, state.crisprBannerTimer - dt);
+      if (state.crisprBannerTimer <= 0) {
+        hideCrisprBanner();
       }
     } else if (state.lastCrisprStepIdx !== -1 || state.crisprBannerTimer > 0) {
       state.lastCrisprStepIdx = -1;
@@ -3689,6 +3734,8 @@ window.__DNA_APP__ = {
       crisprCutGap: sim.telemetry?.crisprCutGap ?? 0,
       crisprStageIdx: state.lastCrisprStepIdx,
       crisprBannerVisible: Boolean(crisprStageBanner && crisprStageBanner.classList.contains('is-visible')),
+      morphBannerActive: state.morphBannerActive,
+      lastTransitionWasMorph: state.lastTransitionWasMorph,
       deltaG: sim.folder.deltaG,
       rg: sim.folder.rg,
       stickyPatch: sim.folder.stickyPatch,

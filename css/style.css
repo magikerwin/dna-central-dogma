@@ -784,6 +784,7 @@ h1 {
 .crispr-stage-banner[data-tone="violet"] { border-color: rgba(217, 70, 239, 0.66); }
 .crispr-stage-banner[data-tone="alert"] { border-color: rgba(232, 67, 31, 0.72); }
 .crispr-stage-banner[data-tone="teal"] { border-color: rgba(45, 212, 191, 0.68); }
+.crispr-stage-banner[data-tone="sky"] { border-color: rgba(56, 189, 248, 0.68); }
 
 .crispr-banner-step {
   font-family: var(--mono);
@@ -798,6 +799,7 @@ h1 {
 .crispr-stage-banner[data-tone="violet"] .crispr-banner-step { color: #f5d0fe; }
 .crispr-stage-banner[data-tone="alert"] .crispr-banner-step { color: #fed7aa; }
 .crispr-stage-banner[data-tone="teal"] .crispr-banner-step { color: #99f6e4; }
+.crispr-stage-banner[data-tone="sky"] .crispr-banner-step { color: #7dd3fc; }
 
 .crispr-banner-desc {
   font-size: 11px;
