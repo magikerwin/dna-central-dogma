@@ -139,7 +139,8 @@ html[lang="zh-TW"] .focus-col-label,
 html[lang="zh-TW"] .mut-badge,
 html[lang="zh-TW"] .action-btn,
 html[lang="zh-TW"] .handoff-opt,
-html[lang="zh-TW"] .compare-flip-btn {
+html[lang="zh-TW"] .compare-flip-btn,
+html[lang="zh-TW"] .story-auto-btn {
   font-family: "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", var(--mono);
   letter-spacing: 0.02em;
   text-transform: none;
@@ -1374,6 +1375,23 @@ h1 {
 
 .deck-btn.play-btn:hover { background: #a82b10; border-color: #a82b10; }
 
+.deck-btn.play-btn.is-beat-ready {
+  box-shadow: 0 0 0 2px rgba(251, 146, 60, 0.42);
+}
+
+.deck-btn.story-auto-btn {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(148, 198, 224, 0.30);
+  color: #e2e8f0;
+  padding: 0 9px;
+}
+
+.deck-btn.story-auto-btn.is-on {
+  background: #0b7c75;
+  border-color: #2dd4bf;
+  color: #ffffff;
+}
+
 .deck-btn.is-teal {
   background: rgba(20, 184, 166, 0.18);
   border-color: var(--teal-hi);
@@ -2023,12 +2041,14 @@ h1 {
   .caption-step { font-size: 9.2px; }
 
   .instrument-deck { padding: 10px 11px 11px; }
-  .deck-panel { gap: 8px; }
-  .deck-btn { height: 31px; padding: 0 9px; font-size: 9.6px; }
-  .story-nav-btn { min-width: 28px; padding: 0 7px; }
-  .story-stepper { gap: 3.5px; }
-  .step-dot { width: 11px; height: 6px; }
-  .step-dot.is-active { width: 22px; }
+  .deck-panel { gap: 6px; }
+  .story-transport { gap: 4px; }
+  .deck-btn { height: 31px; padding: 0 8.5px; font-size: 9.4px; }
+  .story-nav-btn { min-width: 26px; padding: 0 6.5px; }
+  .deck-btn.story-auto-btn { padding: 0 7px; font-size: 8.8px; }
+  .story-stepper { gap: 3px; }
+  .step-dot { width: 10px; height: 6px; }
+  .step-dot.is-active { width: 20px; }
   .control-slider-group { flex: 1 1 100%; }
 
   .section-block { margin-top: 10px; }

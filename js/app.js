@@ -19,11 +19,11 @@ import {
   STORY_SCENES,
   analyzeMutations,
   translateCodingSequence,
-} from './biology.js?v=25';
-import { MolecularRenderer } from './gl-renderer.js?v=25';
-import { DnaSimulation } from './dna-sim.js?v=25';
-import { MolecularSoundscape } from './soundscape.js?v=25';
-import { detectInitialLang, getLangDict, persistLang } from './i18n.js?v=25';
+} from './biology.js?v=26';
+import { MolecularRenderer } from './gl-renderer.js?v=26';
+import { DnaSimulation } from './dna-sim.js?v=26';
+import { MolecularSoundscape } from './soundscape.js?v=26';
+import { detectInitialLang, getLangDict, persistLang } from './i18n.js?v=26';
 
 const PAGE_ROLE = document.body.dataset.page === 'lab' ? 'lab' : 'story';
 const MIN_CAM_DIST = 7.2;
@@ -92,6 +92,7 @@ const storyRailFill = document.getElementById('story-rail-fill');
 const storyPrevBtn = document.getElementById('story-prev-btn');
 const storyPlayBtn = document.getElementById('story-play-btn');
 const storyNextBtn = document.getElementById('story-next-btn');
+const storyAutoBtn = document.getElementById('story-auto-btn');
 const stepDots = Array.from(document.querySelectorAll('.step-dot'));
 const stepDotFills = stepDots.map((d) => d.querySelector('.step-dot-fill'));
 
@@ -247,6 +248,10 @@ const state = {
   morphBannerActive: false,
   lastTransitionWasMorph: false,
   compareBefore: false,
+  beatPauseMode: true,
+  beatWaiting: false,
+  beatHoldIdx: -1,
+  lastPausePhase: -1,
   chapterIdx: 0,
   progress: 0.54,
   tourPhase: 0.0,
@@ -397,10 +402,10 @@ function syncCrossPageLinks() {
   document.querySelectorAll('[data-nav-target]').forEach((el) => {
     const target = el.dataset.navTarget;
     if (target === 'lab') {
-      el.setAttribute('href', `lab.html?v=25${langQ}`);
+      el.setAttribute('href', `lab.html?v=26${langQ}`);
       if (el.dataset.navLabel === 'short' && d.navOpenLab) el.textContent = d.navOpenLab;
     } else if (target === 'story') {
-      el.setAttribute('href', `index.html?v=25${langQ}`);
+      el.setAttribute('href', `index.html?v=26${langQ}`);
       if (el.dataset.navLabel === 'short' && d.navBackStory) el.textContent = d.navBackStory;
     }
   });
@@ -523,7 +528,7 @@ let shareResetTimer = 0;
 
 function buildMomentUrl() {
   const url = new URL(window.location.href);
-  const currentV = url.searchParams.get('v') || '25';
+  const currentV = url.searchParams.get('v') || '26';
   const next = new URL(`${url.origin}${url.pathname}`);
   next.searchParams.set('v', currentV);
 
@@ -663,6 +668,9 @@ function syncHandoffUI() {
 }
 
 function clearHandoff({ repairIfBroken = true, markDone = false } = {}) {
+  if (state.handoffId) {
+    state.lastPausePhase = state.tourPhase;
+  }
   if (markDone && state.handoffId) {
     state.handoffDone.add(state.handoffId);
   }
@@ -892,6 +900,7 @@ function applyLanguage(nextLang, { persist = true } = {}) {
   // Deck controls
   if (playBtn) playBtn.textContent = state.playing ? d.deck.pause : d.deck.play;
   if (storyPlayBtn) storyPlayBtn.textContent = state.playing ? d.deck.pause : d.deck.play;
+  syncBeatDeckUI();
   if (prevBtn) prevBtn.textContent = d.deck.prev;
   if (nextBtn) nextBtn.textContent = d.deck.next;
   setTextById('torque-slider-label', d.deck.torqueLabel);
@@ -1750,7 +1759,11 @@ function applyStorySceneSetup(targetIdx, { preserveDuplex = false } = {}) {
   state.storySlipFired = false;
   state.storyRepairFired = false;
   state.compareBefore = false;
+  state.beatWaiting = false;
+  state.beatHoldIdx = -1;
+  state.lastPausePhase = -1;
   syncCompareFlipUI();
+  syncBeatDeckUI();
   state.tourPhase = 0.0;
   state.tourTopoFired = false;
   sim.duplex.topoStoryStage = 0.0;
@@ -2617,6 +2630,88 @@ if (pcrBtn) {
   });
 }
 
+function getCurrentBeatIndex(sceneIdx, phase) {
+  const beats = getActiveStoryBeats(sceneIdx);
+  let idx = 0;
+  for (let i = 0; i < beats.length; i++) {
+    if (phase + 0.004 >= (beats[i].at || 0)) idx = i;
+  }
+  return { beats, idx };
+}
+
+function syncBeatDeckUI() {
+  const dk = t().deck;
+  if (storyPlayBtn && dk) {
+    const waiting = state.uiMode === 'story' && state.beatWaiting;
+    storyPlayBtn.classList.toggle('is-beat-ready', waiting);
+    if (waiting) {
+      storyPlayBtn.textContent = dk.nextBeat || 'Next →';
+      storyPlayBtn.setAttribute('aria-pressed', 'false');
+    } else {
+      storyPlayBtn.textContent = state.playing ? dk.pause : dk.play;
+      storyPlayBtn.setAttribute('aria-pressed', state.playing ? 'true' : 'false');
+    }
+  }
+  if (storyAutoBtn && dk) {
+    const autoOn = !state.beatPauseMode;
+    storyAutoBtn.textContent = dk.auto || 'Auto';
+    storyAutoBtn.title = dk.autoTitle || 'Toggle hands-free auto-advance';
+    storyAutoBtn.classList.toggle('is-on', autoOn);
+    storyAutoBtn.setAttribute('aria-pressed', autoOn ? 'true' : 'false');
+  }
+}
+
+function setBeatPauseMode(flag) {
+  state.beatPauseMode = Boolean(flag);
+  if (!state.beatPauseMode && state.beatWaiting) {
+    advanceBeatOrScene();
+    return;
+  }
+  syncBeatDeckUI();
+}
+
+function advanceBeatOrScene() {
+  if (state.uiMode !== 'story') return;
+  if (state.handoffId) {
+    clearHandoff({ repairIfBroken: true, markDone: true });
+  }
+  const { beats, idx } = getCurrentBeatIndex(state.storySceneIdx, state.tourPhase);
+  state.beatWaiting = false;
+  if (idx + 1 < beats.length) {
+    const nextAt = (beats[idx + 1].at || 0) + 0.002;
+    state.tourPhase = Math.max(state.tourPhase, nextAt);
+    state.beatHoldIdx = idx;
+    setPlaying(true);
+    updateChainTracker();
+    updateCaptionAndScrubber();
+    syncBeatDeckUI();
+    renderOnce();
+  } else {
+    enterStoryScene((state.storySceneIdx + 1) % STORY_SCENES.length, false, { autoAdvance: true });
+  }
+}
+
+function stepBackBeatOrScene() {
+  if (state.uiMode !== 'story') return;
+  if (state.beatPauseMode) {
+    const { beats, idx } = getCurrentBeatIndex(state.storySceneIdx, state.tourPhase);
+    if (idx > 0) {
+      clearHandoff({ repairIfBroken: true });
+      state.beatWaiting = false;
+      state.beatHoldIdx = idx - 2;
+      state.lastPausePhase = -1;
+      state.tourPhase = Math.max(0.0, beats[idx - 1].at || 0);
+      setPlaying(true);
+      updateChainTracker();
+      updateCaptionAndScrubber();
+      syncBeatDeckUI();
+      renderOnce();
+      return;
+    }
+  }
+  enterStoryScene(state.storySceneIdx - 1, false);
+}
+
 function setPlaying(val) {
   state.playing = val;
   const dk = t().deck;
@@ -2624,10 +2719,7 @@ function setPlaying(val) {
     playBtn.textContent = val ? dk.pause : dk.play;
     playBtn.setAttribute('aria-pressed', val ? 'true' : 'false');
   }
-  if (storyPlayBtn) {
-    storyPlayBtn.textContent = val ? dk.pause : dk.play;
-    storyPlayBtn.setAttribute('aria-pressed', val ? 'true' : 'false');
-  }
+  syncBeatDeckUI();
   syncLoopState();
 }
 
@@ -2713,6 +2805,10 @@ const CRISPR_STEP_PROGRESS = [0.12, 0.38, 0.59, 0.78];
 crisprStepBtns.forEach((btn, idx) => {
   btn.addEventListener('click', () => {
     clearHandoff({ repairIfBroken: false });
+    state.beatWaiting = false;
+    state.beatHoldIdx = -1;
+    state.lastPausePhase = -1;
+    syncBeatDeckUI();
     const pTarget = CRISPR_STEP_PROGRESS[idx] ?? 0.12;
     if (state.autoTour && state.storySceneIdx === 6) {
       const sc = STORY_SCENES[6];
@@ -2789,7 +2885,7 @@ if (compareAfterBtn) {
 
 if (storyPrevBtn) {
   storyPrevBtn.addEventListener('click', () => {
-    enterStoryScene(state.storySceneIdx - 1, false);
+    stepBackBeatOrScene();
   });
 }
 if (storyNextBtn) {
@@ -2798,7 +2894,18 @@ if (storyNextBtn) {
   });
 }
 if (storyPlayBtn) {
-  storyPlayBtn.addEventListener('click', () => setPlaying(!state.playing));
+  storyPlayBtn.addEventListener('click', () => {
+    if (state.uiMode === 'story' && state.beatWaiting) {
+      advanceBeatOrScene();
+      return;
+    }
+    setPlaying(!state.playing);
+  });
+}
+if (storyAutoBtn) {
+  storyAutoBtn.addEventListener('click', () => {
+    setBeatPauseMode(!state.beatPauseMode);
+  });
 }
 stepDots.forEach((dot) => {
   dot.addEventListener('click', () => {
@@ -2925,7 +3032,17 @@ window.addEventListener('keydown', (e) => {
   }
   if (e.code === 'Space') {
     e.preventDefault();
-    setPlaying(!state.playing);
+    if (PAGE_ROLE === 'story' && state.beatWaiting) {
+      advanceBeatOrScene();
+    } else {
+      setPlaying(!state.playing);
+    }
+  } else if (PAGE_ROLE === 'story' && e.key === 'ArrowRight') {
+    e.preventDefault();
+    advanceBeatOrScene();
+  } else if (PAGE_ROLE === 'story' && e.key === 'ArrowLeft') {
+    e.preventDefault();
+    stepBackBeatOrScene();
   } else if (PAGE_ROLE === 'story' && e.key >= '1' && e.key <= '8') {
     enterStoryScene(Number(e.key) - 1, false);
   } else if (PAGE_ROLE !== 'story' && e.key >= '1' && e.key <= '6') {
@@ -2970,6 +3087,7 @@ function evalScene3Temp(ph) {
 // ── 3-Act Guided Visual Story Choreography (8 Scenes · 3m / 5m / 7m Editions) ──
 function stepStoryMode(dt) {
   if (state.transitionTimer) return;
+  if (state.beatWaiting) return;
 
   if (state.handoffId) {
     if (state.handoffStage === 2) {
@@ -3007,6 +3125,7 @@ function stepStoryMode(dt) {
   const sc = STORY_SCENES[state.storySceneIdx];
   const ch = CHAPTERS[sc.chapterIdx];
   const ed = STORY_EDITIONS[state.storyEdition] || STORY_EDITIONS['3m'];
+  const prevPhase = state.tourPhase;
   state.tourPhase += (dt * state.speed) / (sc.durationSec * ed.durationScale);
 
   if (state.uiMode === 'story' && state.handoffsEnabled && !state.autoPlayOnly) {
@@ -3039,6 +3158,25 @@ function stepStoryMode(dt) {
       state.tourPhase = 0.48;
       activateHandoff('cured-share');
       return;
+    }
+  }
+
+  let enteredBeatHold = false;
+  if (state.uiMode === 'story' && state.beatPauseMode && !state.autoPlayOnly) {
+    const { beats, idx } = getCurrentBeatIndex(state.storySceneIdx, prevPhase);
+    const holdPhase = idx + 1 < beats.length
+      ? Math.max((beats[idx].at || 0) + 0.04, (beats[idx + 1].at || 1) - 0.012)
+      : 0.985;
+    if (state.tourPhase >= holdPhase && state.beatHoldIdx !== idx) {
+      state.beatHoldIdx = idx;
+      if (state.lastPausePhase >= 0 && holdPhase - state.lastPausePhase < 0.12) {
+        // Just came out of an interactive handoff/guess on this beat; flow smoothly to the reveal beat
+      } else {
+        state.tourPhase = holdPhase;
+        state.beatWaiting = true;
+        state.lastPausePhase = holdPhase;
+        enteredBeatHold = true;
+      }
     }
   }
 
@@ -3106,6 +3244,7 @@ function stepStoryMode(dt) {
   }
   updateChainTracker();
   updateCaptionAndScrubber();
+  if (enteredBeatHold) syncBeatDeckUI();
 }
 
 // ── Render Loop ──
@@ -3900,6 +4039,8 @@ window.__DNA_APP__ = {
       morphBannerActive: state.morphBannerActive,
       lastTransitionWasMorph: state.lastTransitionWasMorph,
       compareBefore: state.compareBefore,
+      beatPauseMode: state.beatPauseMode,
+      beatWaiting: state.beatWaiting,
       deltaG: sim.folder.deltaG,
       rg: sim.folder.rg,
       stickyPatch: sim.folder.stickyPatch,
@@ -3928,6 +4069,14 @@ window.__DNA_APP__ = {
   },
   setCompareBefore(flag) {
     setScene8Compare(Boolean(flag), { playAudio: false });
+    return this.getInfo();
+  },
+  advanceBeat() {
+    advanceBeatOrScene();
+    return this.getInfo();
+  },
+  setBeatPauseMode(flag) {
+    setBeatPauseMode(flag);
     return this.getInfo();
   },
   skipHandoff() {
@@ -4013,10 +4162,12 @@ if (PAGE_ROLE === 'lab') {
     if (params.get('autoplay') === '1' || handParam === '0' || (state.recordMode && handParam !== '1')) {
       state.handoffsEnabled = false;
       state.autoPlayOnly = true;
+      state.beatPauseMode = false;
     } else if (handParam === '1') {
       state.handoffsEnabled = true;
       state.autoPlayOnly = false;
     }
+    syncBeatDeckUI();
     const scNum = Number(params.get('scene'));
     if (Number.isFinite(scNum) && scNum >= 1 && scNum <= STORY_SCENES.length) {
       deepScene = Math.floor(scNum) - 1;

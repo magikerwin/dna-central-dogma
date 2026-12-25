@@ -130,6 +130,9 @@ export const TRANSLATIONS = {
     deck: {
       play: 'Play',
       pause: 'Pause',
+      nextBeat: 'Next →',
+      auto: 'Auto',
+      autoTitle: 'Toggle hands-free auto-advance',
       prev: 'Prev',
       next: 'Next',
       torqueLabel: 'Torque σ',
@@ -543,7 +546,7 @@ export const TRANSLATIONS = {
             text: 'Because your own cells mistake a hardcoded typo like #20 for the original text, CRISPR brings 3 tools: a guide to find it, scissors to open it, and a healthy A patch.',
           },
           {
-            at: 0.27,
+            at: 0.24,
             level: 1,
             tag: '2 · MATCH',
             text: 'Tag locked! The magenta RNA guide zips up base-by-base. Each spark double-checks we are locked onto typo #20.',
@@ -555,7 +558,7 @@ export const TRANSLATIONS = {
             text: 'Two-factor DNA safety: Cas9 won’t unlock its twin blades until both the 3-letter TGG tag and all 14 guide bases match.',
           },
           {
-            at: 0.51,
+            at: 0.50,
             level: 1,
             tag: '3 · SNIP',
             text: '100% verified. Twin HNH & RuvC scissor blades converge to snip both DNA rails open right beside typo #20.',
@@ -742,6 +745,9 @@ export const TRANSLATIONS = {
     deck: {
       play: '播放',
       pause: '暫停',
+      nextBeat: '下一步 →',
+      auto: '自動',
+      autoTitle: '切換自動連續播放',
       prev: '上一段',
       next: '下一段',
       torqueLabel: '扭力 σ',
@@ -1152,7 +1158,7 @@ export const TRANSLATIONS = {
             text: '因為細胞會把寫死的第 20 號錯字當成原本藍圖，CRISPR 帶著三件組介入：導引帶找地址、剪刀開缺口、模板寫回 A。',
           },
           {
-            at: 0.27,
+            at: 0.24,
             level: 1,
             tag: '2 · 逐字配對',
             text: '鎖定標籤！洋紅 RNA 導引帶逐字拉鍊比對，每道火花都在二次確認 100% 對準錯字 #20。',
@@ -1164,7 +1170,7 @@ export const TRANSLATIONS = {
             text: '唯有 3 字母 TGG 標籤與 14 個導引鹼基全數吻合，分子剪刀才會解鎖，避免誤剪健康基因。',
           },
           {
-            at: 0.51,
+            at: 0.50,
             level: 1,
             tag: '3 · 雙股剪斷',
             text: '核對無誤！HNH 與 RuvC 雙剪刀從兩側合攏，在錯字 #20 旁俐落剪開雙股缺口。',

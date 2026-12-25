@@ -803,7 +803,7 @@ export const STORY_SCENES = [
         text: 'Because your own cells mistake a hardcoded typo like #20 for the original text, CRISPR brings 3 tools: a guide to find it, scissors to open it, and a healthy A patch.',
       },
       {
-        at: 0.27,
+        at: 0.24,
         level: 1,
         tag: '2 · MATCH',
         text: 'Tag locked! The magenta RNA guide zips up base-by-base—each spark double-checks we’re locked onto typo #20.',
@@ -815,7 +815,7 @@ export const STORY_SCENES = [
         text: 'Two-factor DNA safety: Cas9 won’t unlock its twin blades until both the 3-letter TGG tag and all 14 guide bases match.',
       },
       {
-        at: 0.51,
+        at: 0.50,
         level: 1,
         tag: '3 · SNIP',
         text: '100% verified—twin HNH & RuvC scissor blades converge to snip both DNA rails open right beside typo #20.',
