@@ -19,11 +19,11 @@ import {
   STORY_SCENES,
   analyzeMutations,
   translateCodingSequence,
-} from './biology.js?v=26';
-import { MolecularRenderer } from './gl-renderer.js?v=26';
-import { DnaSimulation } from './dna-sim.js?v=26';
-import { MolecularSoundscape } from './soundscape.js?v=26';
-import { detectInitialLang, getLangDict, persistLang } from './i18n.js?v=26';
+} from './biology.js?v=27';
+import { MolecularRenderer } from './gl-renderer.js?v=27';
+import { DnaSimulation } from './dna-sim.js?v=27';
+import { MolecularSoundscape } from './soundscape.js?v=27';
+import { detectInitialLang, getLangDict, persistLang } from './i18n.js?v=27';
 
 const PAGE_ROLE = document.body.dataset.page === 'lab' ? 'lab' : 'story';
 const MIN_CAM_DIST = 7.2;
@@ -35,6 +35,7 @@ const viewportWrap = document.getElementById('viewport-wrap');
 const stageVeil = document.getElementById('stage-veil');
 const veilKicker = document.getElementById('veil-kicker');
 const veilTitle = document.getElementById('veil-title');
+const veilBridge = document.getElementById('veil-bridge');
 const pinLayer = document.getElementById('pin-layer');
 const crisprStageBanner = document.getElementById('crispr-stage-banner');
 const crisprBannerStep = document.getElementById('crispr-banner-step');
@@ -403,10 +404,10 @@ function syncCrossPageLinks() {
   document.querySelectorAll('[data-nav-target]').forEach((el) => {
     const target = el.dataset.navTarget;
     if (target === 'lab') {
-      el.setAttribute('href', `lab.html?v=26${langQ}`);
+      el.setAttribute('href', `lab.html?v=27${langQ}`);
       if (el.dataset.navLabel === 'short' && d.navOpenLab) el.textContent = d.navOpenLab;
     } else if (target === 'story') {
-      el.setAttribute('href', `index.html?v=26${langQ}`);
+      el.setAttribute('href', `index.html?v=27${langQ}`);
       if (el.dataset.navLabel === 'short' && d.navBackStory) el.textContent = d.navBackStory;
     }
   });
@@ -543,7 +544,7 @@ let shareResetTimer = 0;
 
 function buildMomentUrl() {
   const url = new URL(window.location.href);
-  const currentV = url.searchParams.get('v') || '26';
+  const currentV = url.searchParams.get('v') || '27';
   const next = new URL(`${url.origin}${url.pathname}`);
   next.searchParams.set('v', currentV);
 
@@ -1595,6 +1596,7 @@ function cancelTransitionVeil() {
   if (stageVeil) stageVeil.classList.remove('is-fading', 'has-title');
   if (veilKicker) veilKicker.textContent = '';
   if (veilTitle) veilTitle.textContent = '';
+  if (veilBridge) veilBridge.textContent = '';
 }
 
 function transitionToChapter(nextIdx, resetProgress = true, instant = false, onApplied = null, veilMeta = null) {
@@ -1616,16 +1618,18 @@ function transitionToChapter(nextIdx, resetProgress = true, instant = false, onA
     return;
   }
 
-  // Smooth Cryo-EM optical crossfade (with Act/Scene title card during Story transitions)
+  // Smooth Cryo-EM optical crossfade (with Act/Scene title & causal bridge card during Story transitions)
   state.pendingChapterIdx = targetIdx;
   state.pendingStoryCallback = onApplied;
   if (veilMeta && veilKicker && veilTitle) {
     veilKicker.textContent = veilMeta.kicker || '';
     veilTitle.textContent = veilMeta.title || '';
+    if (veilBridge) veilBridge.textContent = veilMeta.bridge || '';
     stageVeil.classList.add('has-title');
   } else {
     if (veilKicker) veilKicker.textContent = '';
     if (veilTitle) veilTitle.textContent = '';
+    if (veilBridge) veilBridge.textContent = '';
     stageVeil.classList.remove('has-title');
   }
   stageVeil.classList.add('is-fading');
@@ -1892,7 +1896,8 @@ function enterStoryScene(nextSceneIdx, instant = false, { autoAdvance = false } 
     ? {
         kicker: (d.actTitles && d.actTitles[sc.actIdx]) || scLoc.act,
         title: scLoc.title,
-        holdMs: autoAdvance ? autoHoldMs : 720,
+        bridge: scLoc.bridge || '',
+        holdMs: autoAdvance ? autoHoldMs : 1150,
       }
     : null;
   transitionToChapter(sc.chapterIdx, false, instant, () => applyStorySceneSetup(targetIdx), veilMeta);
@@ -4014,6 +4019,7 @@ window.__DNA_APP__ = {
       veilVisible: Boolean(stageVeil && stageVeil.classList.contains('is-fading')),
       veilKicker: veilKicker ? veilKicker.textContent : '',
       veilTitle: veilTitle ? veilTitle.textContent : '',
+      veilBridge: veilBridge ? veilBridge.textContent : '',
       chainStage: chainTracker ? Number(chainTracker.dataset.stage || 1) : 1,
       chainState: chainDna && chainMrna && chainProt
         ? {

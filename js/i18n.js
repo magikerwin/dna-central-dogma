@@ -301,6 +301,7 @@ export const TRANSLATIONS = {
         act: 'ACT I',
         shortLabel: 'Code',
         title: '1. Meet DNA: The 4-Letter Code',
+        bridge: 'Start at the master blueprint: 4 DNA letters that build every cell.',
         tokens: [
           { cls: 'eq-amber', text: 'A–T' },
           { cls: 'eq-sep', text: '·' },
@@ -333,6 +334,7 @@ export const TRANSLATIONS = {
         act: 'ACT I',
         shortLabel: 'Pack',
         title: '2. Packing 2 Meters Into One Cell',
+        bridge: '2 meters of DNA cannot fit straight → Watch it twist into compact 3D coils.',
         tokens: [
           { cls: 'eq-cyan', text: 'Twist' },
           { cls: 'eq-sep', text: '→' },
@@ -371,6 +373,7 @@ export const TRANSLATIONS = {
         act: 'ACT I',
         shortLabel: 'Zipper',
         title: '3. Opening the Zipper at the Exact Spot',
+        bridge: 'Now that DNA lies flat → See how warmth finds the exact spot to unzip.',
         tokens: [
           { cls: 'eq-amber', text: 'A=T · 2 bonds' },
           { cls: 'eq-sep', text: 'vs' },
@@ -413,6 +416,7 @@ export const TRANSLATIONS = {
         act: 'ACT II',
         shortLabel: 'Slip',
         title: '4. Copying DNA & a 1-Letter Slip',
+        bridge: 'DNA can unzip on command → Now a copy machine duplicates 3B letters, until 1 slips.',
         tokens: [
           { cls: 'eq-verm', text: 'Copy 3B Letters' },
           { cls: 'eq-sep', text: '→' },
@@ -455,6 +459,7 @@ export const TRANSLATIONS = {
         act: 'ACT II',
         shortLabel: 'Message',
         title: '5. The Typo Enters the Message',
+        bridge: 'Typo #20 (T) is now locked in DNA → Next: a copier reads it onto a delivery ribbon (mRNA).',
         tokens: [
           { cls: 'eq-amber', text: 'DNA #20 (T)' },
           { cls: 'eq-sep', text: '→' },
@@ -491,6 +496,7 @@ export const TRANSLATIONS = {
         act: 'ACT II',
         shortLabel: 'Fold',
         title: '6. One Word Warps a Protein',
+        bridge: 'That flawed mRNA floats to the protein factory → Next: watch 3 letters fold into 3D shape.',
         tokens: [
           { cls: 'eq-cyan', text: 'Water-loving Glu' },
           { cls: 'eq-sep', text: '→' },
@@ -527,6 +533,7 @@ export const TRANSLATIONS = {
         act: 'ACT III',
         shortLabel: 'CRISPR',
         title: '7. CRISPR Fixes the Master DNA',
+        bridge: 'Sticky Val7 traces back to DNA #20 → Next: CRISPR returns to the master DNA to fix it.',
         tokens: [
           { cls: 'eq-teal', text: 'Tier 3' },
           { cls: 'eq-sep', text: '·' },
@@ -581,6 +588,7 @@ export const TRANSLATIONS = {
         act: 'ACT III',
         shortLabel: 'Cured',
         title: '8. The Ripple Effect: Cured in 3D',
+        bridge: 'DNA #20 is permanently restored to A → Next: watch the factory build smooth Glu again.',
         tokens: [
           { cls: 'eq-teal', text: 'DNA A ✓' },
           { cls: 'eq-sep', text: '→' },
@@ -913,6 +921,7 @@ export const TRANSLATIONS = {
         act: '第一幕',
         shortLabel: '密碼',
         title: '1. 認識 DNA：四字母生命密碼',
+        bridge: '從源頭藍圖開始：4 個 DNA 字母如何拼出整座細胞。',
         tokens: [
           { cls: 'eq-amber', text: 'A–T' },
           { cls: 'eq-sep', text: '·' },
@@ -945,6 +954,7 @@ export const TRANSLATIONS = {
         act: '第一幕',
         shortLabel: '盤繞',
         title: '2. 兩公尺 DNA 如何收進細胞',
+        bridge: '2 公尺 DNA 直放裝不下 → 看它如何纏繞收進微米細胞核。',
         tokens: [
           { cls: 'eq-cyan', text: '扭轉' },
           { cls: 'eq-sep', text: '→' },
@@ -983,6 +993,7 @@ export const TRANSLATIONS = {
         act: '第一幕',
         shortLabel: '拉鍊',
         title: '3. 為什麼總是從對的地方拉開',
+        bridge: '雙鏈鬆開攤平後 → 看微溫如何找到精準起點拉開拉鍊。',
         tokens: [
           { cls: 'eq-amber', text: 'A=T · 2 鍵' },
           { cls: 'eq-sep', text: 'vs' },
@@ -1025,6 +1036,7 @@ export const TRANSLATIONS = {
         act: '第二幕',
         shortLabel: '出錯',
         title: '4. 複製 DNA：十億分之一的錯字',
+        bridge: 'DNA 已能精準拉開 → 接著看複製機器同步抄寫 30 億字母，直到 1 字失手。',
         tokens: [
           { cls: 'eq-verm', text: '複製 30 億字母' },
           { cls: 'eq-sep', text: '→' },
@@ -1067,6 +1079,7 @@ export const TRANSLATIONS = {
         act: '第二幕',
         shortLabel: '傳訊',
         title: '5. 錯字被原封不動抄進傳訊帶',
+        bridge: '錯字 #20 (T) 已寫入 DNA → 接著看轉錄機器把它抄上「傳訊帶 (mRNA)」。',
         tokens: [
           { cls: 'eq-amber', text: 'DNA #20 (T)' },
           { cls: 'eq-sep', text: '→' },
@@ -1103,6 +1116,7 @@ export const TRANSLATIONS = {
         act: '第二幕',
         shortLabel: '變形',
         title: '6. 一個錯詞讓蛋白質變形',
+        bridge: '帶著錯字的傳訊帶飄進蛋白工廠 → 接著看每 3 個字母摺出 3D 蛋白質。',
         tokens: [
           { cls: 'eq-cyan', text: '親水 Glu' },
           { cls: 'eq-sep', text: '→' },
@@ -1139,6 +1153,7 @@ export const TRANSLATIONS = {
         act: '第三幕',
         shortLabel: 'CRISPR',
         title: '7. CRISPR 回到源頭改寫錯字',
+        bridge: '黏性 Val7 源頭在 DNA #20 → 接著看 CRISPR 回到源頭，精準剪貼修復藍圖。',
         tokens: [
           { cls: 'eq-teal', text: '第三道防線' },
           { cls: 'eq-sep', text: '·' },
@@ -1193,6 +1208,7 @@ export const TRANSLATIONS = {
         act: '第三幕',
         shortLabel: '治癒',
         title: '8. 連鎖治癒：蛋白質重獲健康',
+        bridge: 'DNA #20 已永久修回 A → 接著看蛋白工廠重新摺出平滑健康的 Glu。',
         tokens: [
           { cls: 'eq-teal', text: 'DNA A ✓' },
           { cls: 'eq-sep', text: '→' },
