@@ -1188,6 +1188,30 @@ h1 {
   flex-shrink: 0;
 }
 
+.chain-tracker[data-stage="1"] #chain-mrna,
+.chain-tracker[data-stage="1"] #chain-prot,
+.chain-tracker[data-stage="1"] .chain-arrow {
+  display: none;
+}
+
+.chain-tracker[data-stage="2"] #chain-prot,
+.chain-tracker[data-stage="2"] .chain-arrow:last-of-type {
+  display: none;
+}
+
+@keyframes chainNodeUnlock {
+  from { opacity: 0; transform: translateX(-5px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+.chain-node.is-unlock {
+  animation: chainNodeUnlock 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+body.is-reduced-motion .chain-node.is-unlock {
+  animation: none;
+}
+
 .story-rail {
   position: absolute;
   top: 0;

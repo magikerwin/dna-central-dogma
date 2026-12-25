@@ -66,6 +66,7 @@ const paceBtns = Array.from(document.querySelectorAll('[data-story-edition]'));
 const hudKicker = document.getElementById('hud-kicker');
 const hudTitle = document.getElementById('hud-title');
 const hudDetail = document.getElementById('hud-detail');
+const chainTracker = document.getElementById('chain-tracker');
 const chainDna = document.getElementById('chain-dna');
 const chainMrna = document.getElementById('chain-mrna');
 const chainProt = document.getElementById('chain-prot');
@@ -511,16 +512,30 @@ function updateChainTracker() {
     }
   }
 
-  const key = `${dnaText}|${dnaState}|${mrnaText}|${mrnaState}|${protText}|${protState}`;
+  const stage = idx <= 3 ? 1 : idx === 4 ? 2 : 3;
+  const key = `${stage}|${dnaText}|${dnaState}|${mrnaText}|${mrnaState}|${protText}|${protState}`;
   if (key === state.lastChainKey) return;
+  const prevStage = chainTracker ? Number(chainTracker.dataset.stage || 1) : 1;
   state.lastChainKey = key;
 
+  if (chainTracker) {
+    chainTracker.dataset.stage = String(stage);
+  }
   chainDna.textContent = dnaText;
   chainDna.dataset.state = dnaState;
   chainMrna.textContent = mrnaText;
   chainMrna.dataset.state = mrnaState;
   chainProt.textContent = protText;
   chainProt.dataset.state = protState;
+
+  if (!state.reducedMotion && stage > prevStage) {
+    const unlockedEl = stage === 2 ? chainMrna : stage === 3 ? chainProt : null;
+    if (unlockedEl) {
+      unlockedEl.classList.remove('is-unlock');
+      void unlockedEl.offsetWidth;
+      unlockedEl.classList.add('is-unlock');
+    }
+  }
 }
 
 const HANDOFF_DURATION = 7.0;
@@ -3999,6 +4014,7 @@ window.__DNA_APP__ = {
       veilVisible: Boolean(stageVeil && stageVeil.classList.contains('is-fading')),
       veilKicker: veilKicker ? veilKicker.textContent : '',
       veilTitle: veilTitle ? veilTitle.textContent : '',
+      chainStage: chainTracker ? Number(chainTracker.dataset.stage || 1) : 1,
       chainState: chainDna && chainMrna && chainProt
         ? {
             dna: { text: chainDna.textContent, state: chainDna.dataset.state || '' },
