@@ -802,6 +802,20 @@ function syncCompareFlipUI() {
   compareAfterBtn.setAttribute('aria-pressed', !state.compareBefore ? 'true' : 'false');
 }
 
+// Mirrors _buildTranslate in dna-sim.js so an instant settle matches the next live frame.
+function getTranslateExtrusion(progress, coding) {
+  const tr = translateCodingSequence(coding);
+  const numCodons = tr.codons.length;
+  let stopIdx = numCodons;
+  for (let c = 0; c < numCodons; c++) {
+    if (tr.codons[c].code === 'STOP') { stopIdx = c; break; }
+  }
+  const rawStep = progress * (numCodons - 0.12);
+  const activeStep = Math.min(rawStep, stopIdx + 0.45);
+  const hitStop = rawStep >= stopIdx && stopIdx < numCodons;
+  return hitStop ? stopIdx : Math.max(2.0, Math.min(stopIdx, activeStep + 1.45));
+}
+
 function setScene8Compare(isBefore, { playAudio = true } = {}) {
   if (state.uiMode !== 'story' || state.storySceneIdx !== 7) return;
   const next = Boolean(isBefore);
@@ -817,7 +831,12 @@ function setScene8Compare(isBefore, { playAudio = true } = {}) {
     state.codingSeq = preset.coding;
   }
   sim.folder.setSequence(state.codingSeq);
-  sim.folder.settleInstant(8.0, state.simTime);
+  sim.folder.settleInstant(getTranslateExtrusion(state.progress, state.codingSeq), state.simTime);
+  if (canvas) {
+    canvas.classList.remove('is-compare-swap');
+    void canvas.offsetWidth;
+    canvas.classList.add('is-compare-swap');
+  }
   if (playAudio) {
     if (next) {
       sound.playBase('T', true);
@@ -1421,6 +1440,7 @@ function updatePins(dt = 0.016) {
 
   for (let i = 0; i < lms.length && slot < maxPins && slot < pinPool.length; i++) {
     const lm = lms[i];
+    if (lm.id === 'sticky' && state.uiMode === 'story' && getNarrativeHealthState() === 'cured') continue;
     renderer.project(lm.x, lm.y, lm.z, pinProj);
     if (
       !pinProj.visible ||
