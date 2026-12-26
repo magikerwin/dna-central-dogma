@@ -19,11 +19,11 @@ import {
   STORY_SCENES,
   analyzeMutations,
   translateCodingSequence,
-} from './biology.js?v=28';
-import { MolecularRenderer } from './gl-renderer.js?v=28';
-import { DnaSimulation } from './dna-sim.js?v=28';
-import { MolecularSoundscape } from './soundscape.js?v=28';
-import { detectInitialLang, getLangDict, persistLang } from './i18n.js?v=28';
+} from './biology.js?v=29';
+import { MolecularRenderer } from './gl-renderer.js?v=29';
+import { DnaSimulation } from './dna-sim.js?v=29';
+import { MolecularSoundscape } from './soundscape.js?v=29';
+import { detectInitialLang, getLangDict, persistLang } from './i18n.js?v=29';
 
 const PAGE_ROLE = document.body.dataset.page === 'lab' ? 'lab' : 'story';
 const MIN_CAM_DIST = 7.2;
@@ -404,10 +404,10 @@ function syncCrossPageLinks() {
   document.querySelectorAll('[data-nav-target]').forEach((el) => {
     const target = el.dataset.navTarget;
     if (target === 'lab') {
-      el.setAttribute('href', `lab.html?v=28${langQ}`);
+      el.setAttribute('href', `lab.html?v=29${langQ}`);
       if (el.dataset.navLabel === 'short' && d.navOpenLab) el.textContent = d.navOpenLab;
     } else if (target === 'story') {
-      el.setAttribute('href', `index.html?v=28${langQ}`);
+      el.setAttribute('href', `index.html?v=29${langQ}`);
       if (el.dataset.navLabel === 'short' && d.navBackStory) el.textContent = d.navBackStory;
     }
   });
@@ -544,7 +544,7 @@ let shareResetTimer = 0;
 
 function buildMomentUrl() {
   const url = new URL(window.location.href);
-  const currentV = url.searchParams.get('v') || '28';
+  const currentV = url.searchParams.get('v') || '29';
   const next = new URL(`${url.origin}${url.pathname}`);
   next.searchParams.set('v', currentV);
 
@@ -2691,6 +2691,10 @@ function syncBeatDeckUI() {
       storyPlayBtn.textContent = state.playing ? dk.pause : dk.play;
       storyPlayBtn.setAttribute('aria-pressed', state.playing ? 'true' : 'false');
     }
+  }
+  if (storyNextBtn && dk && dk.skipScene) {
+    storyNextBtn.setAttribute('aria-label', dk.skipScene);
+    storyNextBtn.title = dk.skipScene;
   }
   if (storyAutoBtn && dk) {
     const autoOn = !state.beatPauseMode;
